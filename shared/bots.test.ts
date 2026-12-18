@@ -89,6 +89,36 @@ describe('lobby bots', () => {
     }
   });
 
+  it('picks valid bot actions cleanly for crossfire-protocol, neon-drift-arena, bomb-tag, and blade-clash', () => {
+    for (const gameId of [
+      'crossfire-protocol',
+      'neon-drift-arena',
+      'bomb-tag',
+      'blade-clash'
+    ] as const) {
+      const rng = createSeededRng(505 + gameId.length);
+      const engine = getEngine(gameId);
+      const b1 = createBotPlayer([]);
+      const b2 = createBotPlayer([b1]);
+      const players = [b1, b2];
+
+      let out = engine.createInitialState(players, engine.defaultSettings, rng);
+      let state = out.state;
+      let steps = 0;
+
+      while (!engine.getWinners?.(state) && steps < 40) {
+        const action = pickBotAction(gameId, state, players, rng);
+        expect(action).not.toBeNull();
+        if (!action) break;
+        out = engine.reduce(state, action, players, rng);
+        state = out.state;
+        steps++;
+      }
+
+      expect(steps).toBeGreaterThan(0);
+    }
+  });
+
   it('plays 4-player chess with bots cleanly across FFA and 2v2 teams', () => {
     for (const fourPlayerMode of ['ffa', 'teams'] as const) {
       const rng = createSeededRng(fourPlayerMode === 'ffa' ? 303 : 404);

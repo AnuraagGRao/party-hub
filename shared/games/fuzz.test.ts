@@ -470,12 +470,98 @@ function pickActionForGame(
         }
       };
     }
+
+    case 'crossfire-protocol': {
+      const pid = players[Math.floor(rng() * players.length)].id;
+      const priv = engine.getPrivateView(state, pid, players);
+      if (!priv.alive) {
+        return priv.canRespawn ? { playerId: pid, payload: { type: 'RESPAWN' } } : null;
+      }
+      const roll = rng();
+      if (roll < 0.25) {
+        return {
+          playerId: pid,
+          payload: {
+            type: 'MOVE_POSE',
+            x: rng() * 16,
+            y: rng() * 16,
+            angle: rng() * Math.PI * 2
+          }
+        };
+      }
+      if (priv.ammo <= 0) return { playerId: pid, payload: { type: 'RELOAD' } };
+      if (roll < 0.35) {
+        const loadouts = ['assault', 'shotgun', 'smg', 'sniper'];
+        return {
+          playerId: pid,
+          payload: {
+            type: 'SELECT_LOADOUT',
+            loadout: loadouts[Math.floor(rng() * loadouts.length)]
+          }
+        };
+      }
+      const enemies = pub.playerOrder.filter(
+        (id: string) => id !== pid && pub.players?.[id]?.alive
+      );
+      if (enemies.length > 0 && rng() < 0.75) {
+        const targetId = enemies[Math.floor(rng() * enemies.length)];
+        return { playerId: pid, payload: { type: 'FIRE', hitPlayerId: targetId } };
+      }
+      return { playerId: pid, payload: { type: 'FIRE' } };
+    }
+
+    case 'neon-drift-arena': {
+      if (pub.phase === 'ROUND_OVER') {
+        return { playerId: players[0].id, payload: { type: 'NEXT_ROUND' } };
+      }
+      const alive = pub.playerOrder.filter((id: string) => pub.players?.[id]?.alive);
+      if (alive.length === 0) return null;
+      const pid = alive[Math.floor(rng() * alive.length)];
+      return {
+        playerId: pid,
+        payload: {
+          type: 'STEER_INPUT',
+          dx: rng() * 2 - 1,
+          dy: rng() * 2 - 1,
+          boost: rng() < 0.5
+        }
+      };
+    }
+
+    case 'bomb-tag': {
+      const alive = pub.playerOrder.filter((id: string) => pub.players?.[id]?.alive);
+      if (alive.length === 0) return null;
+      const pid = alive[Math.floor(rng() * alive.length)];
+      return {
+        playerId: pid,
+        payload: {
+          type: 'MOVE',
+          dx: rng() * 2 - 1,
+          dy: rng() * 2 - 1,
+          dash: rng() < 0.5
+        }
+      };
+    }
+
+    case 'blade-clash': {
+      if (!pub.activeIds) return null;
+      const pid = pub.activeIds.find((id: string) => !pub.fighters?.[id]?.locked);
+      if (!pid) return null;
+      const stances = ['light', 'heavy', 'parry', 'dash'];
+      return {
+        playerId: pid,
+        payload: {
+          type: 'LOCK_STANCE',
+          stance: stances[Math.floor(rng() * stances.length)]
+        }
+      };
+    }
   }
 
   return null;
 }
 
-describe('Property-based fuzz suite across all 18 game engines', () => {
+describe('Property-based fuzz suite across all 22 game engines', () => {
   for (const [gameId, engine] of Object.entries(SERVER_ENGINES)) {
     it(`${gameId}: survives 30 randomized multi-phase sequences without crashes, NaN, or soft-locks`, () => {
       const trials = 30;

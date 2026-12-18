@@ -538,6 +538,94 @@ export const GAME_CATALOG: GameCatalogMeta[] = [
         "type": "boolean"
       }
     ]
+  },
+  {
+    "id": "crossfire-protocol",
+    "name": "Crossfire Protocol",
+    "tagline": "2.5D tactical raycaster deathmatch",
+    "description": "Pick a loadout, storm the courtyard, and win the firefight. First operative to the elimination limit takes the match.",
+    "category": "party",
+    "accentColor": "#ef4444",
+    "minPlayers": 2,
+    "maxPlayers": 6,
+    "defaultSettings": {
+      "scoreLimit": 10
+    },
+    "settingsSchema": [
+      {
+        "key": "scoreLimit",
+        "label": "Kills to Win",
+        "type": "number",
+        "min": 3,
+        "max": 30
+      }
+    ]
+  },
+  {
+    "id": "neon-drift-arena",
+    "name": "Neon Drift Arena",
+    "tagline": "Top-down bumper sumo showdown",
+    "description": "Drift, boost-ram rivals and shove them past the pulsing plasma ring. The arena shrinks — be the last drifter standing.",
+    "category": "party",
+    "accentColor": "#06b6d4",
+    "minPlayers": 2,
+    "maxPlayers": 6,
+    "defaultSettings": {
+      "roundsToWin": 3
+    },
+    "settingsSchema": [
+      {
+        "key": "roundsToWin",
+        "label": "Rounds to Win",
+        "type": "number",
+        "min": 1,
+        "max": 7
+      }
+    ]
+  },
+  {
+    "id": "bomb-tag",
+    "name": "Bomb Tag",
+    "tagline": "Fast hot-potato plasma core arena",
+    "description": "Grab the ticking plasma core, dash around four bumper pillars, tag rivals before the fuse hits zero, and be the last survivor standing.",
+    "category": "party",
+    "accentColor": "#f97316",
+    "minPlayers": 2,
+    "maxPlayers": 8,
+    "defaultSettings": {
+      "fuseSteps": 14
+    },
+    "settingsSchema": [
+      {
+        "key": "fuseSteps",
+        "label": "Fuse Steps",
+        "type": "number",
+        "min": 2,
+        "max": 40
+      }
+    ]
+  },
+  {
+    "id": "blade-clash",
+    "name": "Blade Clash",
+    "tagline": "High-speed reaction duel in a neon ring",
+    "description": "Lock a stance in secret and watch the clash resolve: LIGHT interrupts HEAVY, HEAVY breaks PARRY, PARRY counters LIGHT, and DASH evades for stamina. First to 3 KOs wins while challengers queue up for winner-stays-on duels.",
+    "category": "party",
+    "accentColor": "#a855f7",
+    "minPlayers": 2,
+    "maxPlayers": 6,
+    "defaultSettings": {
+      "startHp": 100
+    },
+    "settingsSchema": [
+      {
+        "key": "startHp",
+        "label": "Starting HP",
+        "type": "number",
+        "min": 50,
+        "max": 150
+      }
+    ]
   }
 ];
 

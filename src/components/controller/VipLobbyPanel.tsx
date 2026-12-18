@@ -18,7 +18,7 @@ export const VipLobbyPanel: React.FC<VipLobbyPanelProps> = ({
   me,
   send
 }) => {
-  const [filter, setFilter] = useState<'all' | 'fits' | 'board' | 'card' | 'social'>('all');
+  const [filter, setFilter] = useState<'all' | 'fits' | 'board' | 'card' | 'social' | 'party'>('all');
   const isVip = meta.vipPlayerId === me.id;
   const selected =
     GAME_CATALOG.find((g) => g.id === meta.selectedGameId) ?? GAME_CATALOG[0];
@@ -78,7 +78,8 @@ export const VipLobbyPanel: React.FC<VipLobbyPanelProps> = ({
               { id: 'fits', label: `Fits ${connectedCount}P` },
               { id: 'board', label: 'Board' },
               { id: 'card', label: 'Card' },
-              { id: 'social', label: 'Social' }
+              { id: 'social', label: 'Social' },
+              { id: 'party', label: 'Action' }
             ] as const
           ).map((tab) => (
             <button

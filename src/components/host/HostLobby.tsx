@@ -23,7 +23,7 @@ export const HostLobby: React.FC<HostLobbyProps> = ({
 }) => {
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [muted, setMuted] = useState<boolean>(() => hostAudio.isMuted());
-  const [filter, setFilter] = useState<'all' | 'fits' | 'board' | 'card' | 'social'>('all');
+  const [filter, setFilter] = useState<'all' | 'fits' | 'board' | 'card' | 'social' | 'party'>('all');
 
   const joinUrl = `${window.location.origin}/?code=${meta.code}`;
   const selectedGame =
@@ -226,7 +226,8 @@ export const HostLobby: React.FC<HostLobbyProps> = ({
                   { id: 'fits', label: `Fits ${connectedCount}P` },
                   { id: 'board', label: 'Board' },
                   { id: 'card', label: 'Card' },
-                  { id: 'social', label: 'Social' }
+                  { id: 'social', label: 'Social' },
+                  { id: 'party', label: 'Action' }
                 ] as const
               ).map((tab) => (
                 <button

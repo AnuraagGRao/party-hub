@@ -156,6 +156,42 @@ const GAME_GUIDES: Record<string, HowToPlayGuide> = {
       'Toggle Turbo (+2 spaces, costs 1 Fuel) before hitting FLOOR IT! to surge ahead.',
       'Grab Fuel (+2), Pit Stops (+3 Fuel), and Boost Pads (+3), dodge Hazards (-2), and bump rivals back 1 space!'
     ]
+  },
+  'crossfire-protocol': {
+    goal: 'Eliminate rival operatives until you reach the kill limit first.',
+    steps: [
+      'Pick a loadout — Assault Rifle, Shotgun, Rapid SMG, or Long-Range Sniper — on your phone.',
+      'Move with the joystick and aim/fire at enemies on the TV raycaster arena.',
+      'Reload when your magazine runs dry, use cover, and tap Respawn after being eliminated.'
+    ],
+    tips: 'Shotgun dominates close corners, Sniper owns long lanes, and SMG shreds at mid-range.'
+  },
+  'neon-drift-arena': {
+    goal: 'Shove rivals past the pulsing plasma ring and be the last drifter standing.',
+    steps: [
+      'Steer your drifter around the shrinking arena using the on-screen joystick.',
+      'Ram rivals to knock them outward — collisions bounce both drifters away.',
+      'Tap Boost to surge forward, and keep away from the glowing edge as the ring closes in.'
+    ],
+    tips: 'Boost recharges over time — save it for a knockout shove near the edge.'
+  },
+  'bomb-tag': {
+    goal: 'Be the last survivor standing when the plasma core fuse hits zero.',
+    steps: [
+      'If you hold the ticking core, chase and tag the nearest rival to pass it on.',
+      'If a rival holds the core, sprint away — stay clear of their tag range.',
+      'Dash around the four bumper pillars to escape or close the gap; dash has a short cooldown.'
+    ],
+    tips: 'Tagging passes the core and starts a short tag cooldown — don’t let them corner you near a pillar.'
+  },
+  'blade-clash': {
+    goal: 'Win duels and score 3 KOs to claim the ring while challengers queue up.',
+    steps: [
+      'Active duelists secretly lock a stance: LIGHT, HEAVY, PARRY, or DASH.',
+      'LIGHT interrupts HEAVY, HEAVY breaks PARRY, PARRY counters LIGHT, and DASH slips LIGHT/HEAVY while recovering stamina.',
+      'Winner stays on while the loser rotates to the back of the queue — first to 3 KOs wins.'
+    ],
+    tips: 'Watch your stamina: LIGHT costs 15 and HEAVY costs 30, while PARRY and DASH restore stamina.'
   }
 };
 

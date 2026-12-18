@@ -190,6 +190,34 @@ export const CLIENT_GAME_REGISTRY: Record<string, ClientGameEntry> = {
     'DriveYourCarHostView',
     () => import('./drive-your-car/ControllerView.tsx'),
     'DriveYourCarControllerView'
+  ),
+  'crossfire-protocol': makeEntry(
+    'crossfire-protocol',
+    () => import('./crossfire-protocol/HostView.tsx'),
+    'CrossfireProtocolHostView',
+    () => import('./crossfire-protocol/ControllerView.tsx'),
+    'CrossfireProtocolControllerView'
+  ),
+  'neon-drift-arena': makeEntry(
+    'neon-drift-arena',
+    () => import('./neon-drift-arena/HostView.tsx'),
+    'NeonDriftArenaHostView',
+    () => import('./neon-drift-arena/ControllerView.tsx'),
+    'NeonDriftArenaControllerView'
+  ),
+  'bomb-tag': makeEntry(
+    'bomb-tag',
+    () => import('./bomb-tag/HostView.tsx'),
+    'BombTagHostView',
+    () => import('./bomb-tag/ControllerView.tsx'),
+    'BombTagControllerView'
+  ),
+  'blade-clash': makeEntry(
+    'blade-clash',
+    () => import('./blade-clash/HostView.tsx'),
+    'BladeClashHostView',
+    () => import('./blade-clash/ControllerView.tsx'),
+    'BladeClashControllerView'
   )
 };
 

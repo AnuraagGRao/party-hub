@@ -781,6 +781,180 @@ export function pickBotAction(
       return { playerId: cur, payload: { type: 'DRIVE_TURN', lane, turbo } };
     }
 
+    case 'crossfire-protocol': {
+      const order: string[] = pub.playerOrder ?? [];
+      const botOrder = order.filter((id) => botIds.has(id));
+      if (botOrder.length === 0) return null;
+      const actorId = botOrder[pub.tick % botOrder.length];
+      const priv = engine.getPrivateView(state, actorId, players);
+      if (!priv.alive && priv.canRespawn) {
+        return { playerId: actorId, payload: { type: 'RESPAWN' } };
+      }
+      if (!priv.alive) return null;
+      if ((priv.ammo ?? 0) <= 0) {
+        return { playerId: actorId, payload: { type: 'RELOAD' } };
+      }
+      const me = pub.players?.[actorId];
+      if (!me) return null;
+      const enemies = order
+        .filter((id) => id !== actorId && pub.players?.[id]?.alive)
+        .map((id) => ({ id, p: pub.players[id] }))
+        .sort(
+          (a, b) =>
+            Math.hypot(a.p.x - me.x, a.p.y - me.y) -
+            Math.hypot(b.p.x - me.x, b.p.y - me.y)
+        );
+      if (enemies.length === 0) {
+        return { playerId: actorId, payload: { type: 'BOT_TICK' } };
+      }
+      const target = enemies[0];
+      return {
+        playerId: actorId,
+        payload: {
+          type: 'FIRE',
+          targetX: target.p.x,
+          targetY: target.p.y,
+          hitPlayerId: target.id
+        }
+      };
+    }
+
+    case 'neon-drift-arena': {
+      if (pub.phase === 'ROUND_OVER') {
+        const id = pub.playerOrder.find((pid: string) => botIds.has(pid));
+        return id ? { playerId: id, payload: { type: 'NEXT_ROUND' } } : null;
+      }
+      if (pub.phase !== 'PLAYING') return null;
+      const aliveBots = pub.playerOrder.filter(
+        (pid: string) => botIds.has(pid) && pub.players?.[pid]?.alive
+      );
+      if (aliveBots.length === 0) return null;
+      const actorId = aliveBots[pub.tick % aliveBots.length];
+      const me = pub.players[actorId];
+      if (!me) return null;
+
+      const rivals = pub.playerOrder
+        .filter((pid: string) => pid !== actorId && pub.players?.[pid]?.alive)
+        .map((pid: string) => pub.players[pid])
+        .sort(
+          (a: any, b: any) =>
+            Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y)
+        );
+      const distFromCenter = Math.hypot(me.x, me.y);
+      const edgeWeight = distFromCenter > pub.arenaRadius * 0.65 ? 1.6 : 0.35;
+      let dx = -me.x * edgeWeight;
+      let dy = -me.y * edgeWeight;
+      const rival = rivals[0];
+      if (rival) {
+        dx += rival.x - me.x;
+        dy += rival.y - me.y;
+      }
+      const len = Math.hypot(dx, dy);
+      if (len < 1e-6) {
+        dx = 1;
+        dy = 0;
+      } else {
+        dx /= len;
+        dy /= len;
+      }
+      const priv = engine.getPrivateView(state, actorId, players);
+      return {
+        playerId: actorId,
+        payload: {
+          type: 'STEER_INPUT',
+          dx,
+          dy,
+          boost: Boolean(priv.canBoost && rng() < 0.35)
+        }
+      };
+    }
+
+    case 'bomb-tag': {
+      if (pub.phase !== 'PLAYING') return null;
+      const aliveOrder: string[] = pub.playerOrder.filter(
+        (id: string) => pub.players?.[id]?.alive
+      );
+      const aliveBots = aliveOrder.filter((id) => botIds.has(id));
+      if (aliveBots.length === 0) return null;
+      const actorId = aliveBots[pub.tick % aliveBots.length];
+      const me = pub.players[actorId];
+      if (!me) return null;
+      const priv = engine.getPrivateView(state, actorId, players);
+      const others = aliveOrder.filter((id) => id !== actorId);
+
+      let dx = 0;
+      let dy = 0;
+      if (priv.hasBomb) {
+        const targetId = others
+          .map((id) => ({ id, p: pub.players[id] }))
+          .sort(
+            (a, b) =>
+              Math.hypot(a.p.x - me.x, a.p.y - me.y) -
+              Math.hypot(b.p.x - me.x, b.p.y - me.y)
+          )[0];
+        if (targetId) {
+          dx = targetId.p.x - me.x;
+          dy = targetId.p.y - me.y;
+        }
+      } else {
+        const holder = pub.players?.[pub.bombHolderId];
+        if (holder && holder.alive && pub.bombHolderId !== actorId) {
+          dx = me.x - holder.x;
+          dy = me.y - holder.y;
+        } else {
+          const nearest = others
+            .map((id) => ({ id, p: pub.players[id] }))
+            .sort(
+              (a, b) =>
+                Math.hypot(a.p.x - me.x, a.p.y - me.y) -
+                Math.hypot(b.p.x - me.x, b.p.y - me.y)
+            )[0];
+          if (nearest) {
+            dx = me.x - nearest.p.x;
+            dy = me.y - nearest.p.y;
+          }
+        }
+      }
+      const len = Math.hypot(dx, dy);
+      if (len < 1e-6) {
+        const angle = rng() * Math.PI * 2;
+        dx = Math.cos(angle);
+        dy = Math.sin(angle);
+      } else {
+        dx /= len;
+        dy /= len;
+      }
+      return {
+        playerId: actorId,
+        payload: {
+          type: 'MOVE',
+          dx,
+          dy,
+          dash: Boolean(priv.canDash && rng() < 0.35)
+        }
+      };
+    }
+
+    case 'blade-clash': {
+      if (pub.phase !== 'DUEL' || !pub.activeIds) return null;
+      const actorId = pub.activeIds.find(
+        (id: string) => botIds.has(id) && !pub.fighters?.[id]?.locked
+      );
+      if (!actorId) return null;
+      const priv = engine.getPrivateView(state, actorId, players);
+      const stamina = priv.me?.stamina ?? 0;
+      const choices =
+        stamina >= 30
+          ? ['light', 'heavy', 'parry', 'dash']
+          : stamina >= 15
+          ? ['light', 'parry', 'dash']
+          : ['parry', 'dash'];
+      return {
+        playerId: actorId,
+        payload: { type: 'LOCK_STANCE', stance: pickRandom(choices, rng) }
+      };
+    }
+
     default:
       return null;
   }

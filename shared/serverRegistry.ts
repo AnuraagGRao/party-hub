@@ -18,6 +18,10 @@ import { backgammonEngine } from './games/backgammon/engine.ts';
 import { travelGameEngine } from './games/travel-game/engine.ts';
 import { moneyGameEngine } from './games/money-game/engine.ts';
 import { driveYourCarEngine } from './games/drive-your-car/engine.ts';
+import { crossfireProtocolEngine } from './games/crossfire-protocol/engine.ts';
+import { neonDriftArenaEngine } from './games/neon-drift-arena/engine.ts';
+import { bombTagEngine } from './games/bomb-tag/engine.ts';
+import { bladeClashEngine } from './games/blade-clash/engine.ts';
 
 export const DEFAULT_GAME_ID = 'ludo';
 
@@ -39,7 +43,11 @@ export const SERVER_ENGINES: Record<string, GameEngineModule> = {
   [backgammonEngine.id]: backgammonEngine,
   [travelGameEngine.id]: travelGameEngine,
   [moneyGameEngine.id]: moneyGameEngine,
-  [driveYourCarEngine.id]: driveYourCarEngine
+  [driveYourCarEngine.id]: driveYourCarEngine,
+  [crossfireProtocolEngine.id]: crossfireProtocolEngine,
+  [neonDriftArenaEngine.id]: neonDriftArenaEngine,
+  [bombTagEngine.id]: bombTagEngine,
+  [bladeClashEngine.id]: bladeClashEngine
 };
 
 export function getEngine(gameId: string): GameEngineModule {

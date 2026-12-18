@@ -1,17 +1,36 @@
 import type { GameEngineModule } from './engine.ts';
-import type { Player } from './protocol.ts';
+import type { BotDifficulty, BotPersonality, Player } from './protocol.ts';
 import { getEngine } from './serverRegistry.ts';
 import { CARD_METADATA } from './games/exploding-babes/types.ts';
 import { PROPERTY_COLORS, type Card as DealCard } from './games/monopoly-deal/types.ts';
 import type { UnoColor } from './games/uno/types.ts';
+import {
+  pickBackgammonMove,
+  pickBattleshipShot,
+  pickCheckersMove,
+  pickChessMove,
+  pickConnect4Col,
+  pickMoneyBuy,
+  pickMorrisMove,
+  pickMorrisPlace,
+  pickMorrisRemove,
+  pickPegJump,
+  pickTravelUseTicket,
+  selectScoredMove
+} from './botHeuristics.ts';
 
-const BOT_PERSONAS = [
-  { name: 'Koji Bot', avatar: '🦊', color: '#22d3ee' },
-  { name: 'Mochi Bot', avatar: '🐉', color: '#f472b6' },
-  { name: 'Kai Bot', avatar: '👾', color: '#a78bfa' },
-  { name: 'Nova Bot', avatar: '⚡', color: '#fbbf24' },
-  { name: 'Vex Bot', avatar: '🔥', color: '#fb7185' },
-  { name: 'Luna Bot', avatar: '🦉', color: '#34d399' }
+const BOT_PERSONAS: {
+  name: string;
+  avatar: string;
+  color: string;
+  personality: BotPersonality;
+}[] = [
+  { name: 'Koji Bot', avatar: '🦊', color: '#22d3ee', personality: 'strategist' },
+  { name: 'Mochi Bot', avatar: '🐉', color: '#f472b6', personality: 'cautious' },
+  { name: 'Kai Bot', avatar: '👾', color: '#a78bfa', personality: 'chaotic' },
+  { name: 'Nova Bot', avatar: '⚡', color: '#fbbf24', personality: 'aggressive' },
+  { name: 'Vex Bot', avatar: '🔥', color: '#fb7185', personality: 'aggressive' },
+  { name: 'Luna Bot', avatar: '🦉', color: '#34d399', personality: 'strategist' }
 ];
 
 export function createBotPlayer(existingPlayers: Player[]): Player {
@@ -38,7 +57,8 @@ export function createBotPlayer(existingPlayers: Player[]): Player {
     connected: true,
     seatIndex,
     joinedAt: Date.now(),
-    isBot: true
+    isBot: true,
+    botPersonality: persona.personality
   };
 }
 
@@ -47,8 +67,42 @@ export function isBotPlayer(players: Player[], playerId: string | undefined | nu
   return Boolean(players.find((p) => p.id === playerId && p.isBot));
 }
 
+function getPersonality(players: Player[], botId: string): BotPersonality {
+  return players.find((p) => p.id === botId)?.botPersonality ?? 'strategist';
+}
+
 function pickRandom<T>(items: T[], rng: () => number): T {
   return items[Math.floor(rng() * items.length)];
+}
+
+/**
+ * Natural human-like TV pacing: quick on simple rolls/draws, slightly longer on
+ * card actions and deep strategy moves so living-room viewers can follow along.
+ */
+export function getBotThinkDelayMs(
+  gameId: string,
+  difficulty: BotDifficulty = 'normal',
+  rng: () => number = Math.random
+): number {
+  const base =
+    difficulty === 'smart'
+      ? 720
+      : difficulty === 'easy'
+      ? 880
+      : 800;
+  const isThoughtful = [
+    'chess',
+    'checkers',
+    'nine-mens-morris',
+    'backgammon',
+    'connect4',
+    'exploding-babes',
+    'monopoly-deal',
+    'codenames'
+  ].includes(gameId);
+  const extra = isThoughtful ? 280 : 80;
+  const jitter = Math.floor(rng() * 340);
+  return base + extra + jitter;
 }
 
 /**
@@ -59,7 +113,8 @@ export function pickBotAction(
   gameId: string,
   state: any,
   players: Player[],
-  rng: () => number
+  rng: () => number,
+  difficulty: BotDifficulty = 'normal'
 ): { playerId: string; payload: unknown } | null {
   if (!state) return null;
   const engine: GameEngineModule = getEngine(gameId);
@@ -76,9 +131,24 @@ export function pickBotAction(
       const priv = engine.getPrivateView(state, cur, players);
       if (priv.canRoll) return { playerId: cur, payload: { type: 'ROLL_DICE' } };
       if (priv.movableTokenIds?.length > 0) {
+        const personality = getPersonality(players, cur);
+        const me = pub.players?.find((p: any) => p.playerId === cur);
+        const roll = pub.lastRoll ?? 1;
+        const scored = (priv.movableTokenIds as number[]).map((tid) => {
+          const tok = me?.tokens?.find((t: any) => t.id === tid);
+          const prog = tok?.progress ?? -1;
+          let score = prog + 10;
+          if (prog === -1 && roll === 6) score += 95; // Deploy from yard!
+          if (prog >= 0 && prog + roll === 56) score += 200; // Home goal!
+          if (prog >= 0 && prog + roll >= 51) score += 70; // Safe home stretch!
+          return { item: tid, score };
+        });
         return {
           playerId: cur,
-          payload: { type: 'MOVE_TOKEN', tokenId: pickRandom(priv.movableTokenIds, rng) }
+          payload: {
+            type: 'MOVE_TOKEN',
+            tokenId: selectScoredMove(scored, difficulty, personality, rng)
+          }
         };
       }
       return null;
@@ -101,14 +171,16 @@ export function pickBotAction(
       }
       const cur = pub.currentPlayerId;
       if (!botIds.has(cur)) return null;
-      const validCols: number[] = [];
-      for (let c = 0; c < 7; c++) {
-        if (pub.board[0]?.[c] === null) validCols.push(c);
-      }
-      if (validCols.length === 0) return null;
-      // Prefer center columns slightly
-      const preferred = validCols.includes(3) && rng() < 0.45 ? 3 : pickRandom(validCols, rng);
-      return { playerId: cur, payload: { type: 'DROP_DISC', col: preferred } };
+      const opp = pub.playerIds.find((id: string) => id !== cur) ?? '';
+      const col = pickConnect4Col(
+        pub.board,
+        cur,
+        opp,
+        difficulty,
+        getPersonality(players, cur),
+        rng
+      );
+      return { playerId: cur, payload: { type: 'DROP_DISC', col } };
     }
 
     case 'battleship': {
@@ -128,32 +200,47 @@ export function pickBotAction(
       const cur = pub.currentPlayerId;
       if (!botIds.has(cur)) return null;
       const priv = engine.getPrivateView(state, cur, players);
-      const targets: [number, number][] = [];
-      for (let r = 0; r < 10; r++) {
-        for (let c = 0; c < 10; c++) {
-          if (priv.myShotsGrid?.[r]?.[c] === 'EMPTY') targets.push([r, c]);
-        }
-      }
-      if (targets.length === 0) return null;
-      const [row, col] = pickRandom(targets, rng);
-      return { playerId: cur, payload: { type: 'FIRE_SHOT', row, col } };
+      const shot = pickBattleshipShot(
+        priv.myShotsGrid ?? [],
+        difficulty,
+        getPersonality(players, cur),
+        rng
+      );
+      if (!shot) return null;
+      return { playerId: cur, payload: { type: 'FIRE_SHOT', row: shot[0], col: shot[1] } };
     }
 
     case 'uno': {
       const cur = pub.currentPlayerId;
       if (!botIds.has(cur)) return null;
       const priv = engine.getPrivateView(state, cur, players);
+      const personality = getPersonality(players, cur);
       if (priv.canCallUno && !pub.unoCalledIds.includes(cur)) {
         return { playerId: cur, payload: { type: 'CALL_UNO' } };
       }
       if (priv.playableCardIds?.length > 0) {
-        const cardId = pickRandom<string>(priv.playableCardIds, rng);
+        const hand: any[] = priv.myHand ?? [];
         const colors: UnoColor[] = ['red', 'cyan', 'amber', 'emerald'];
         const counts: Record<UnoColor, number> = { red: 0, cyan: 0, amber: 0, emerald: 0 };
-        for (const c of priv.myHand ?? []) {
+        for (const c of hand) {
           if (c.color !== 'wild') counts[c.color as UnoColor]++;
         }
         const bestColor = colors.sort((a, b) => counts[b] - counts[a])[0];
+
+        const scored = (priv.playableCardIds as string[]).map((cid) => {
+          const card = hand.find((c) => c.id === cid);
+          let score = 20;
+          if (card?.kind === 'draw2' || card?.kind === 'skip' || card?.kind === 'reverse') {
+            score += personality === 'aggressive' ? 50 : 35;
+          } else if (card?.color === 'wild') {
+            // Save Wild +4 unless needed or aggressive!
+            score += card.kind === 'wild4' ? (personality === 'aggressive' ? 18 : -10) : -4;
+          } else if (card?.color === bestColor) {
+            score += 25;
+          }
+          return { item: cid, score };
+        });
+        const cardId = selectScoredMove(scored, difficulty, personality, rng);
         return {
           playerId: cur,
           payload: { type: 'PLAY_CARD', cardId, chosenColor: bestColor }
@@ -169,7 +256,9 @@ export function pickBotAction(
         const respId = pub.pendingAction.responderId ?? pub.pendingAction.targetPlayerId;
         if (!botIds.has(respId)) return null;
         const priv = engine.getPrivateView(state, respId, players);
-        if (priv.hasJustSayNo && rng() < 0.65) {
+        const pers = getPersonality(players, respId);
+        const jsnChance = difficulty === 'easy' ? 0.35 : pers === 'cautious' ? 0.9 : 0.78;
+        if (priv.hasJustSayNo && rng() < jsnChance) {
           return { playerId: respId, payload: { type: 'PLAY_JUST_SAY_NO' } };
         }
         return { playerId: respId, payload: { type: 'ACCEPT_ACTION' } };
@@ -181,14 +270,15 @@ export function pickBotAction(
         if ((pub.currentDebt.counterCount ?? 0) % 2 === 1) {
           return { playerId: respId, payload: { type: 'ACCEPT_ACTION' } };
         }
-        if (priv.hasJustSayNo && pub.currentDebt.amount >= 4 && rng() < 0.5) {
+        if (priv.hasJustSayNo && pub.currentDebt.amount >= 4 && rng() < (difficulty === 'smart' ? 0.8 : 0.55)) {
           return { playerId: respId, payload: { type: 'PLAY_JUST_SAY_NO' } };
         }
-        const owned: DealCard[] = [
-          ...(priv.myBank ?? []),
-          ...Object.values(priv.myProperties ?? {}).flat() as DealCard[]
-        ];
-        owned.sort((a, b) => a.value - b.value);
+        // Pay with lowest-value spare bank cards first before sacrificing properties!
+        const bankSorted = [...(priv.myBank ?? [])].sort((a: DealCard, b: DealCard) => a.value - b.value);
+        const propsSorted = (Object.values(priv.myProperties ?? {}).flat() as DealCard[]).sort(
+          (a, b) => a.value - b.value
+        );
+        const owned: DealCard[] = [...bankSorted, ...propsSorted];
         const chosen: string[] = [];
         let sum = 0;
         for (const c of owned) {
@@ -202,11 +292,16 @@ export function pickBotAction(
       if (!botIds.has(cur)) return null;
       const priv = engine.getPrivateView(state, cur, players);
       if (pub.phase === 'DISCARD') {
-        const ids = (priv.myHand ?? []).slice(0, priv.mustDiscardCount).map((c: DealCard) => c.id);
+        const sorted = [...(priv.myHand ?? [])].sort((a: DealCard, b: DealCard) => a.value - b.value);
+        const ids = sorted.slice(0, priv.mustDiscardCount).map((c: DealCard) => c.id);
         return { playerId: cur, payload: { type: 'DISCARD_CARDS', cardIds: ids } };
       }
       if (pub.playsRemaining > 0 && priv.myHand?.length > 0) {
         const hand: DealCard[] = priv.myHand;
+        const passGo = hand.find((c) => c.action === 'pass_go');
+        if (passGo) {
+          return { playerId: cur, payload: { type: 'PLAY_ACTION', cardId: passGo.id } };
+        }
         const prop = hand.find((c) => c.kind === 'property');
         if (prop) {
           const targetCol =
@@ -217,10 +312,6 @@ export function pickBotAction(
             playerId: cur,
             payload: { type: 'PLAY_PROPERTY', cardId: prop.id, color: targetCol }
           };
-        }
-        const passGo = hand.find((c) => c.action === 'pass_go');
-        if (passGo) {
-          return { playerId: cur, payload: { type: 'PLAY_ACTION', cardId: passGo.id } };
         }
         const opponents = pub.players.filter((p: any) => p.playerId !== cur);
         const richOpp = opponents.sort((a: any, b: any) => b.bankTotal - a.bankTotal)[0];
@@ -251,9 +342,17 @@ export function pickBotAction(
         if (priv.mustDefuse) {
           const defuse = priv.myHand.find((c: any) => c.type === 'defuse');
           if (defuse) {
+            const depth =
+              difficulty === 'smart'
+                ? rng() < 0.7
+                  ? 0
+                  : 1
+                : rng() < 0.4
+                ? 0
+                : 'random';
             return {
               playerId: p.id,
-              payload: { type: 'DEFUSE_BOMB', cardId: defuse.id, depth: rng() < 0.4 ? 0 : 'random' }
+              payload: { type: 'DEFUSE_BOMB', cardId: defuse.id, depth }
             };
           }
         }
@@ -276,9 +375,8 @@ export function pickBotAction(
           };
         }
         if (priv.mustGiveFavor && priv.myHand.length > 0) {
-          // Give least-valuable card (keep defuse/nope)
           const sorted = [...priv.myHand].sort((a: any, b: any) => {
-            const rank = (t: string) => (t === 'defuse' ? 10 : t === 'nope' ? 8 : 1);
+            const rank = (t: string) => (t === 'defuse' ? 10 : t === 'nope' ? 8 : t === 'skip' ? 6 : 1);
             return rank(a.type) - rank(b.type);
           });
           return {
@@ -288,15 +386,28 @@ export function pickBotAction(
         }
       }
 
-      // 2. Opportunistic bot NOPE during NOPE_WINDOW
+      // 2. Smart bot NOPE during NOPE_WINDOW
       if (pub.phase === 'NOPE_WINDOW' && pub.pendingAction && !pub.pendingAction.noped) {
         for (const p of players) {
           if (!botIds.has(p.id) || p.id === pub.pendingAction.actorId) continue;
+          const pers = getPersonality(players, p.id);
           const priv = engine.getPrivateView(state, p.id, players);
-          if (priv.canPlayNope && (pub.pendingAction.targetId === p.id || rng() < 0.25)) {
-            const nope = priv.myHand.find((c: any) => c.type === 'nope');
-            if (nope) {
-              return { playerId: p.id, payload: { type: 'PLAY_NOPE', cardId: nope.id } };
+          if (priv.canPlayNope) {
+            const targetedMe = pub.pendingAction.targetId === p.id;
+            const nopeProb = targetedMe
+              ? difficulty === 'smart'
+                ? 0.9
+                : 0.7
+              : pers === 'chaotic'
+              ? 0.35
+              : difficulty === 'smart'
+              ? 0.12
+              : 0.2;
+            if (rng() < nopeProb) {
+              const nope = priv.myHand.find((c: any) => c.type === 'nope');
+              if (nope) {
+                return { playerId: p.id, payload: { type: 'PLAY_NOPE', cardId: nope.id } };
+              }
             }
           }
         }
@@ -306,47 +417,51 @@ export function pickBotAction(
       // 3. Active bot turn
       const cur = pub.currentPlayerId;
       if (!botIds.has(cur)) return null;
+      const pers = getPersonality(players, cur);
       const priv = engine.getPrivateView(state, cur, players);
       const opponents = pub.turnOrder.filter(
         (id: string) => id !== cur && !pub.eliminatedIds.includes(id)
       );
+      const biggestOpp = [...opponents].sort(
+        (a: string, b: string) => (pub.handCounts?.[b] ?? 0) - (pub.handCounts?.[a] ?? 0)
+      )[0];
 
-      // If bot already peeked and saw a bomb on top, try to skip/attack/shuffle/draw_bottom!
       const topIsDanger =
         pub.topCardFaceUp ||
         (priv.peekTopThree?.[0] &&
           (priv.peekTopThree[0].type === 'bomb' || priv.peekTopThree[0].type === 'imploding_babe'));
 
-      if (priv.canPlayCards && (topIsDanger || rng() < 0.55)) {
+      const bombRisk = pub.drawPileCount > 0 ? pub.bombsInDeckCount / pub.drawPileCount : 0;
+
+      if (priv.canPlayCards && (topIsDanger || (bombRisk > 0.25 && pers === 'cautious') || rng() < 0.55)) {
         const escapeCard = priv.myHand.find((c: any) =>
           ['skip', 'super_skip', 'reverse', 'attack', 'draw_bottom', 'swap_top_bottom', 'shuffle'].includes(c.type)
         );
-        if (escapeCard && (topIsDanger || rng() < 0.5)) {
+        if (escapeCard && (topIsDanger || (bombRisk > 0.28 && rng() < 0.7))) {
           return { playerId: cur, payload: { type: 'PLAY_CARD', cardId: escapeCard.id } };
+        }
+
+        const peekCard = priv.myHand.find((c: any) =>
+          ['peek', 'see_future_5', 'alter_future_3'].includes(c.type)
+        );
+        if (peekCard && !priv.peekTopThree?.length && (bombRisk > 0.12 || rng() < 0.6)) {
+          return { playerId: cur, payload: { type: 'PLAY_CARD', cardId: peekCard.id } };
         }
 
         const targeted = priv.myHand.find((c: any) =>
           (c.type === 'targeted_attack' || c.type === 'favor') && opponents.length > 0
         );
-        if (targeted && rng() < 0.45) {
+        if (targeted && (topIsDanger || rng() < (pers === 'aggressive' ? 0.7 : 0.45))) {
           return {
             playerId: cur,
             payload: {
               type: 'PLAY_CARD',
               cardId: targeted.id,
-              targetPlayerId: pickRandom(opponents, rng)
+              targetPlayerId: biggestOpp ?? pickRandom(opponents, rng)
             }
           };
         }
 
-        const simpleAction = priv.myHand.find((c: any) =>
-          ['peek', 'see_future_5', 'alter_future_3', 'bury', 'catomic_bomb'].includes(c.type)
-        );
-        if (simpleAction && rng() < 0.45) {
-          return { playerId: cur, payload: { type: 'PLAY_CARD', cardId: simpleAction.id } };
-        }
-
-        // Play matching Babe pair if available
         if (opponents.length > 0) {
           const babes = priv.myHand.filter((c: any) => CARD_METADATA[c.type as keyof typeof CARD_METADATA]?.isBabe);
           for (let i = 0; i < babes.length; i++) {
@@ -361,7 +476,7 @@ export function pickBotAction(
                   payload: {
                     type: 'PLAY_PAIR',
                     cardIds: [babes[i].id, babes[j].id],
-                    targetPlayerId: pickRandom(opponents, rng)
+                    targetPlayerId: biggestOpp ?? pickRandom(opponents, rng)
                   }
                 };
               }
@@ -472,16 +587,21 @@ export function pickBotAction(
       if (!botIds.has(cur)) return null;
       const priv = engine.getPrivateView(state, cur, players);
       if (!priv.legalMoves?.length) return null;
-      // Prefer capturing moves slightly
-      const captures = priv.legalMoves.filter((m: any) => pub.board[m.to.r]?.[m.to.c] !== null);
-      const chosen = captures.length > 0 && rng() < 0.75 ? pickRandom(captures, rng) : pickRandom(priv.legalMoves, rng);
+      const chosen = pickChessMove(
+        pub,
+        priv.legalMoves,
+        priv.myColor ?? 'w',
+        difficulty,
+        getPersonality(players, cur),
+        rng
+      );
       return {
         playerId: cur,
         payload: {
           type: 'MOVE_PIECE',
-          from: (chosen as any).from,
-          to: (chosen as any).to,
-          promotion: 'q'
+          from: chosen.from,
+          to: chosen.to,
+          ...(chosen.needsPromotion ? { promotion: 'q' } : {})
         }
       };
     }
@@ -491,7 +611,14 @@ export function pickBotAction(
       if (!botIds.has(cur)) return null;
       const priv = engine.getPrivateView(state, cur, players);
       if (!priv.legalMoves?.length) return null;
-      const chosen = pickRandom(priv.legalMoves, rng) as any;
+      const chosen = pickCheckersMove(
+        pub,
+        priv.legalMoves,
+        priv.myColor ?? 'r',
+        difficulty,
+        getPersonality(players, cur),
+        rng
+      );
       return {
         playerId: cur,
         payload: { type: 'MOVE_PIECE', from: chosen.from, to: chosen.to }
@@ -502,37 +629,39 @@ export function pickBotAction(
       const cur = pub.currentPlayerId;
       if (!botIds.has(cur)) return null;
       const priv = engine.getPrivateView(state, cur, players);
+      const pers = getPersonality(players, cur);
       if (pub.phase === 'REMOVE' && priv.removableNodes?.length > 0) {
         return {
           playerId: cur,
-          payload: { type: 'REMOVE_PIECE', node: pickRandom(priv.removableNodes, rng) }
+          payload: {
+            type: 'REMOVE_PIECE',
+            node: pickMorrisRemove(pub.nodes, priv.removableNodes, difficulty, pers, rng)
+          }
         };
       }
       if (pub.phase === 'PLACE') {
-        const empties = pub.nodes
-          .map((v: any, i: number) => (v === null ? i : -1))
-          .filter((i: number) => i >= 0);
-        if (empties.length === 0) return null;
         return {
           playerId: cur,
-          payload: { type: 'PLACE_PIECE', node: pickRandom(empties, rng) }
+          payload: {
+            type: 'PLACE_PIECE',
+            node: pickMorrisPlace(pub.nodes, priv.myColor ?? 'w', difficulty, pers, rng)
+          }
         };
       }
       if (pub.phase === 'MOVE' && priv.movableFromNodes?.length > 0) {
-        const from = pickRandom<number>(priv.movableFromNodes, rng);
-        const empties = pub.nodes
-          .map((v: any, i: number) => (v === null ? i : -1))
-          .filter((i: number) => i >= 0);
-        const adjMap = [
-          [1, 7], [0, 2, 9], [1, 3], [2, 4, 11], [3, 5], [4, 6, 13], [5, 7], [0, 6, 15],
-          [9, 15], [1, 8, 10, 17], [9, 11], [3, 10, 12, 19], [11, 13], [5, 12, 14, 21], [13, 15], [7, 8, 14, 23],
-          [17, 23], [9, 16, 18], [17, 19], [11, 18, 20], [19, 21], [13, 20, 22], [21, 23], [15, 16, 22]
-        ];
-        const dests = priv.canFly ? empties : adjMap[from].filter((idx) => pub.nodes[idx] === null);
-        if (dests.length === 0) return null;
+        const mv = pickMorrisMove(
+          pub.nodes,
+          priv.movableFromNodes,
+          Boolean(priv.canFly),
+          priv.myColor ?? 'w',
+          difficulty,
+          pers,
+          rng
+        );
+        if (!mv) return null;
         return {
           playerId: cur,
-          payload: { type: 'MOVE_PIECE', from, to: pickRandom(dests, rng) }
+          payload: { type: 'MOVE_PIECE', from: mv.from, to: mv.to }
         };
       }
       return null;
@@ -543,7 +672,13 @@ export function pickBotAction(
         if (!botIds.has(id)) continue;
         const priv = engine.getPrivateView(state, id, players);
         if (priv.myBoard && !priv.myBoard.finished && priv.legalMoves?.length > 0) {
-          const mv = pickRandom(priv.legalMoves, rng) as any;
+          const mv = pickPegJump(
+            priv.myBoard.board,
+            priv.legalMoves,
+            difficulty,
+            getPersonality(players, id),
+            rng
+          );
           return {
             playerId: id,
             payload: { type: 'JUMP_PEG', fromR: mv.fromR, fromC: mv.fromC, toR: mv.toR, toC: mv.toC }
@@ -559,8 +694,14 @@ export function pickBotAction(
       const priv = engine.getPrivateView(state, cur, players);
       if (priv.canRoll) return { playerId: cur, payload: { type: 'ROLL_DICE' } };
       if (priv.legalMoves?.length > 0) {
-        const preferred = priv.legalMoves.filter((m: any) => m.to === 'off' || m.hitsBlot);
-        const mv = (preferred.length > 0 ? pickRandom(preferred, rng) : pickRandom(priv.legalMoves, rng)) as any;
+        const mv = pickBackgammonMove(
+          pub,
+          priv.legalMoves,
+          priv.myColor ?? 'w',
+          difficulty,
+          getPersonality(players, cur),
+          rng
+        );
         return {
           playerId: cur,
           payload: { type: 'MOVE_CHECKER', from: mv.from, to: mv.to, die: mv.die }
@@ -573,13 +714,16 @@ export function pickBotAction(
       const cur = pub.currentPlayerId;
       if (!botIds.has(cur)) return null;
       const priv = engine.getPrivateView(state, cur, players);
-      if (priv.canClearDetour) return { playerId: cur, payload: { type: 'CLEAR_DETOUR' } };
+      const pers = getPersonality(players, cur);
+      if (priv.canClearDetour) {
+        return { playerId: cur, payload: { type: 'CLEAR_DETOUR' } };
+      }
       if (priv.mustSkipDetour) return { playerId: cur, payload: { type: 'SKIP_DETOUR' } };
       if (priv.canRoll) {
-        return {
-          playerId: cur,
-          payload: { type: 'ROLL_DICE', useTicket: priv.canUseTicket && rng() < 0.65 }
-        };
+        const useTicket =
+          priv.canUseTicket &&
+          pickTravelUseTicket(priv.me?.pos ?? 0, priv.me?.tickets ?? 0, pers, rng);
+        return { playerId: cur, payload: { type: 'ROLL_DICE', useTicket } };
       }
       return null;
     }
@@ -588,12 +732,23 @@ export function pickBotAction(
       const cur = pub.currentPlayerId;
       if (!botIds.has(cur)) return null;
       const priv = engine.getPrivateView(state, cur, players);
+      const pers = getPersonality(players, cur);
       if (priv.canRoll) return { playerId: cur, payload: { type: 'ROLL_DICE' } };
-      if (priv.canBuyTile && (priv.me?.cash ?? 0) >= (priv.canBuyTile.price ?? 0) + 120) {
+      if (
+        priv.canBuyTile &&
+        pickMoneyBuy(
+          priv.me?.cash ?? 0,
+          priv.canBuyTile.price ?? 0,
+          priv.canBuyTile.group,
+          pub.owned ?? {},
+          cur,
+          pers
+        )
+      ) {
         return { playerId: cur, payload: { type: 'BUY_PROPERTY' } };
       }
       if (pub.phase === 'BUY_OR_PASS') return { playerId: cur, payload: { type: 'SKIP_BUY' } };
-      if (priv.canUpgradeTile && rng() < 0.7) {
+      if (priv.canUpgradeTile && (priv.me?.cash ?? 0) >= 180) {
         return { playerId: cur, payload: { type: 'UPGRADE_PROPERTY' } };
       }
       if (priv.canEndTurn) return { playerId: cur, payload: { type: 'END_TURN' } };
@@ -604,23 +759,26 @@ export function pickBotAction(
       const cur = pub.currentPlayerId;
       if (!botIds.has(cur)) return null;
       const priv = engine.getPrivateView(state, cur, players);
-      const laneScores = [0, 1, 2].map((l) => {
+      const pers = getPersonality(players, cur);
+      const myPos = priv.me?.pos ?? 0;
+      const scoredLanes = [0, 1, 2].map((l) => {
         const ahead = priv.aheadTiles?.[l] ?? [];
         let s = 0;
-        for (let i = 0; i < Math.min(4, ahead.length); i++) {
-          if (ahead[i] === 'boost') s += 3;
-          else if (ahead[i] === 'fuel' || ahead[i] === 'pit') s += 2;
-          else if (ahead[i] === 'hazard') s -= 3;
+        for (let i = 0; i < Math.min(5, ahead.length); i++) {
+          const weight = 5 - i;
+          if (ahead[i] === 'boost') s += 4 * weight;
+          else if (ahead[i] === 'pit') s += (priv.me?.fuel ?? 5) <= 3 ? 4 * weight : 1.5 * weight;
+          else if (ahead[i] === 'fuel') s += (priv.me?.fuel ?? 5) <= 3 ? 3.5 * weight : 1 * weight;
+          else if (ahead[i] === 'hazard') s -= 3.8 * weight;
         }
-        return s;
+        return { item: l, score: s };
       });
-      const bestScore = Math.max(...laneScores);
-      const bestLanes = [0, 1, 2].filter((l) => laneScores[l] === bestScore);
-      const lane = pickRandom(bestLanes, rng);
-      return {
-        playerId: cur,
-        payload: { type: 'DRIVE_TURN', lane, turbo: priv.canTurbo && rng() < 0.55 }
-      };
+      const lane = selectScoredMove(scoredLanes, difficulty, pers, rng);
+      const nearFinish = myPos >= 17;
+      const turbo =
+        priv.canTurbo &&
+        (nearFinish || (pers === 'aggressive' ? rng() < 0.7 : rng() < 0.45));
+      return { playerId: cur, payload: { type: 'DRIVE_TURN', lane, turbo } };
     }
 
     default:

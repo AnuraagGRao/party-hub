@@ -142,9 +142,9 @@ export const HostLobby: React.FC<HostLobbyProps> = ({
                       {p.name}
                     </span>
                     {p.isBot && (
-                      <span className="inline-flex items-center gap-1 rounded bg-slate-900/90 px-1.5 py-0.5 font-mono text-[10px] font-bold text-cyan-300">
+                      <span className="inline-flex items-center gap-1 rounded bg-slate-900/90 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-cyan-300">
                         <Bot className="h-3 w-3" />
-                        BOT
+                        {p.botPersonality ?? 'BOT'}
                       </span>
                     )}
                     {isVip && (
@@ -163,6 +163,33 @@ export const HostLobby: React.FC<HostLobbyProps> = ({
                   </div>
                 );
               })}
+            </div>
+          )}
+          {players.some((p) => p.isBot) && (
+            <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-950/65 px-3 py-2">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Bot Skill
+              </span>
+              <div className="flex gap-1">
+                {(['easy', 'normal', 'smart'] as const).map((lvl) => {
+                  const active = (meta.botDifficulty ?? 'normal') === lvl;
+                  return (
+                    <button
+                      key={lvl}
+                      type="button"
+                      data-tv-focus
+                      onClick={() => send({ type: 'SET_BOT_DIFFICULTY', difficulty: lvl })}
+                      className={`rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold uppercase transition ${
+                        active
+                          ? 'bg-cyan-400 text-slate-950'
+                          : 'bg-slate-900 text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {lvl}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>

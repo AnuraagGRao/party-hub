@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createSeededRng } from './engine.ts';
-import { createBotPlayer, pickBotAction } from './bots.ts';
+import { createBotPlayer, getBotThinkDelayMs, pickBotAction } from './bots.ts';
+import { pickBattleshipShot, pickConnect4Col, pickMorrisPlace } from './botHeuristics.ts';
 import type { Player } from './protocol.ts';
 import { getEngine } from './serverRegistry.ts';
 
@@ -109,5 +110,43 @@ describe('lobby bots', () => {
       }
       expect(steps).toBeGreaterThan(0);
     }
+  });
+
+  it('plays smart tactics: Connect 4 win/block, Battleship target-mode, Morris mills, and natural pacing', () => {
+    const rng = createSeededRng(777);
+
+    // Connect 4: take immediate winning column (col 3)
+    const c4Board: (string | null)[][] = Array.from({ length: 6 }, () => Array(7).fill(null));
+    c4Board[5][0] = 'me';
+    c4Board[5][1] = 'me';
+    c4Board[5][2] = 'me';
+    expect(pickConnect4Col(c4Board, 'me', 'opp', 'smart', 'strategist', rng)).toBe(3);
+
+    // Connect 4: block immediate opponent win (col 4)
+    const c4Block: (string | null)[][] = Array.from({ length: 6 }, () => Array(7).fill(null));
+    c4Block[5][1] = 'opp';
+    c4Block[5][2] = 'opp';
+    c4Block[5][3] = 'opp';
+    expect([0, 4]).toContain(pickConnect4Col(c4Block, 'me', 'opp', 'smart', 'strategist', rng));
+
+    // Battleship: target orthogonally along aligned HITs
+    const grid = Array.from({ length: 10 }, () => Array(10).fill('EMPTY'));
+    grid[4][4] = 'HIT';
+    grid[4][5] = 'HIT';
+    const shot = pickBattleshipShot(grid, 'smart', 'strategist', rng);
+    expect(shot).not.toBeNull();
+    expect(shot![0]).toBe(4);
+    expect([3, 6]).toContain(shot![1]);
+
+    // Nine Men's Morris: complete mill [0,1,2] immediately
+    const nodes: (string | null)[] = Array(24).fill(null);
+    nodes[0] = 'w';
+    nodes[1] = 'w';
+    expect(pickMorrisPlace(nodes, 'w', 'smart', 'strategist', rng)).toBe(2);
+
+    // Natural human-like pacing bounds
+    const d = getBotThinkDelayMs('chess', 'normal', rng);
+    expect(d).toBeGreaterThanOrEqual(700);
+    expect(d).toBeLessThanOrEqual(1600);
   });
 });

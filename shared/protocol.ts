@@ -62,6 +62,9 @@ export const PLAYER_AVATARS = [
   '💎'
 ];
 
+export type BotDifficulty = 'easy' | 'normal' | 'smart';
+export type BotPersonality = 'aggressive' | 'cautious' | 'chaotic' | 'strategist';
+
 export interface Player {
   id: string;
   name: string;
@@ -71,6 +74,7 @@ export interface Player {
   seatIndex: number;
   joinedAt: number;
   isBot?: boolean;
+  botPersonality?: BotPersonality;
 }
 
 export interface SettingField {
@@ -88,6 +92,7 @@ export interface RoomMeta {
   selectedGameId: string;
   vipPlayerId: string | null;
   settingsByGame: Record<string, Record<string, any>>;
+  botDifficulty?: BotDifficulty;
   createdAt: number;
   alarmAt: number | null;
 }
@@ -125,6 +130,7 @@ export type ClientMessage =
   | { type: 'KICK_PLAYER'; targetPlayerId: string }
   | { type: 'ADD_BOT' }
   | { type: 'REMOVE_BOT'; botId: string }
+  | { type: 'SET_BOT_DIFFICULTY'; difficulty: BotDifficulty }
   | { type: 'SYNC_TV_ART'; grantToken: string }
   | { type: 'RETURN_TO_LOBBY' }
   | { type: 'PING'; t: number };

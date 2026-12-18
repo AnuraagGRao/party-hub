@@ -7,7 +7,7 @@ import type {
   SfxCue
 } from '../../shared/protocol.ts';
 import type { EngineOutput } from '../../shared/engine.ts';
-import { createBotPlayer, pickBotAction } from '../../shared/bots.ts';
+import { createBotPlayer, getBotThinkDelayMs, pickBotAction } from '../../shared/bots.ts';
 import { getEngine, DEFAULT_GAME_ID } from '../../shared/serverRegistry.ts';
 
 interface StoredRoom {
@@ -104,9 +104,17 @@ export class RoomDO extends DurableObject {
       room.meta.selectedGameId,
       room.gameState,
       room.players,
-      Math.random
+      Math.random,
+      room.meta.botDifficulty ?? 'normal'
     );
-    room.botAlarmAt = nextBotMove ? Date.now() + 750 : null;
+    room.botAlarmAt = nextBotMove
+      ? Date.now() +
+        getBotThinkDelayMs(
+          room.meta.selectedGameId,
+          room.meta.botDifficulty ?? 'normal',
+          Math.random
+        )
+      : null;
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -475,6 +483,16 @@ export class RoomDO extends DurableObject {
           return;
         }
 
+        case 'SET_BOT_DIFFICULTY': {
+          if (!this.isVipOrHost(current, attachment)) return;
+          if (!['easy', 'normal', 'smart'].includes(msg.difficulty)) return;
+          current.meta.botDifficulty = msg.difficulty;
+          this.persistRoom(current);
+          syncAfter = current;
+          shouldBroadcast = true;
+          return;
+        }
+
         case 'REMOVE_BOT': {
           if (!this.isVipOrHost(current, attachment)) return;
           if (current.meta.status !== 'LOBBY') return;
@@ -713,7 +731,8 @@ export class RoomDO extends DurableObject {
           current.meta.selectedGameId,
           current.gameState,
           current.players,
-          Math.random
+          Math.random,
+          current.meta.botDifficulty ?? 'normal'
         );
         if (botAction) {
           const engine = getEngine(current.meta.selectedGameId);

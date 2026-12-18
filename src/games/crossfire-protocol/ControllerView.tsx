@@ -537,7 +537,10 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
   dispatch
 }) => {
   const [firing, setFiring] = useState(false);
+  const [ads, setAds] = useState(false);
   const [keysActive, setKeysActive] = useState(false);
+  const adsRef = useRef(false);
+  adsRef.current = ads;
 
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -568,7 +571,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
   const lookCanvasRef = useRef({ x: 0 });
   const activeMovePointerRef = useRef<number | null>(null);
   const activeLookPointerRef = useRef<number | null>(null);
-  const activeCanvasLookRef = useRef<{ id: number; startX: number } | null>(null);
+  const activeCanvasLookRef = useRef<{ id: number; lastX: number } | null>(null);
 
   const keysRef = useRef<Set<string>>(new Set());
   const firingRef = useRef(false);
@@ -1031,7 +1034,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
         canvas.height = bh;
         dpr = nextDpr;
       }
-      const nextCols = Math.max(160, Math.min(340, Math.round(size.w)));
+      const nextCols = Math.max(180, Math.min(420, Math.round(size.w * 0.55)));
       if (cols !== nextCols) {
         cols = nextCols;
         zbuf = new Float32Array(cols);
@@ -1050,8 +1053,12 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
       const angle = Number.isFinite(pose.angle) ? pose.angle : 0;
       const dirX = Math.cos(angle);
       const dirY = Math.sin(angle);
-      const planeX = -dirY * PLANE;
-      const planeY = dirX * PLANE;
+      // Hor+ aspect-ratio-safe FOV: preserves vertical FOV across 16:9, 19.5:9, 20:9, and 4:3 tablets
+      const aspect = w / Math.max(1, h);
+      const basePlane = clamp((aspect / (16 / 9)) * 0.72, 0.56, 1.05);
+      const activePlane = adsRef.current ? basePlane * 0.6 : basePlane;
+      const planeX = -dirY * activePlane;
+      const planeY = dirX * activePlane;
       const map = live.publicState?.map ?? MAP;
       const alive = live.phase === 'PLAYING' && live.alive;
 
@@ -1059,7 +1066,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
       const bobY = Math.sin(bobPhaseRef.current) * 2.6 * bobAmp;
       const horizon = h * 0.5 + bobY;
       const hz = clamp(horizon, 1, h - 1);
-      const proj = w / (2 * PLANE);
+      const proj = w / (2 * activePlane);
       const colW = w / cols;
 
       // Ceiling + floor gradients
@@ -1483,21 +1490,24 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
     }
   };
 
-  // Drag on the viewport to aim (great for right-thumb swipes).
+  // Direct 1:1 COD-Mobile style delta-swipe aiming anywhere on the canvas.
   const onViewportDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const live = liveRef.current;
     if (live.phase !== 'PLAYING' || !live.alive) return;
     const target = e.target as HTMLElement | null;
-    if (target && target.closest('button')) return;
+    if (target && (target.closest('button') || target.closest('[data-fps-control]'))) return;
     e.preventDefault();
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
-    activeCanvasLookRef.current = { id: e.pointerId, startX: e.clientX };
+    activeCanvasLookRef.current = { id: e.pointerId, lastX: e.clientX };
   };
   const onViewportMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const active = activeCanvasLookRef.current;
     if (!active || active.id !== e.pointerId) return;
-    const nx = clamp((e.clientX - active.startX) / 48, -1, 1);
-    lookCanvasRef.current = { x: Math.abs(nx) < LOOK_DRAG_DEADZONE ? 0 : nx };
+    const dx = e.clientX - active.lastX;
+    active.lastX = e.clientX;
+    const widthScale = Math.max(240, sizeRef.current.w || window.innerWidth);
+    const sens = adsRef.current ? 1.55 : 2.9;
+    poseRef.current.angle = normalizeAngle(poseRef.current.angle + (dx / widthScale) * sens * Math.PI * 0.5);
   };
   const endViewportLook = (e: React.PointerEvent<HTMLDivElement>) => {
     const active = activeCanvasLookRef.current;
@@ -1535,8 +1545,8 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
   const canReload = alive && ammo < spec.mag;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2.5">
-      {/* Viewport */}
+    <div className="relative h-full w-full overflow-hidden bg-slate-950">
+      {/* True Fullscreen Edge-to-Edge POV Canvas + Right-Thumb Direct Aim */}
       <div
         ref={wrapRef}
         onPointerDown={onViewportDown}
@@ -1545,20 +1555,25 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
         onPointerCancel={endViewportLook}
         onLostPointerCapture={endViewportLook}
         onContextMenu={(e) => e.preventDefault()}
-        className="relative min-h-[190px] flex-1 touch-none select-none overflow-hidden rounded-3xl border-2 border-red-500/40 bg-slate-950 shadow-[0_0_34px_rgba(239,68,68,0.18),inset_0_0_40px_rgba(2,6,23,0.6)]"
+        className="absolute inset-0 h-full w-full touch-none select-none overflow-hidden bg-slate-950"
       >
         <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
 
-        {/* Top HUD */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-1.5 p-2">
-          <div className="rounded-xl border border-slate-700/70 bg-slate-950/75 px-2 py-1.5 backdrop-blur-sm">
-            <div className="flex items-center gap-1 font-mono text-[9px] font-bold text-slate-300">
-              <Heart className="h-3 w-3 text-rose-400" /> HP
+        {/* Subtle ADS Vignette */}
+        {ads && alive && (
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_38%,rgba(2,6,23,0.68)_100%)]" />
+        )}
+
+        {/* Top-Left Translucent HP + K/D HUD (safe-area anchored) */}
+        <div className="safe-top-left pointer-events-none fixed z-10 flex items-center gap-1.5">
+          <div className="rounded-xl border border-white/15 bg-slate-950/35 px-2.5 py-1.5 backdrop-blur-[3px]">
+            <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-slate-200">
+              <Heart className="h-3 w-3 text-rose-400" />
               <span className={hpPct <= 30 ? 'text-rose-300' : 'text-emerald-300'}>
                 {hpPct}
               </span>
             </div>
-            <div className="mt-1 h-1.5 w-16 overflow-hidden rounded-full bg-slate-800 sm:w-20">
+            <div className="mt-1 h-1.5 w-16 overflow-hidden rounded-full bg-white/15 sm:w-20">
               <div
                 className={`h-full rounded-full transition-all duration-200 ${
                   hpPct > 60 ? 'bg-emerald-400' : hpPct > 30 ? 'bg-amber-400' : 'bg-rose-500'
@@ -1568,58 +1583,196 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-700/70 bg-slate-950/75 px-2.5 py-1.5 text-center backdrop-blur-sm">
+          <div className="rounded-xl border border-white/15 bg-slate-950/35 px-2.5 py-1.5 text-center backdrop-blur-[3px]">
             <div className="flex items-center justify-center gap-1.5 font-mono text-[11px] font-black leading-none">
               <span className="text-white">K {kills}</span>
-              <span className="text-slate-600">/</span>
-              <span className="text-slate-400">D {deaths}</span>
+              <span className="text-white/30">/</span>
+              <span className="text-slate-300">D {deaths}</span>
             </div>
-            <div className="mt-1 flex items-center justify-center gap-1 font-mono text-[9px] font-bold">
+            <div className="mt-0.5 font-mono text-[8px] font-bold">
               {streak >= 2 ? (
                 <span className="inline-flex items-center gap-0.5 text-amber-300">
-                  <Flame className="h-3 w-3" /> {streak} STREAK
+                  <Flame className="h-2.5 w-2.5" /> {streak}
                 </span>
               ) : (
-                <span className="text-slate-500">FIRST TO {publicState.scoreLimit}</span>
+                <span className="text-slate-300/75">FT {publicState.scoreLimit}</span>
               )}
-            </div>
-          </div>
-
-          <div
-            className={`rounded-xl border px-2 py-1.5 text-right backdrop-blur-sm ${
-              ammoLow ? 'border-rose-500/60 bg-rose-950/70' : 'border-slate-700/70 bg-slate-950/75'
-            }`}
-          >
-            <div
-              className={`font-mono text-base font-black leading-none ${
-                ammoLow ? 'text-rose-300' : 'text-white'
-              }`}
-            >
-              {ammo}
-              <span className="text-[10px] font-bold text-slate-400">/{spec.mag}</span>
-            </div>
-            <div
-              className="mt-1 font-mono text-[9px] font-bold uppercase tracking-wider"
-              style={{ color: spec.accent }}
-            >
-              {spec.shortName} · {spec.name}
             </div>
           </div>
         </div>
 
+        {/* Top-Right Translucent Ammo Badge (leaves room for floating shell menu pill) */}
+        <div
+          className="pointer-events-none fixed z-10 flex items-center gap-1.5"
+          style={{
+            top: 'max(0.5rem, env(safe-area-inset-top))',
+            right: 'calc(max(0.5rem, env(safe-area-inset-right)) + 2.75rem)'
+          }}
+        >
+          <div
+            className={`rounded-xl border px-2.5 py-1.5 text-right backdrop-blur-[3px] ${
+              ammoLow
+                ? 'border-rose-400/60 bg-rose-950/45'
+                : 'border-white/15 bg-slate-950/35'
+            }`}
+          >
+            <div
+              className={`font-mono text-sm font-black leading-none ${
+                ammoLow ? 'text-rose-300' : 'text-white'
+              }`}
+            >
+              {ammo}
+              <span className="text-[10px] font-bold text-white/50">/{spec.mag}</span>
+            </div>
+            <div
+              className="mt-0.5 font-mono text-[8px] font-bold uppercase tracking-wider"
+              style={{ color: spec.accent }}
+            >
+              {spec.shortName}
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom-Left Floating Translucent MOVE Joystick */}
+        {alive && (
+          <div
+            data-fps-control
+            className="safe-bottom-left fixed z-20 flex flex-col items-center gap-1"
+          >
+            <div
+              ref={movePadElRef}
+              onPointerDown={onMovePadDown}
+              onPointerMove={onMovePadMove}
+              onPointerUp={endMovePad}
+              onPointerCancel={endMovePad}
+              onLostPointerCapture={endMovePad}
+              onContextMenu={(e) => e.preventDefault()}
+              className="relative aspect-square w-[clamp(104px,26vmin,148px)] touch-none select-none rounded-full border border-cyan-200/35 bg-slate-950/20 backdrop-blur-[2px]"
+            >
+              <div className="pointer-events-none absolute inset-3 rounded-full border border-dashed border-white/15" />
+              <span className="pointer-events-none absolute left-1/2 top-1.5 -translate-x-1/2 font-mono text-[8px] font-bold text-white/45">
+                W
+              </span>
+              <span className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 font-mono text-[8px] font-bold text-white/45">
+                S
+              </span>
+              <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 font-mono text-[8px] font-bold text-white/45">
+                A
+              </span>
+              <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[8px] font-bold text-white/45">
+                D
+              </span>
+              <div
+                ref={moveKnobRef}
+                style={{ transform: 'translate(-50%, -50%)' }}
+                className="pointer-events-none absolute left-1/2 top-1/2 flex h-[40%] w-[40%] items-center justify-center rounded-full border border-white/60 bg-cyan-300/35 shadow-[0_4px_16px_rgba(0,0,0,0.4)] backdrop-blur-[2px]"
+              >
+                <Crosshair className="h-4 w-4 text-white/90" />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Bottom-Center Compact Translucent Loadout Switcher Pill */}
+        {alive && (
+          <div
+            data-fps-control
+            className="fixed left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/15 bg-slate-950/35 p-1 backdrop-blur-[3px]"
+            style={{ bottom: 'max(0.65rem, env(safe-area-inset-bottom))' }}
+          >
+            {LOADOUT_ORDER.map((id) => {
+              const ls = LOADOUTS[id];
+              const active = privateState.loadout === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  disabled={active}
+                  onClick={() => selectLoadout(id)}
+                  className={`rounded-full px-2.5 py-1 font-mono text-[9px] font-black uppercase tracking-wide transition ${
+                    active
+                      ? 'bg-white/20 text-white'
+                      : 'text-white/60 hover:text-white active:scale-95'
+                  }`}
+                  style={active ? { boxShadow: `inset 0 0 0 1px ${ls.accent}` } : undefined}
+                >
+                  {ls.shortName}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Bottom-Right Floating Translucent Action Cluster (FIRE + RELOAD + ADS) */}
+        {alive && (
+          <div
+            data-fps-control
+            className="safe-bottom-right fixed z-20 flex items-end gap-2.5"
+          >
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('tap');
+                  setAds((v) => !v);
+                }}
+                className={`flex h-11 w-11 touch-none select-none items-center justify-center rounded-full border backdrop-blur-[2px] transition active:scale-95 ${
+                  ads
+                    ? 'border-cyan-300 bg-cyan-400/35 text-white shadow-[0_0_18px_rgba(34,211,238,0.45)]'
+                    : 'border-white/25 bg-slate-950/30 text-white/85'
+                }`}
+                aria-label={ads ? 'Exit ADS scope' : 'Enter ADS scope'}
+              >
+                <Crosshair className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                disabled={!canReload}
+                onClick={tryReload}
+                className={`flex h-11 w-11 touch-none select-none items-center justify-center rounded-full border backdrop-blur-[2px] transition active:scale-95 ${
+                  canReload
+                    ? 'border-amber-300/60 bg-amber-500/25 text-amber-100'
+                    : 'border-white/15 bg-slate-950/20 text-white/30'
+                }`}
+                aria-label="Reload"
+              >
+                <RotateCcw className="h-4 w-4" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onPointerDown={startFire}
+              onPointerUp={stopFire}
+              onPointerCancel={stopFire}
+              onLostPointerCapture={stopFire}
+              onContextMenu={(e) => e.preventDefault()}
+              className={`relative flex aspect-square w-[clamp(86px,22vmin,122px)] touch-none select-none flex-col items-center justify-center gap-0.5 rounded-full border-2 font-display font-black uppercase tracking-wider backdrop-blur-[2px] transition ${
+                firing
+                  ? 'scale-95 border-amber-200 bg-red-500/60 text-white shadow-[0_0_32px_rgba(239,68,68,0.7)]'
+                  : 'border-red-300/55 bg-red-500/30 text-white/95 shadow-[0_0_18px_rgba(239,68,68,0.3)]'
+              }`}
+              aria-label="Fire weapon"
+            >
+              <Crosshair className="h-7 w-7" />
+              <span className="text-[11px] leading-none">FIRE</span>
+            </button>
+          </div>
+        )}
+
         {/* Eliminated / respawn overlay */}
         {!alive && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2.5 bg-slate-950/80 p-3 text-center backdrop-blur-[3px]">
+          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2.5 bg-slate-950/75 p-4 text-center backdrop-blur-[3px]">
             <Skull className="h-8 w-8 text-rose-400" />
             <div>
               <div className="font-display text-xl font-black tracking-wide text-white">
                 ELIMINATED
               </div>
-              <div className="mt-0.5 font-mono text-[10px] text-slate-400">
+              <div className="mt-0.5 font-mono text-[10px] text-slate-300">
                 Pick a loadout and redeploy
               </div>
             </div>
-            <div className="grid w-full max-w-[280px] grid-cols-2 gap-1.5">
+            <div className="grid w-full max-w-md grid-cols-2 gap-1.5 landscape:grid-cols-4">
               {LOADOUT_ORDER.map((id) => {
                 const ls = LOADOUTS[id];
                 const active = privateState.loadout === id;
@@ -1641,7 +1794,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
                       style={{ color: ls.accent }}
                     >
                       {ls.shortName}
-                      <span className="font-bold text-slate-400">{ls.mag} RDS</span>
+                      <span className="font-bold text-slate-400">{ls.mag}</span>
                     </div>
                     <div className="truncate text-[10px] font-semibold text-slate-300">
                       {ls.name}
@@ -1660,167 +1813,13 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
             </button>
           </div>
         )}
-      </div>
 
-      {/* Quick loadout strip */}
-      <div className="grid grid-cols-4 gap-1.5">
-        {LOADOUT_ORDER.map((id) => {
-          const ls = LOADOUTS[id];
-          const active = privateState.loadout === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              disabled={!alive || active}
-              onClick={() => selectLoadout(id)}
-              className={`touch-none select-none rounded-xl border px-1 py-1.5 text-center transition-all active:scale-[0.97] ${
-                active
-                  ? 'bg-slate-900'
-                  : 'border-slate-800 bg-slate-900/60 opacity-80 disabled:opacity-40'
-              }`}
-              style={
-                active
-                  ? { borderColor: ls.accent, boxShadow: `0 0 14px ${ls.accent}44` }
-                  : undefined
-              }
-            >
-              <div className="font-mono text-[10px] font-black" style={{ color: ls.accent }}>
-                {ls.shortName}
-              </div>
-              <div className="truncate text-[8px] font-semibold text-slate-400">
-                {ls.mag} · {ls.damage} DMG
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Touch control deck */}
-      <div className="grid grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)_minmax(0,0.95fr)] items-center gap-2">
-        {/* Move thumbstick */}
-        <div className="flex flex-col items-center gap-1">
-          <div
-            ref={movePadElRef}
-            onPointerDown={onMovePadDown}
-            onPointerMove={onMovePadMove}
-            onPointerUp={endMovePad}
-            onPointerCancel={endMovePad}
-            onLostPointerCapture={endMovePad}
-            onContextMenu={(e) => e.preventDefault()}
-            className={`relative aspect-square w-full max-h-[124px] touch-none select-none rounded-full border-2 border-cyan-400/45 bg-[radial-gradient(circle,rgba(34,211,238,0.14),rgba(15,23,42,0.95)_72%)] shadow-[0_0_20px_rgba(34,211,238,0.12)] ${
-              alive ? '' : 'opacity-40'
-            }`}
-          >
-            <div className="pointer-events-none absolute inset-2.5 rounded-full border border-dashed border-white/10" />
-            <span className="pointer-events-none absolute left-1/2 top-1.5 -translate-x-1/2 font-mono text-[8px] font-bold text-cyan-200/60">
-              W
-            </span>
-            <span className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 font-mono text-[8px] font-bold text-cyan-200/60">
-              S
-            </span>
-            <span className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 font-mono text-[8px] font-bold text-cyan-200/60">
-              A
-            </span>
-            <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 font-mono text-[8px] font-bold text-cyan-200/60">
-              D
-            </span>
-            <div
-              ref={moveKnobRef}
-              style={{ transform: 'translate(-50%, -50%)' }}
-              className="pointer-events-none absolute left-1/2 top-1/2 flex h-[42%] w-[42%] items-center justify-center rounded-full border-2 border-cyan-100/90 bg-gradient-to-br from-cyan-300 to-sky-500 shadow-[0_6px_16px_rgba(0,0,0,0.55)]"
-            >
-              <Crosshair className="h-4 w-4 text-cyan-950" />
-            </div>
+        {/* Hidden keyboard indicator on desktop */}
+        {keysActive && (
+          <div className="pointer-events-none fixed left-1/2 top-2 z-10 -translate-x-1/2 rounded-full border border-cyan-400/30 bg-slate-950/45 px-2.5 py-0.5 font-mono text-[9px] font-bold text-cyan-200 backdrop-blur-[2px]">
+            WASD · ←→ AIM · SPACE FIRE · R RELOAD
           </div>
-          <span className="font-mono text-[8px] font-bold uppercase tracking-widest text-slate-500">
-            MOVE
-          </span>
-        </div>
-
-        {/* Look thumbstick */}
-        <div className="flex flex-col items-center gap-1">
-          <div
-            ref={lookPadElRef}
-            onPointerDown={onLookPadDown}
-            onPointerMove={onLookPadMove}
-            onPointerUp={endLookPad}
-            onPointerCancel={endLookPad}
-            onLostPointerCapture={endLookPad}
-            onContextMenu={(e) => e.preventDefault()}
-            className={`relative aspect-square w-full max-h-[124px] touch-none select-none overflow-hidden rounded-full border-2 border-amber-400/40 bg-[radial-gradient(circle,rgba(251,191,36,0.12),rgba(15,23,42,0.95)_72%)] shadow-[0_0_20px_rgba(251,191,36,0.1)] ${
-              alive ? '' : 'opacity-40'
-            }`}
-          >
-            <div className="pointer-events-none absolute inset-2.5 rounded-full border border-dashed border-white/10" />
-            <div className="pointer-events-none absolute left-1/2 top-1/2 h-1/2 w-px -translate-x-1/2 -translate-y-1/2 bg-white/10" />
-            <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 font-mono text-xs font-black text-amber-200/60">
-              ‹
-            </span>
-            <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 font-mono text-xs font-black text-amber-200/60">
-              ›
-            </span>
-            <div
-              ref={lookKnobRef}
-              style={{ transform: 'translate(-50%, -50%)' }}
-              className="pointer-events-none absolute left-1/2 top-1/2 flex h-[42%] w-[42%] items-center justify-center rounded-full border-2 border-amber-100/90 bg-gradient-to-br from-amber-300 to-orange-500 shadow-[0_6px_16px_rgba(0,0,0,0.55)]"
-            >
-              <span className="font-mono text-[9px] font-black text-amber-950">AIM</span>
-            </div>
-          </div>
-          <span className="font-mono text-[8px] font-bold uppercase tracking-widest text-slate-500">
-            AIM
-          </span>
-        </div>
-
-        {/* FIRE + RELOAD */}
-        <div className="flex max-h-[124px] flex-col justify-center gap-1.5 self-stretch">
-          <button
-            type="button"
-            disabled={!alive}
-            onPointerDown={startFire}
-            onPointerUp={stopFire}
-            onPointerCancel={stopFire}
-            onLostPointerCapture={stopFire}
-            onContextMenu={(e) => e.preventDefault()}
-            className={`relative flex flex-1 touch-none select-none flex-col items-center justify-center gap-1 rounded-2xl border-2 font-display font-black uppercase tracking-wider transition-all ${
-              !alive
-                ? 'border-slate-700 bg-slate-900 text-slate-600'
-                : firing
-                  ? 'scale-[0.96] border-amber-200 bg-gradient-to-br from-red-500 to-orange-500 text-white shadow-[0_0_28px_rgba(239,68,68,0.65)]'
-                  : 'border-red-300/70 bg-gradient-to-br from-red-500/90 to-rose-600 text-white shadow-[0_0_18px_rgba(239,68,68,0.35)]'
-            }`}
-          >
-            <Crosshair className="h-5 w-5" />
-            <span className="text-sm leading-none">FIRE</span>
-            {firing && alive && (
-              <span className="pointer-events-none absolute inset-0 rounded-2xl ring-2 ring-amber-200/80" />
-            )}
-          </button>
-          <button
-            type="button"
-            disabled={!canReload}
-            onClick={tryReload}
-            className={`flex h-9 touch-none select-none items-center justify-center gap-1 rounded-xl border font-mono text-[10px] font-black uppercase tracking-wider transition-all active:scale-[0.97] ${
-              canReload
-                ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
-                : 'border-slate-800 bg-slate-900/70 text-slate-600'
-            }`}
-          >
-            <RotateCcw className="h-3 w-3" /> RELOAD
-          </button>
-        </div>
-      </div>
-
-      {/* Footer ticker + key hint */}
-      <div className="flex items-center justify-between gap-2 px-1 font-mono text-[9px] text-slate-500">
-        <span className="truncate">{publicState.lastEventText}</span>
-        <span
-          className={`shrink-0 ${
-            keysActive ? 'text-cyan-300' : 'hidden sm:inline'
-          }`}
-        >
-          {keysActive ? 'KEYS ACTIVE' : 'WASD · ←→ AIM · SPACE FIRE'}
-        </span>
+        )}
       </div>
     </div>
   );

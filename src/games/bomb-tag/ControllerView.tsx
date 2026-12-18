@@ -191,7 +191,7 @@ export const BombTagControllerView: React.FC<
 
   if (publicState.phase === 'FINISHED' && winners && winners.length > 0) {
     return (
-      <div className="flex h-full items-center justify-center p-4">
+      <div className="flex h-full w-full items-center justify-center overflow-y-auto p-4 safe-immersive">
         <ResultPodium
           winners={winners}
           players={players}
@@ -247,137 +247,163 @@ export const BombTagControllerView: React.FC<
     setDragging(false);
   };
 
-  const bannerClasses = !alive
-    ? 'border-slate-700 bg-gradient-to-br from-slate-900 via-slate-900 to-rose-950/60 text-slate-200'
-    : hasBomb
-      ? 'border-amber-200 bg-gradient-to-br from-rose-600 via-orange-500 to-amber-400 text-slate-950'
-      : 'border-cyan-300/60 bg-gradient-to-br from-cyan-950 via-slate-900 to-sky-950 text-cyan-50';
-
   const padTone = !alive
-    ? 'border-slate-700 bg-slate-950/80'
+    ? 'border-slate-600/50 bg-slate-950/55 backdrop-blur-md'
     : hasBomb
-      ? 'border-rose-400/85 bg-[radial-gradient(circle,rgba(239,68,68,0.24),rgba(15,23,42,0.96)_70%)] shadow-[0_0_38px_rgba(249,115,22,0.3)]'
-      : 'border-cyan-400/75 bg-[radial-gradient(circle,rgba(34,211,238,0.18),rgba(15,23,42,0.96)_70%)] shadow-[0_0_38px_rgba(34,211,238,0.22)]';
+      ? 'border-rose-300/80 bg-[radial-gradient(circle,rgba(244,63,94,0.32),rgba(15,23,42,0.72)_72%)] shadow-[0_0_40px_rgba(244,63,94,0.35)] backdrop-blur-md'
+      : 'border-cyan-300/65 bg-[radial-gradient(circle,rgba(34,211,238,0.22),rgba(15,23,42,0.72)_72%)] shadow-[0_0_36px_rgba(34,211,238,0.25)] backdrop-blur-md';
+
+  const statusPillTone = !alive
+    ? 'border-slate-600/50 bg-slate-950/70 text-slate-200'
+    : hasBomb
+      ? 'border-rose-300/80 bg-rose-600/85 text-white shadow-[0_0_24px_rgba(244,63,94,0.55)]'
+      : 'border-cyan-300/45 bg-slate-950/65 text-cyan-100';
+
+  const dashButtonTone = canDash
+    ? hasBomb
+      ? 'border-amber-200/90 bg-gradient-to-br from-rose-500/85 via-orange-500/80 to-amber-400/85 text-slate-950 shadow-[0_0_36px_rgba(249,115,22,0.55),inset_0_1px_1px_rgba(255,255,255,0.45)]'
+      : 'border-cyan-200/85 bg-gradient-to-br from-cyan-400/75 via-sky-400/70 to-sky-500/80 text-slate-950 shadow-[0_0_32px_rgba(34,211,238,0.45),inset_0_1px_1px_rgba(255,255,255,0.4)]'
+    : 'border-slate-600/55 bg-slate-900/65 text-slate-400 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]';
 
   return (
-    <div className="flex h-full flex-col gap-3 p-3.5">
-      {/* Big warning / safe banner */}
-      <motion.div
-        animate={
-          hasBomb
-            ? {
-                boxShadow: [
-                  '0 0 0 rgba(249,115,22,0)',
-                  '0 0 30px rgba(249,115,22,0.65)',
-                  '0 0 0 rgba(249,115,22,0)'
-                ]
-              }
-            : { boxShadow: '0 0 0 rgba(0,0,0,0)' }
-        }
-        transition={
-          hasBomb
-            ? { duration: 0.95, repeat: Infinity, ease: 'easeInOut' }
-            : { duration: 0.2 }
-        }
-        className={`relative overflow-hidden rounded-3xl border-2 px-4 py-3.5 ${bannerClasses}`}
-      >
-        <div className="flex items-center gap-3">
-          <div
-            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
-              !alive
-                ? 'bg-rose-500/15 text-rose-300 ring-1 ring-rose-400/40'
-                : hasBomb
-                  ? 'bg-slate-950/15 text-slate-950 ring-1 ring-slate-950/25'
-                  : 'bg-cyan-400/15 text-cyan-300 ring-1 ring-cyan-300/35'
-            }`}
-          >
-            {!alive ? (
-              <Skull className="h-7 w-7" />
-            ) : hasBomb ? (
-              <Bomb className="h-7 w-7 animate-pulse" />
-            ) : (
-              <Shield className="h-7 w-7" />
-            )}
-          </div>
+    <div className="relative h-full w-full overflow-hidden safe-immersive select-none bg-[#070910]">
+      {/* Atmospheric full-screen status backdrop */}
+      <div
+        className={`pointer-events-none absolute inset-0 transition-colors duration-500 ${
+          !alive
+            ? 'bg-[radial-gradient(ellipse_at_center,rgba(30,41,59,0.55)_0%,rgba(15,23,42,0.92)_58%,rgba(136,19,55,0.28)_100%)]'
+            : hasBomb
+              ? 'bg-[radial-gradient(ellipse_at_center,rgba(225,29,72,0.34)_0%,rgba(127,29,29,0.52)_52%,rgba(15,10,18,0.96)_100%)]'
+              : 'bg-[radial-gradient(ellipse_at_center,rgba(14,116,144,0.26)_0%,rgba(15,23,42,0.92)_58%,rgba(7,9,16,1)_100%)]'
+        }`}
+      />
 
-          <div className="min-w-0 flex-1">
-            <div className="font-display text-lg font-black uppercase leading-tight tracking-wide">
-              {!alive
-                ? 'VAPORIZED'
-                : hasBomb
-                  ? 'YOU HOLD THE CORE!'
-                  : 'SAFE — KEEP AWAY'}
+      {/* Urgent crimson pulse overlay when holding the bomb */}
+      {hasBomb && (
+        <motion.div
+          aria-hidden="true"
+          animate={{ opacity: lowFuse ? [0.22, 0.72, 0.22] : [0.16, 0.48, 0.16] }}
+          transition={{
+            duration: lowFuse ? 0.5 : 0.95,
+            repeat: Infinity,
+            ease: 'easeInOut'
+          }}
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(244,63,94,0.18)_0%,rgba(225,29,72,0.42)_72%,rgba(159,18,57,0.72)_100%)] shadow-[inset_0_0_90px_rgba(244,63,94,0.85)]"
+        />
+      )}
+
+      {/* Subtle tactical backdrop rings */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[min(78vw,78vh)] w-[min(78vw,78vh)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.04]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[min(52vw,52vh)] w-[min(52vw,52vh)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-white/[0.05]"
+      />
+
+      {/* Center atmospheric status + live event ticker (keeps both thumb zones clear) */}
+      <div className="pointer-events-none absolute inset-x-0 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center justify-center px-4 text-center">
+        {!alive ? (
+          <div className="rounded-3xl border border-slate-700/70 bg-slate-950/65 px-5 py-3.5 backdrop-blur-md">
+            <div className="flex items-center justify-center gap-2 text-rose-300">
+              <Skull className="h-5 w-5" />
+              <span className="font-display text-lg font-black uppercase tracking-wider">
+                Vaporized
+              </span>
             </div>
+            <div className="mt-1 font-mono text-[11px] font-semibold text-slate-300">
+              Spectating • {survivors} survivors left
+            </div>
+          </div>
+        ) : (
+          <div className="max-w-[260px] sm:max-w-sm">
             <div
-              className={`mt-0.5 truncate text-xs font-semibold ${
-                !alive
-                  ? 'text-slate-400'
-                  : hasBomb
-                    ? 'text-slate-900/80'
-                    : 'text-cyan-100/75'
+              className={`font-display text-xl font-black uppercase tracking-wider sm:text-2xl ${
+                hasBomb
+                  ? 'text-rose-100 drop-shadow-[0_0_18px_rgba(244,63,94,0.8)]'
+                  : 'text-cyan-100/80'
               }`}
             >
-              {!alive
-                ? `Spectating • ${survivors} survivors left`
-                : hasBomb
-                  ? 'Run into a rival to pass it before it blows!'
-                  : `Stay clear — ${holder?.avatar ?? ''} ${holderName} has the core!`}
+              {hasBomb ? 'PASS THE CORE!' : 'STAY CLEAR'}
+            </div>
+            <div className="mt-1 truncate text-[11px] font-medium text-slate-300/80">
+              {hasBomb
+                ? 'Bump into a rival before the fuse blows'
+                : `${holder?.avatar ?? ''} ${holderName} has the core`}
+            </div>
+            {publicState.lastEventText && (
+              <div className="mt-2 inline-block max-w-full truncate rounded-full border border-white/10 bg-slate-950/50 px-3 py-1 text-[10px] font-medium text-slate-300/85 backdrop-blur-sm">
+                {publicState.lastEventText}
+              </div>
+            )}
+            <div className="mt-2 hidden font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-400/70 md:block">
+              {keyActive ? 'KEYS ACTIVE • SPACE TO DASH' : 'WASD / Arrows • SPACE to dash'}
             </div>
           </div>
+        )}
+      </div>
 
-          <div className="shrink-0 text-right">
-            <motion.div
-              animate={
-                lowFuse && alive
-                  ? { scale: [1, 1.14, 1] }
-                  : { scale: 1 }
-              }
-              transition={
-                lowFuse && alive
-                  ? { duration: 0.45, repeat: Infinity, ease: 'easeInOut' }
-                  : { duration: 0.2 }
-              }
-              className={`font-mono text-4xl font-black leading-none ${
-                !alive
-                  ? 'text-slate-400'
-                  : hasBomb
-                    ? 'text-slate-950'
-                    : 'text-cyan-200'
-              }`}
-            >
-              {publicState.bombTicksLeft}
-            </motion.div>
-            <div className="font-mono text-[9px] font-bold uppercase tracking-widest opacity-70">
-              ticks
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-950/25">
-          <div
-            className={`h-full rounded-full transition-all duration-300 ${
-              !alive
-                ? 'bg-slate-500'
-                : hasBomb
-                  ? 'bg-slate-950/85'
-                  : lowFuse
-                    ? 'bg-rose-400'
-                    : 'bg-cyan-300'
-            }`}
-            style={{ width: `${fusePct}%` }}
-          />
-        </div>
-      </motion.div>
-
-      {/* Drag steering pad */}
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2">
-        <div className="flex w-full max-w-[280px] items-center justify-between font-mono text-[10px] font-bold uppercase tracking-widest text-slate-400">
-          <span>Drag to steer</span>
-          <span className={keyActive ? 'text-cyan-300' : 'text-slate-500'}>
-            {keyActive ? 'KEYS ACTIVE' : 'WASD READY'}
+      {/* Compact floating status pills — top-left (leaves top-right clear for floating menu pill) */}
+      <div className="pointer-events-none absolute safe-top-left z-20 flex max-w-[calc(100%-5.5rem)] flex-wrap items-center gap-1.5">
+        <div
+          className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 backdrop-blur-md transition-colors ${statusPillTone}`}
+        >
+          {!alive ? (
+            <Skull className="h-3.5 w-3.5 text-rose-300" />
+          ) : hasBomb ? (
+            <Bomb className="h-3.5 w-3.5 animate-pulse text-amber-200" />
+          ) : (
+            <Shield className="h-3.5 w-3.5 text-cyan-300" />
+          )}
+          <span className="font-display text-[11px] font-black uppercase tracking-wider leading-none">
+            {!alive ? 'OUT' : hasBomb ? 'CORE' : 'SAFE'}
           </span>
         </div>
 
+        <motion.div
+          animate={lowFuse && alive ? { scale: [1, 1.08, 1] } : { scale: 1 }}
+          transition={
+            lowFuse && alive
+              ? { duration: 0.45, repeat: Infinity, ease: 'easeInOut' }
+              : { duration: 0.2 }
+          }
+          className={`flex items-center gap-2 rounded-full border px-2.5 py-1.5 backdrop-blur-md ${
+            !alive
+              ? 'border-slate-600/50 bg-slate-950/65 text-slate-300'
+              : lowFuse
+                ? 'border-rose-300/80 bg-rose-950/80 text-rose-100'
+                : hasBomb
+                  ? 'border-amber-200/70 bg-slate-950/75 text-amber-200'
+                  : 'border-cyan-300/40 bg-slate-950/65 text-cyan-200'
+          }`}
+        >
+          <span className="font-mono text-sm font-black leading-none tabular-nums">
+            {publicState.bombTicksLeft}
+          </span>
+          <div className="h-1.5 w-12 overflow-hidden rounded-full bg-white/15 sm:w-16">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${
+                !alive
+                  ? 'bg-slate-400'
+                  : hasBomb
+                    ? 'bg-amber-300'
+                    : lowFuse
+                      ? 'bg-rose-400'
+                      : 'bg-cyan-300'
+              }`}
+              style={{ width: `${fusePct}%` }}
+            />
+          </div>
+        </motion.div>
+
+        <div className="hidden items-center gap-1 rounded-full border border-white/15 bg-slate-950/60 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-200/90 backdrop-blur-md sm:flex">
+          <span>{survivors} alive</span>
+        </div>
+      </div>
+
+      {/* Movement joystick — anchored bottom-left */}
+      <div className="absolute safe-bottom-left z-20 flex flex-col items-center">
         <div
           ref={padRef}
           onPointerDown={(e) => {
@@ -396,19 +422,19 @@ export const BombTagControllerView: React.FC<
           onPointerCancel={(e) => endDrag(e.pointerId)}
           onLostPointerCapture={(e) => endDrag(e.pointerId)}
           onContextMenu={(e) => e.preventDefault()}
-          className={`relative h-40 w-40 touch-none select-none rounded-full border-2 transition-colors ${padTone} ${
-            !alive ? 'pointer-events-none opacity-50' : ''
+          className={`relative h-36 w-36 touch-none select-none rounded-full border-2 transition-colors sm:h-40 sm:w-40 ${padTone} ${
+            !alive ? 'pointer-events-none opacity-45' : ''
           } ${keyActive ? 'ring-2 ring-white/55' : ''}`}
         >
           <div className="pointer-events-none absolute inset-3 rounded-full border border-dashed border-white/15" />
           <div className="pointer-events-none absolute left-1/2 top-1/2 h-px w-3/4 -translate-x-1/2 -translate-y-1/2 bg-white/10" />
           <div className="pointer-events-none absolute left-1/2 top-1/2 h-3/4 w-px -translate-x-1/2 -translate-y-1/2 bg-white/10" />
-          <span className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono text-[10px] font-bold uppercase tracking-widest text-white/25">
-            DRAG
+          <span className="pointer-events-none absolute inset-x-0 bottom-2.5 text-center font-mono text-[9px] font-bold uppercase tracking-widest text-white/30">
+            MOVE
           </span>
 
           <div
-            className={`pointer-events-none absolute left-1/2 top-1/2 flex h-16 w-16 items-center justify-center rounded-full border-2 shadow-[0_10px_24px_rgba(0,0,0,0.55)] ${
+            className={`pointer-events-none absolute left-1/2 top-1/2 flex h-14 w-14 items-center justify-center rounded-full border-2 shadow-[0_10px_24px_rgba(0,0,0,0.55)] transition-transform duration-75 sm:h-16 sm:w-16 ${
               hasBomb
                 ? 'border-rose-100 bg-gradient-to-br from-rose-400 to-amber-400'
                 : 'border-cyan-100 bg-gradient-to-br from-cyan-300 to-sky-500'
@@ -416,7 +442,7 @@ export const BombTagControllerView: React.FC<
             style={{
               transform: `translate(calc(-50% + ${stick.x * STICK_TRAVEL_PX}px), calc(-50% + ${
                 stick.y * STICK_TRAVEL_PX
-              }px))`
+              }px)) scale(${dragging ? 1.06 : 1})`
             }}
           >
             <Move
@@ -425,50 +451,38 @@ export const BombTagControllerView: React.FC<
           </div>
 
           {!alive && (
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center rounded-full bg-slate-950/75 text-center">
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center rounded-full bg-slate-950/70 text-center">
               <Skull className="h-7 w-7 text-rose-400" />
               <span className="mt-1 font-mono text-[9px] font-bold uppercase tracking-widest text-rose-200">
-                Eliminated
+                Out
               </span>
             </div>
           )}
         </div>
-
-        <div className="text-center font-mono text-[10px] text-slate-500">
-          WASD / Arrows to move • SPACE to dash
-        </div>
       </div>
 
-      {/* DASH button + live event ticker */}
-      <div className="space-y-2">
+      {/* Big translucent DASH button — anchored bottom-right */}
+      <div className="absolute safe-bottom-right z-20 flex flex-col items-center">
         <motion.button
           type="button"
-          whileTap={canDash ? { scale: 0.96 } : undefined}
+          whileTap={canDash ? { scale: 0.92 } : undefined}
           disabled={!canDash}
           onPointerDown={(e) => {
             e.preventDefault();
             flushMove(true);
           }}
-          className={`tactile-btn flex w-full items-center justify-center gap-2 rounded-3xl border-2 py-4 font-display text-xl font-black uppercase tracking-wider transition-all ${
-            canDash
-              ? hasBomb
-                ? 'border-amber-200 bg-gradient-to-r from-rose-500 via-orange-500 to-amber-400 text-slate-950 shadow-[0_0_28px_rgba(249,115,22,0.55)]'
-                : 'border-cyan-200 bg-gradient-to-r from-cyan-400 to-sky-500 text-slate-950 shadow-[0_0_28px_rgba(34,211,238,0.45)]'
-              : 'border-slate-700 bg-slate-900 text-slate-500'
-          }`}
+          className={`tactile-btn flex h-28 w-28 touch-none select-none flex-col items-center justify-center gap-1 rounded-full border-2 backdrop-blur-md transition-all sm:h-32 sm:w-32 ${dashButtonTone}`}
         >
-          <Zap className="h-5 w-5" />
-          {!alive
-            ? 'ELIMINATED'
-            : canDash
-              ? dragging
-                ? 'DASH!'
-                : 'DASH'
-              : `DASH • ${dashCooldown} TICKS`}
+          <Zap className={`h-7 w-7 sm:h-8 sm:w-8 ${canDash ? 'fill-current' : ''}`} />
+          <span className="font-display text-lg font-black uppercase leading-none tracking-wider sm:text-xl">
+            {!alive ? 'OUT' : canDash ? (dragging ? 'DASH!' : 'DASH') : dashCooldown}
+          </span>
+          {alive && !canDash && (
+            <span className="font-mono text-[9px] font-bold uppercase tracking-widest opacity-75">
+              ticks
+            </span>
+          )}
         </motion.button>
-        <div className="truncate text-center text-[11px] text-slate-400">
-          {publicState.lastEventText}
-        </div>
       </div>
     </div>
   );

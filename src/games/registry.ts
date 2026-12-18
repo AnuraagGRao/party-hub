@@ -2,6 +2,8 @@ import React, { lazy } from 'react';
 import type { Player } from '../../shared/protocol.ts';
 import { GAME_META_BY_ID, DEFAULT_GAME_ID } from '../../shared/catalog.ts';
 
+export type ControllerLayoutMode = 'immersive' | 'wide';
+
 export interface HostGameViewProps<TPublic = any> {
   state: TPublic;
   players: Player[];
@@ -33,6 +35,7 @@ export interface ClientGameEntry {
   id: string;
   name: string;
   accentColor: string;
+  layoutMode: ControllerLayoutMode;
   HostView: React.LazyExoticComponent<React.FC<HostGameViewProps<any>>>;
   ControllerView: React.LazyExoticComponent<React.FC<ControllerGameViewProps<any, any, any>>>;
   preloadHost: () => Promise<unknown>;
@@ -44,13 +47,15 @@ function makeEntry(
   loadHost: () => Promise<{ default?: React.FC<any>; [key: string]: any }>,
   hostExportName: string,
   loadController: () => Promise<{ default?: React.FC<any>; [key: string]: any }>,
-  controllerExportName: string
+  controllerExportName: string,
+  layoutMode: ControllerLayoutMode = 'wide'
 ): ClientGameEntry {
   const meta = GAME_META_BY_ID[id];
   return {
     id,
     name: meta.name,
     accentColor: meta.accentColor,
+    layoutMode,
     HostView: lazy(async () => {
       const mod = await loadHost();
       return { default: mod.default ?? mod[hostExportName] };
@@ -196,35 +201,40 @@ export const CLIENT_GAME_REGISTRY: Record<string, ClientGameEntry> = {
     () => import('./crossfire-protocol/HostView.tsx'),
     'CrossfireProtocolHostView',
     () => import('./crossfire-protocol/ControllerView.tsx'),
-    'CrossfireProtocolControllerView'
+    'CrossfireProtocolControllerView',
+    'immersive'
   ),
   'neon-drift-arena': makeEntry(
     'neon-drift-arena',
     () => import('./neon-drift-arena/HostView.tsx'),
     'NeonDriftArenaHostView',
     () => import('./neon-drift-arena/ControllerView.tsx'),
-    'NeonDriftArenaControllerView'
+    'NeonDriftArenaControllerView',
+    'immersive'
   ),
   'bomb-tag': makeEntry(
     'bomb-tag',
     () => import('./bomb-tag/HostView.tsx'),
     'BombTagHostView',
     () => import('./bomb-tag/ControllerView.tsx'),
-    'BombTagControllerView'
+    'BombTagControllerView',
+    'immersive'
   ),
   'blade-clash': makeEntry(
     'blade-clash',
     () => import('./blade-clash/HostView.tsx'),
     'BladeClashHostView',
     () => import('./blade-clash/ControllerView.tsx'),
-    'BladeClashControllerView'
+    'BladeClashControllerView',
+    'immersive'
   ),
   'zombie-siege': makeEntry(
     'zombie-siege',
     () => import('./zombie-siege/HostView.tsx'),
     'ZombieSiegeHostView',
     () => import('./zombie-siege/ControllerView.tsx'),
-    'ZombieSiegeControllerView'
+    'ZombieSiegeControllerView',
+    'immersive'
   )
 };
 

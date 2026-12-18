@@ -5,6 +5,7 @@ import {
   EyeOff,
   Flame,
   Layers,
+  Lock,
   ShieldAlert,
   ShieldCheck,
   Skull,
@@ -20,6 +21,8 @@ import type { HostGameViewProps } from '../registry.ts';
 import { ResultPodium } from '../../components/kit/ResultPodium.tsx';
 import { TurnBanner } from '../../components/kit/TurnBanner.tsx';
 import { CountdownRing } from '../../components/kit/CountdownRing.tsx';
+import { MemberAuthModal } from '../../components/kit/MemberAuthModal.tsx';
+import { useMemberArtTier } from '../../lib/auth.ts';
 
 function fallbackCardIcon(type: CardType) {
   switch (type) {
@@ -46,10 +49,14 @@ export const ExplodingBabesHostView: React.FC<
   HostGameViewProps<ExplodingBabesPublicView>
 > = ({ state, players, winners, alarmAt, onExitToLobby }) => {
   const [imgFailed, setImgFailed] = useState<Record<string, boolean>>({});
+  const [imgFallback, setImgFallback] = useState<Record<string, boolean>>({});
+  const [authOpen, setAuthOpen] = useState(false);
+  const { session, artTier, signIn, signOut, setArtTier } = useMemberArtTier();
 
   useEffect(() => {
     setImgFailed({});
-  }, [state?.discardPileTop?.id]);
+    setImgFallback({});
+  }, [state?.discardPileTop?.id, artTier]);
 
   if (!state) return null;
 
@@ -85,10 +92,16 @@ export const ExplodingBabesHostView: React.FC<
 
   const topCard = state.discardPileTop;
   const topDisplay = topCard
-    ? getCardDisplay(topCard.type, state.edition, state.tvSafeCensor, state.artTheme)
+    ? getCardDisplay(topCard.type, state.edition, state.tvSafeCensor, state.artTheme, artTier)
     : null;
+  const activeTopImgUrl =
+    topCard && topDisplay
+      ? imgFallback[topCard.id] && topDisplay.fallbackImageUrl
+        ? topDisplay.fallbackImageUrl
+        : topDisplay.imageUrl
+      : undefined;
   const showTopImg =
-    Boolean(topDisplay?.imageUrl) && !imgFailed[topCard?.id ?? ''];
+    Boolean(activeTopImgUrl) && !imgFailed[topCard?.id ?? ''];
 
   const pendingActor = state.pendingAction
     ? players.find((p) => p.id === state.pendingAction!.actorId)
@@ -132,6 +145,24 @@ export const ExplodingBabesHostView: React.FC<
             <span className="rounded-full border border-slate-700 bg-slate-950/90 px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-cyan-300">
               {state.artTheme}
             </span>
+            <button
+              type="button"
+              data-tv-focus
+              onClick={() => setAuthOpen(true)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors ${
+                artTier === 'unclad'
+                  ? 'border-pink-400/70 bg-pink-500/20 text-pink-200'
+                  : 'border-slate-700 bg-slate-950/90 text-slate-300 hover:border-pink-400/60'
+              }`}
+              title="Member Art Tier"
+            >
+              {session.authenticated ? (
+                <Flame className="h-3 w-3 text-pink-400" />
+              ) : (
+                <Lock className="h-3 w-3 text-slate-400" />
+              )}
+              {artTier === 'unclad' ? 'Unclad ON' : session.authenticated ? 'Standard' : 'Member Art'}
+            </button>
             {state.topCardFaceUp && (
               <span className="animate-pulse rounded-full border border-rose-500 bg-rose-500/20 px-3 py-1.5 font-mono text-[11px] font-black uppercase tracking-wider text-rose-300">
                 IMPLODING ON TOP!
@@ -239,15 +270,25 @@ export const ExplodingBabesHostView: React.FC<
                     <div className="relative mb-3 flex h-36 w-full items-center justify-center overflow-hidden rounded-xl bg-slate-950">
                       {showTopImg ? (
                         <img
-                          src={topDisplay.imageUrl}
+                          src={activeTopImgUrl}
                           alt={topDisplay.title}
-                          onError={() =>
-                            setImgFailed((prev) => ({
-                              ...prev,
-                              [topCard.id]: true
-                            }))
-                          }
-                          className={`h-full w-full object-cover transition-all ${
+                          onError={() => {
+                            if (
+                              topDisplay.fallbackImageUrl &&
+                              !imgFallback[topCard.id]
+                            ) {
+                              setImgFallback((prev) => ({
+                                ...prev,
+                                [topCard.id]: true
+                              }));
+                            } else {
+                              setImgFailed((prev) => ({
+                                ...prev,
+                                [topCard.id]: true
+                              }));
+                            }
+                          }}
+                          className={`h-full w-full object-cover object-[50%_20%] transition-all ${
                             topDisplay.isCensoredOnTv ? 'blur-md scale-105' : ''
                           }`}
                         />
@@ -442,6 +483,16 @@ export const ExplodingBabesHostView: React.FC<
           cancel any play!
         </div>
       </div>
+
+      <MemberAuthModal
+        open={authOpen}
+        session={session}
+        artTier={artTier}
+        onClose={() => setAuthOpen(false)}
+        onSignIn={signIn}
+        onSignOut={signOut}
+        onSelectTier={setArtTier}
+      />
     </div>
   );
 };

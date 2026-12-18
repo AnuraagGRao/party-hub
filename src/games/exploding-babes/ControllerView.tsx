@@ -5,8 +5,10 @@ import {
   ArrowUp,
   Bomb,
   Eye,
+  Flame,
   Hand,
   Layers,
+  Lock,
   ShieldAlert,
   ShieldCheck,
   Skull,
@@ -26,7 +28,9 @@ import {
 import type { ControllerGameViewProps } from '../registry.ts';
 import { CardHand, type CardHandItem } from '../../components/kit/CardHand.tsx';
 import { CountdownRing } from '../../components/kit/CountdownRing.tsx';
+import { MemberAuthModal } from '../../components/kit/MemberAuthModal.tsx';
 import { ResultPodium } from '../../components/kit/ResultPodium.tsx';
+import { useMemberArtTier } from '../../lib/auth.ts';
 import { triggerHaptic } from '../../lib/pwa.ts';
 
 type TargetModalState =
@@ -72,6 +76,8 @@ export const ExplodingBabesControllerView: React.FC<
   const [targetModal, setTargetModal] = useState<TargetModalState>(null);
   const [dismissedPeekVersion, setDismissedPeekVersion] = useState<number>(0);
   const [alterOrder, setAlterOrder] = useState<CardInstance[]>([]);
+  const [authOpen, setAuthOpen] = useState(false);
+  const { session, artTier, signIn, signOut, setArtTier } = useMemberArtTier();
 
   const wasTurnRef = useRef(false);
   const wasDefuseRef = useRef(false);
@@ -166,13 +172,14 @@ export const ExplodingBabesControllerView: React.FC<
     );
   };
 
-  // Phones always show UNCENSORED edition copy + themed art
+  // Phones always show UNCENSORED edition copy + themed art (plus member-unlocked Unclad tier)
   const handItems: CardHandItem[] = privateState.myHand.map((card) => {
     const display = getCardDisplay(
       card.type,
       publicState.edition,
       false,
-      publicState.artTheme
+      publicState.artTheme,
+      artTier
     );
     const meta = CARD_METADATA[card.type];
 
@@ -206,6 +213,7 @@ export const ExplodingBabesControllerView: React.FC<
       badge,
       accentColor: display.accentColor,
       imageUrl: display.imageUrl,
+      fallbackImageUrl: display.fallbackImageUrl,
       playable
     };
   });
@@ -370,6 +378,38 @@ export const ExplodingBabesControllerView: React.FC<
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (!session.authenticated) {
+                setAuthOpen(true);
+              } else {
+                triggerHaptic('tap');
+                setArtTier(artTier === 'unclad' ? 'standard' : 'unclad');
+              }
+            }}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setAuthOpen(true);
+            }}
+            className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 font-mono text-[11px] font-bold transition-colors ${
+              artTier === 'unclad'
+                ? 'border-pink-400/70 bg-pink-500/20 text-pink-200'
+                : 'border-slate-700 bg-slate-950 text-slate-300'
+            }`}
+            title={
+              session.authenticated
+                ? 'Tap to switch Standard / Unclad art'
+                : 'Sign in to unlock Unclad art'
+            }
+          >
+            {session.authenticated ? (
+              <Flame className="h-3.5 w-3.5 text-pink-400" />
+            ) : (
+              <Lock className="h-3.5 w-3.5 text-slate-400" />
+            )}
+            {artTier === 'unclad' ? 'Unclad' : session.authenticated ? 'Std' : '18+'}
+          </button>
           {privateState.peekTopThree && !showPeekModal && (
             <button
               type="button"
@@ -657,7 +697,8 @@ export const ExplodingBabesControllerView: React.FC<
                     c.type,
                     publicState.edition,
                     false,
-                    publicState.artTheme
+                    publicState.artTheme,
+                    artTier
                   );
                   return (
                     <div
@@ -672,7 +713,16 @@ export const ExplodingBabesControllerView: React.FC<
                         <img
                           src={d.imageUrl}
                           alt={d.title}
-                          className="h-12 w-12 shrink-0 rounded-xl object-cover"
+                          onError={(e) => {
+                            const img = e.currentTarget;
+                            if (d.fallbackImageUrl && img.dataset.fallbackApplied !== '1') {
+                              img.dataset.fallbackApplied = '1';
+                              img.src = d.fallbackImageUrl;
+                            } else {
+                              img.style.display = 'none';
+                            }
+                          }}
+                          className="h-12 w-12 shrink-0 rounded-xl object-cover object-[50%_20%]"
                         />
                       )}
                       <div className="min-w-0">
@@ -776,6 +826,15 @@ export const ExplodingBabesControllerView: React.FC<
           </motion.div>
         )}
       </AnimatePresence>
+      <MemberAuthModal
+        open={authOpen}
+        session={session}
+        artTier={artTier}
+        onClose={() => setAuthOpen(false)}
+        onSignIn={signIn}
+        onSignOut={signOut}
+        onSelectTier={setArtTier}
+      />
     </div>
   );
 };

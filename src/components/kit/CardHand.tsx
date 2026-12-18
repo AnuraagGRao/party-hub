@@ -9,6 +9,7 @@ export interface CardHandItem {
   badge?: string;
   accentColor: string;
   imageUrl?: string;
+  fallbackImageUrl?: string;
   playable: boolean;
 }
 
@@ -46,7 +47,16 @@ export const CardHand: React.FC<CardHandProps> = ({ cards, onPlayCard }) => {
             <img
               src={card.imageUrl}
               alt={card.title}
-              className="mb-2 h-24 w-full rounded-xl object-cover"
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (card.fallbackImageUrl && img.dataset.fallbackApplied !== '1') {
+                  img.dataset.fallbackApplied = '1';
+                  img.src = card.fallbackImageUrl;
+                } else {
+                  img.style.display = 'none';
+                }
+              }}
+              className="mb-2 h-24 w-full rounded-xl object-cover object-[50%_20%]"
             />
           )}
           <div>

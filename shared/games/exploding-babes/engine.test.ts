@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createSeededRng } from '../../engine.ts';
 import type { Player } from '../../protocol.ts';
 import { explodingBabesEngine } from './engine.ts';
-import { getCardDisplay, type CardInstance } from './types.ts';
+import { CARD_METADATA, getCardDisplay, type CardInstance, type CardType, type ExplodingBabesTheme } from './types.ts';
 
 const PLAYERS: Player[] = [
   { id: 'p1', name: 'Radi', avatar: '🦊', color: '#22d3ee', connected: true, seatIndex: 0, joinedAt: 1 },
@@ -339,10 +339,16 @@ describe('explodingBabesEngine', () => {
       '/cards/exploding-babes/futuristic/attack.webp'
     );
     expect(getCardDisplay('bomb', 'pg13', false, 'fantasy').imageUrl).toBe(
-      '/cards/exploding-babes/fantasy/bomb.svg'
+      '/cards/exploding-babes/fantasy/bomb.webp'
     );
     expect(getCardDisplay('defuse', 'pg13', false, 'medieval').imageUrl).toBe(
-      '/cards/exploding-babes/medieval/defuse.svg'
+      '/cards/exploding-babes/medieval/defuse.webp'
+    );
+    expect(getCardDisplay('babe_katana', 'spicy18', false, 'medieval', 'unclad').imageUrl).toBe(
+      '/cards/exploding-babes/medieval/unclad/babe_katana.webp'
+    );
+    expect(getCardDisplay('babe_katana', 'spicy18', false, 'medieval', 'unclad').fallbackImageUrl).toBe(
+      '/cards/exploding-babes/medieval/babe_katana.webp'
     );
 
     const rng = createSeededRng(77);
@@ -399,5 +405,18 @@ describe('explodingBabesEngine', () => {
       rng
     );
     expect(out.state.eliminatedIds).toContain('p3');
+  });
+
+  it('assigns unique themed webp art to every CardType across all 3 themes', () => {
+    const themes: ExplodingBabesTheme[] = ['futuristic', 'fantasy', 'medieval'];
+    for (const theme of themes) {
+      const seen = new Set<string>();
+      for (const cardType of Object.keys(CARD_METADATA) as CardType[]) {
+        const display = getCardDisplay(cardType, 'spicy18', false, theme, 'standard');
+        expect(display.imageUrl).toBe(`/cards/exploding-babes/${theme}/${cardType}.webp`);
+        seen.add(display.imageUrl!);
+      }
+      expect(seen.size).toBe(Object.keys(CARD_METADATA).length);
+    }
   });
 });

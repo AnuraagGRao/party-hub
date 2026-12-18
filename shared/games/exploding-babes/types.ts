@@ -185,21 +185,46 @@ export type ExplodingBabesAction =
   | { type: 'ALTER_FUTURE_REORDER'; orderedIds: string[] }
   | { type: 'GIVE_FAVOR_CARD'; cardId: string };
 
-export type ArtKey = 'attack' | 'bomb' | 'defuse' | 'nope' | 'peek' | 'spicy_babe';
+export type ArtTier = 'standard' | 'unclad';
+
+export type ArtKey =
+  | 'bomb'
+  | 'imploding_babe'
+  | 'catomic_bomb'
+  | 'defuse'
+  | 'nope'
+  | 'attack'
+  | 'targeted_attack'
+  | 'personal_attack'
+  | 'skip'
+  | 'super_skip'
+  | 'reverse'
+  | 'peek'
+  | 'see_future_5'
+  | 'alter_future_3'
+  | 'shuffle'
+  | 'favor'
+  | 'draw_bottom'
+  | 'swap_top_bottom'
+  | 'bury'
+  | 'streaking_babe'
+  | 'feral_babe'
+  | 'babe_cyber'
+  | 'babe_bunny'
+  | 'babe_katana'
+  | 'babe_neon'
+  | 'spicy_babe';
 
 export function getThemedArtUrl(
   artKey: ArtKey | undefined,
-  theme: ExplodingBabesTheme
+  theme: ExplodingBabesTheme,
+  artTier: ArtTier = 'standard'
 ): string | undefined {
   if (!artKey) return undefined;
-  if (theme === 'futuristic') {
-    return `/cards/exploding-babes/futuristic/${artKey}.webp`;
+  if (artTier === 'unclad') {
+    return `/cards/exploding-babes/${theme}/unclad/${artKey}.webp`;
   }
-  if (theme === 'fantasy') {
-    if (artKey === 'bomb') return '/cards/exploding-babes/fantasy/bomb.svg';
-    return `/cards/exploding-babes/fantasy/${artKey}.webp`;
-  }
-  return `/cards/exploding-babes/medieval/${artKey}.svg`;
+  return `/cards/exploding-babes/${theme}/${artKey}.webp`;
 }
 
 export interface CardDisplayMeta {
@@ -243,7 +268,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'imploding_babe',
     badge: 'IMPLODE',
     accentColor: '#e11d48',
-    artKey: 'bomb',
+    artKey: 'imploding_babe',
     isBabe: false,
     pg13: {
       title: 'Imploding Babe',
@@ -311,7 +336,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'targeted_attack',
     badge: 'TARGET 2x',
     accentColor: '#f97316',
-    artKey: 'attack',
+    artKey: 'targeted_attack',
     isBabe: false,
     pg13: {
       title: 'Targeted Attack 2x',
@@ -328,7 +353,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'personal_attack',
     badge: 'SELF 3x',
     accentColor: '#ea580c',
-    artKey: 'attack',
+    artKey: 'personal_attack',
     isBabe: false,
     pg13: {
       title: 'Personal Attack 3x',
@@ -345,6 +370,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'skip',
     badge: 'SKIP',
     accentColor: '#38bdf8',
+    artKey: 'skip',
     isBabe: false,
     pg13: {
       title: 'Skip',
@@ -361,6 +387,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'super_skip',
     badge: 'SUPER SKIP',
     accentColor: '#0ea5e9',
+    artKey: 'super_skip',
     isBabe: false,
     pg13: {
       title: 'Super Skip',
@@ -377,6 +404,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'reverse',
     badge: 'REVERSE',
     accentColor: '#06b6d4',
+    artKey: 'reverse',
     isBabe: false,
     pg13: {
       title: 'Reverse',
@@ -410,7 +438,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'see_future_5',
     badge: 'PEEK 5',
     accentColor: '#8b5cf6',
-    artKey: 'peek',
+    artKey: 'see_future_5',
     isBabe: false,
     pg13: {
       title: 'See the Future 5x',
@@ -427,7 +455,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'alter_future_3',
     badge: 'ALTER 3',
     accentColor: '#c084fc',
-    artKey: 'peek',
+    artKey: 'alter_future_3',
     isBabe: false,
     pg13: {
       title: 'Alter the Future 3x',
@@ -444,6 +472,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'shuffle',
     badge: 'SHUFFLE',
     accentColor: '#22d3ee',
+    artKey: 'shuffle',
     isBabe: false,
     pg13: {
       title: 'Shuffle',
@@ -460,6 +489,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'favor',
     badge: 'STEAL 1',
     accentColor: '#fbbf24',
+    artKey: 'favor',
     isBabe: false,
     pg13: {
       title: 'Favor',
@@ -476,6 +506,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'draw_bottom',
     badge: 'BOTTOM',
     accentColor: '#14b8a6',
+    artKey: 'draw_bottom',
     isBabe: false,
     pg13: {
       title: 'Draw From Bottom',
@@ -492,6 +523,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'swap_top_bottom',
     badge: 'SWAP',
     accentColor: '#2dd4bf',
+    artKey: 'swap_top_bottom',
     isBabe: false,
     pg13: {
       title: 'Swap Top & Bottom',
@@ -508,6 +540,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'bury',
     badge: 'BURY',
     accentColor: '#818cf8',
+    artKey: 'bury',
     isBabe: false,
     pg13: {
       title: 'Bury',
@@ -524,7 +557,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'catomic_bomb',
     badge: 'NUKE TOP',
     accentColor: '#ef4444',
-    artKey: 'bomb',
+    artKey: 'catomic_bomb',
     isBabe: false,
     pg13: {
       title: 'Babe-omic Bomb',
@@ -541,7 +574,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'streaking_babe',
     badge: 'PASSIVE',
     accentColor: '#f59e0b',
-    artKey: 'spicy_babe',
+    artKey: 'streaking_babe',
     isBabe: false,
     pg13: {
       title: 'Streaking Babe',
@@ -558,7 +591,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'feral_babe',
     badge: 'WILD PAIR',
     accentColor: '#d946ef',
-    artKey: 'spicy_babe',
+    artKey: 'feral_babe',
     isBabe: true,
     isFeral: true,
     pg13: {
@@ -576,7 +609,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'babe_cyber',
     badge: 'PAIR',
     accentColor: '#f472b6',
-    artKey: 'spicy_babe',
+    artKey: 'babe_cyber',
     isBabe: true,
     pg13: {
       title: 'Cyber Idol',
@@ -593,7 +626,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'babe_bunny',
     badge: 'PAIR',
     accentColor: '#ec4899',
-    artKey: 'spicy_babe',
+    artKey: 'babe_bunny',
     isBabe: true,
     pg13: {
       title: 'Arcade Bunny',
@@ -610,7 +643,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'babe_katana',
     badge: 'PAIR',
     accentColor: '#e879f9',
-    artKey: 'spicy_babe',
+    artKey: 'babe_katana',
     isBabe: true,
     pg13: {
       title: 'Katana Valkyrie',
@@ -627,7 +660,7 @@ export const CARD_METADATA: Record<CardType, CardDisplayMeta> = {
     type: 'babe_neon',
     badge: 'PAIR',
     accentColor: '#c084fc',
-    artKey: 'spicy_babe',
+    artKey: 'babe_neon',
     isBabe: true,
     pg13: {
       title: 'Neon DJ',
@@ -646,13 +679,15 @@ export function getCardDisplay(
   type: CardType,
   edition: ExplodingBabesEdition,
   forTvCensored = false,
-  artTheme: ExplodingBabesTheme = 'futuristic'
+  artTheme: ExplodingBabesTheme = 'futuristic',
+  artTier: ArtTier = 'standard'
 ): {
   title: string;
   subtitle: string;
   badge: string;
   accentColor: string;
   imageUrl?: string;
+  fallbackImageUrl?: string;
   isBabe: boolean;
   isCensoredOnTv: boolean;
 } {
@@ -660,6 +695,8 @@ export function getCardDisplay(
   const copy = edition === 'spicy18' ? meta.spicy18 : meta.pg13;
   const shouldCensor =
     edition === 'spicy18' && forTvCensored && meta.spicy18.censorArtOnTv;
+  const standardUrl = getThemedArtUrl(meta.artKey, artTheme, 'standard');
+  const activeUrl = getThemedArtUrl(meta.artKey, artTheme, artTier);
   return {
     title: shouldCensor ? meta.spicy18.censoredTitle : copy.title,
     subtitle: shouldCensor
@@ -667,7 +704,8 @@ export function getCardDisplay(
       : copy.subtitle,
     badge: meta.badge,
     accentColor: meta.accentColor,
-    imageUrl: getThemedArtUrl(meta.artKey, artTheme),
+    imageUrl: activeUrl,
+    fallbackImageUrl: artTier === 'unclad' ? standardUrl : undefined,
     isBabe: meta.isBabe,
     isCensoredOnTv: shouldCensor
   };

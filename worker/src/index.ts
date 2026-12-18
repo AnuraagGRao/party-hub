@@ -1,4 +1,5 @@
 import { generateRoomCode, isValidRoomCode, normalizeRoomCode } from '../../shared/roomCode.ts';
+import { handleMemberAuthRequest } from './auth.ts';
 import { RoomDO } from './roomDo.ts';
 
 export { RoomDO };
@@ -7,6 +8,8 @@ export interface Env {
   ROOM_DO: DurableObjectNamespace;
   ENVIRONMENT: string;
   ASSETS?: Fetcher;
+  AUTH_SECRET?: string;
+  MEMBER_PASSCODE?: string;
 }
 
 const STRICT_CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}$/;
@@ -35,6 +38,11 @@ export default {
         },
         { headers: CORS_HEADERS }
       );
+    }
+
+    const authResponse = await handleMemberAuthRequest(request, url, env, CORS_HEADERS);
+    if (authResponse) {
+      return authResponse;
     }
 
     // Create a fresh room with collision-checked 4-char room code

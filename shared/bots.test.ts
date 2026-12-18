@@ -53,4 +53,29 @@ describe('lobby bots', () => {
       expect(engine.getWinners?.(state)).not.toBeNull();
     }
   });
+
+  it('picks valid bot actions cleanly for chess, checkers, nine-mens-morris, peg-solitaire, and backgammon', () => {
+    for (const gameId of ['chess', 'checkers', 'nine-mens-morris', 'peg-solitaire', 'backgammon'] as const) {
+      const rng = createSeededRng(202 + gameId.length);
+      const engine = getEngine(gameId);
+      const b1 = createBotPlayer([]);
+      const b2 = createBotPlayer([b1]);
+      const players = [b1, b2];
+
+      let out = engine.createInitialState(players, engine.defaultSettings, rng);
+      let state = out.state;
+      let steps = 0;
+
+      while (!engine.getWinners?.(state) && steps < 40) {
+        const action = pickBotAction(gameId, state, players, rng);
+        expect(action).not.toBeNull();
+        if (!action) break;
+        out = engine.reduce(state, action, players, rng);
+        state = out.state;
+        steps++;
+      }
+
+      expect(steps).toBeGreaterThan(0);
+    }
+  });
 });

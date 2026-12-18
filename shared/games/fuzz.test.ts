@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createSeededRng, type GameEngineModule } from '../engine.ts';
 import type { Player } from '../protocol.ts';
 import { SERVER_ENGINES } from '../serverRegistry.ts';
+import { MORRIS_ADJ } from './nine-mens-morris/types.ts';
 
 function makePlayers(count: number): Player[] {
   return Array.from({ length: count }, (_, idx) => ({
@@ -340,12 +341,106 @@ function pickActionForGame(
       if (priv.canDraw) return { playerId: cur, payload: { type: 'DRAW_CARD' } };
       return null;
     }
+
+    case 'chess': {
+      const cur = pub.currentPlayerId;
+      const priv = engine.getPrivateView(state, cur, players);
+      if (!priv.legalMoves || priv.legalMoves.length === 0) return null;
+      const mv = priv.legalMoves[Math.floor(rng() * priv.legalMoves.length)];
+      return {
+        playerId: cur,
+        payload: {
+          type: 'MOVE_PIECE',
+          from: mv.from,
+          to: mv.to,
+          ...(mv.needsPromotion ? { promotion: 'q' } : {})
+        }
+      };
+    }
+
+    case 'checkers': {
+      const cur = pub.currentPlayerId;
+      const priv = engine.getPrivateView(state, cur, players);
+      if (!priv.legalMoves || priv.legalMoves.length === 0) return null;
+      const mv = priv.legalMoves[Math.floor(rng() * priv.legalMoves.length)];
+      return {
+        playerId: cur,
+        payload: { type: 'MOVE_PIECE', from: mv.from, to: mv.to }
+      };
+    }
+
+    case 'nine-mens-morris': {
+      const cur = pub.currentPlayerId;
+      const priv = engine.getPrivateView(state, cur, players);
+      if (pub.phase === 'PLACE') {
+        const empties = pub.nodes
+          .map((n: any, i: number) => (n === null ? i : -1))
+          .filter((i: number) => i >= 0);
+        if (empties.length === 0) return null;
+        return {
+          playerId: cur,
+          payload: { type: 'PLACE_PIECE', node: empties[Math.floor(rng() * empties.length)] }
+        };
+      }
+      if (pub.phase === 'REMOVE') {
+        if (!priv.removableNodes || priv.removableNodes.length === 0) return null;
+        return {
+          playerId: cur,
+          payload: {
+            type: 'REMOVE_PIECE',
+            node: priv.removableNodes[Math.floor(rng() * priv.removableNodes.length)]
+          }
+        };
+      }
+      if (pub.phase === 'MOVE') {
+        const moves: { from: number; to: number }[] = [];
+        for (const from of priv.movableFromNodes ?? []) {
+          const targets = priv.canFly
+            ? pub.nodes.map((n: any, i: number) => (n === null ? i : -1)).filter((i: number) => i >= 0)
+            : MORRIS_ADJ[from].filter((n) => pub.nodes[n] === null);
+          for (const to of targets) moves.push({ from, to });
+        }
+        if (moves.length === 0) return null;
+        const mv = moves[Math.floor(rng() * moves.length)];
+        return { playerId: cur, payload: { type: 'MOVE_PIECE', from: mv.from, to: mv.to } };
+      }
+      return null;
+    }
+
+    case 'peg-solitaire': {
+      const activeIds = pub.playerOrder.filter((id: string) => !pub.boards[id]?.finished);
+      if (activeIds.length === 0) return null;
+      const pid = activeIds[Math.floor(rng() * activeIds.length)];
+      const priv = engine.getPrivateView(state, pid, players);
+      if (!priv.legalMoves || priv.legalMoves.length === 0 || rng() < 0.08) {
+        return { playerId: pid, payload: { type: 'FINISH_RUN' } };
+      }
+      const mv = priv.legalMoves[Math.floor(rng() * priv.legalMoves.length)];
+      return {
+        playerId: pid,
+        payload: { type: 'JUMP_PEG', fromR: mv.fromR, fromC: mv.fromC, toR: mv.toR, toC: mv.toC }
+      };
+    }
+
+    case 'backgammon': {
+      const cur = pub.currentPlayerId;
+      const priv = engine.getPrivateView(state, cur, players);
+      if (priv.canRoll) {
+        return { playerId: cur, payload: { type: 'ROLL_DICE' } };
+      }
+      if (!priv.legalMoves || priv.legalMoves.length === 0) return null;
+      const mv = priv.legalMoves[Math.floor(rng() * priv.legalMoves.length)];
+      return {
+        playerId: cur,
+        payload: { type: 'MOVE_CHECKER', from: mv.from, to: mv.to, die: mv.die }
+      };
+    }
   }
 
   return null;
 }
 
-describe('Property-based fuzz suite across all 10 game engines', () => {
+describe('Property-based fuzz suite across all 15 game engines', () => {
   for (const [gameId, engine] of Object.entries(SERVER_ENGINES)) {
     it(`${gameId}: survives 30 randomized multi-phase sequences without crashes, NaN, or soft-locks`, () => {
       const trials = 30;

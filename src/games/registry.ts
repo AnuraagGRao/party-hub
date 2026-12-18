@@ -134,6 +134,41 @@ export const CLIENT_GAME_REGISTRY: Record<string, ClientGameEntry> = {
     'FakeArtistHostView',
     () => import('./fake-artist/ControllerView.tsx'),
     'FakeArtistControllerView'
+  ),
+  chess: makeEntry(
+    'chess',
+    () => import('./chess/HostView.tsx'),
+    'ChessHostView',
+    () => import('./chess/ControllerView.tsx'),
+    'ChessControllerView'
+  ),
+  checkers: makeEntry(
+    'checkers',
+    () => import('./checkers/HostView.tsx'),
+    'CheckersHostView',
+    () => import('./checkers/ControllerView.tsx'),
+    'CheckersControllerView'
+  ),
+  'nine-mens-morris': makeEntry(
+    'nine-mens-morris',
+    () => import('./nine-mens-morris/HostView.tsx'),
+    'MorrisHostView',
+    () => import('./nine-mens-morris/ControllerView.tsx'),
+    'MorrisControllerView'
+  ),
+  'peg-solitaire': makeEntry(
+    'peg-solitaire',
+    () => import('./peg-solitaire/HostView.tsx'),
+    'PegSolitaireHostView',
+    () => import('./peg-solitaire/ControllerView.tsx'),
+    'PegSolitaireControllerView'
+  ),
+  backgammon: makeEntry(
+    'backgammon',
+    () => import('./backgammon/HostView.tsx'),
+    'BackgammonHostView',
+    () => import('./backgammon/ControllerView.tsx'),
+    'BackgammonControllerView'
   )
 };
 

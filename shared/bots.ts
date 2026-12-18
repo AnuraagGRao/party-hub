@@ -467,6 +467,108 @@ export function pickBotAction(
       return null;
     }
 
+    case 'chess': {
+      const cur = pub.currentPlayerId;
+      if (!botIds.has(cur)) return null;
+      const priv = engine.getPrivateView(state, cur, players);
+      if (!priv.legalMoves?.length) return null;
+      // Prefer capturing moves slightly
+      const captures = priv.legalMoves.filter((m: any) => pub.board[m.to.r]?.[m.to.c] !== null);
+      const chosen = captures.length > 0 && rng() < 0.75 ? pickRandom(captures, rng) : pickRandom(priv.legalMoves, rng);
+      return {
+        playerId: cur,
+        payload: {
+          type: 'MOVE_PIECE',
+          from: (chosen as any).from,
+          to: (chosen as any).to,
+          promotion: 'q'
+        }
+      };
+    }
+
+    case 'checkers': {
+      const cur = pub.currentPlayerId;
+      if (!botIds.has(cur)) return null;
+      const priv = engine.getPrivateView(state, cur, players);
+      if (!priv.legalMoves?.length) return null;
+      const chosen = pickRandom(priv.legalMoves, rng) as any;
+      return {
+        playerId: cur,
+        payload: { type: 'MOVE_PIECE', from: chosen.from, to: chosen.to }
+      };
+    }
+
+    case 'nine-mens-morris': {
+      const cur = pub.currentPlayerId;
+      if (!botIds.has(cur)) return null;
+      const priv = engine.getPrivateView(state, cur, players);
+      if (pub.phase === 'REMOVE' && priv.removableNodes?.length > 0) {
+        return {
+          playerId: cur,
+          payload: { type: 'REMOVE_PIECE', node: pickRandom(priv.removableNodes, rng) }
+        };
+      }
+      if (pub.phase === 'PLACE') {
+        const empties = pub.nodes
+          .map((v: any, i: number) => (v === null ? i : -1))
+          .filter((i: number) => i >= 0);
+        if (empties.length === 0) return null;
+        return {
+          playerId: cur,
+          payload: { type: 'PLACE_PIECE', node: pickRandom(empties, rng) }
+        };
+      }
+      if (pub.phase === 'MOVE' && priv.movableFromNodes?.length > 0) {
+        const from = pickRandom<number>(priv.movableFromNodes, rng);
+        const empties = pub.nodes
+          .map((v: any, i: number) => (v === null ? i : -1))
+          .filter((i: number) => i >= 0);
+        const adjMap = [
+          [1, 7], [0, 2, 9], [1, 3], [2, 4, 11], [3, 5], [4, 6, 13], [5, 7], [0, 6, 15],
+          [9, 15], [1, 8, 10, 17], [9, 11], [3, 10, 12, 19], [11, 13], [5, 12, 14, 21], [13, 15], [7, 8, 14, 23],
+          [17, 23], [9, 16, 18], [17, 19], [11, 18, 20], [19, 21], [13, 20, 22], [21, 23], [15, 16, 22]
+        ];
+        const dests = priv.canFly ? empties : adjMap[from].filter((idx) => pub.nodes[idx] === null);
+        if (dests.length === 0) return null;
+        return {
+          playerId: cur,
+          payload: { type: 'MOVE_PIECE', from, to: pickRandom(dests, rng) }
+        };
+      }
+      return null;
+    }
+
+    case 'peg-solitaire': {
+      for (const id of pub.playerOrder) {
+        if (!botIds.has(id)) continue;
+        const priv = engine.getPrivateView(state, id, players);
+        if (priv.myBoard && !priv.myBoard.finished && priv.legalMoves?.length > 0) {
+          const mv = pickRandom(priv.legalMoves, rng) as any;
+          return {
+            playerId: id,
+            payload: { type: 'JUMP_PEG', fromR: mv.fromR, fromC: mv.fromC, toR: mv.toR, toC: mv.toC }
+          };
+        }
+      }
+      return null;
+    }
+
+    case 'backgammon': {
+      const cur = pub.currentPlayerId;
+      if (!botIds.has(cur)) return null;
+      const priv = engine.getPrivateView(state, cur, players);
+      if (priv.canRoll) return { playerId: cur, payload: { type: 'ROLL_DICE' } };
+      if (priv.legalMoves?.length > 0) {
+        const preferred = priv.legalMoves.filter((m: any) => m.to === 'off' || m.hitsBlot);
+        const mv = (preferred.length > 0 ? pickRandom(preferred, rng) : pickRandom(priv.legalMoves, rng)) as any;
+        return {
+          playerId: cur,
+          payload: { type: 'MOVE_CHECKER', from: mv.from, to: mv.to, die: mv.die }
+        };
+      }
+      return null;
+    }
+
     default:
       return null;
   }

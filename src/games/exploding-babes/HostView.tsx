@@ -6,6 +6,7 @@ import {
   Flame,
   Layers,
   Lock,
+  Maximize2,
   ShieldAlert,
   ShieldCheck,
   Skull,
@@ -18,6 +19,7 @@ import {
   type ExplodingBabesPublicView
 } from '../../../shared/games/exploding-babes/types.ts';
 import type { HostGameViewProps } from '../registry.ts';
+import { CardArtViewerModal, type InspectedCardData } from '../../components/kit/CardArtViewerModal.tsx';
 import { ResultPodium } from '../../components/kit/ResultPodium.tsx';
 import { TurnBanner } from '../../components/kit/TurnBanner.tsx';
 import { CountdownRing } from '../../components/kit/CountdownRing.tsx';
@@ -51,6 +53,7 @@ export const ExplodingBabesHostView: React.FC<
   const [imgFailed, setImgFailed] = useState<Record<string, boolean>>({});
   const [imgFallback, setImgFallback] = useState<Record<string, boolean>>({});
   const [authOpen, setAuthOpen] = useState(false);
+  const [inspectedCard, setInspectedCard] = useState<InspectedCardData | null>(null);
   const { session, artTier, signIn, signOut, setArtTier } = useMemberArtTier();
 
   useEffect(() => {
@@ -201,14 +204,14 @@ export const ExplodingBabesHostView: React.FC<
               </span>
             </div>
 
-            <div className="my-5 flex flex-col items-center justify-center">
-              <div className="relative flex h-44 w-32 items-center justify-center rounded-2xl border-2 border-pink-400/50 bg-gradient-to-br from-slate-900 via-slate-950 to-pink-950/40 shadow-[0_0_32px_rgba(244,114,182,0.22)]">
-                <div className="absolute -right-2 -top-2 h-full w-full rounded-2xl border border-slate-700/60 bg-slate-900/40 -z-10" />
+            <div className="my-4 flex flex-1 items-center justify-center">
+              <div className="relative flex aspect-[2/3] w-44 items-center justify-center rounded-2xl border-2 border-pink-400/50 bg-gradient-to-br from-slate-900 via-slate-950 to-pink-950/40 shadow-[0_0_32px_rgba(244,114,182,0.22)] sm:w-52">
+                <div className="absolute -right-2.5 -top-2.5 h-full w-full rounded-2xl border border-slate-700/60 bg-slate-900/40 -z-10" />
                 <div className="text-center">
-                  <div className="font-display text-5xl font-extrabold text-white">
+                  <div className="font-display text-6xl font-extrabold text-white">
                     {state.drawPileCount}
                   </div>
-                  <div className="mt-1 font-mono text-xs uppercase tracking-widest text-pink-300">
+                  <div className="mt-1.5 font-mono text-xs uppercase tracking-widest text-pink-300">
                     Cards
                   </div>
                 </div>
@@ -256,80 +259,99 @@ export const ExplodingBabesHostView: React.FC<
             <div className="my-4 flex flex-1 items-center justify-center">
               <AnimatePresence mode="wait">
                 {topCard && topDisplay ? (
-                  <motion.div
+                  <motion.button
                     key={topCard.id}
+                    type="button"
+                    data-tv-focus
                     initial={{ opacity: 0, scale: 0.9, rotate: -4 }}
                     animate={{ opacity: 1, scale: 1, rotate: 0 }}
                     exit={{ opacity: 0, scale: 0.9 }}
-                    className="relative flex w-60 flex-col overflow-hidden rounded-2xl border-2 bg-slate-900 p-3 shadow-card"
+                    onClick={() =>
+                      setInspectedCard({
+                        id: topCard.id,
+                        title: topDisplay.title,
+                        subtitle: topDisplay.subtitle,
+                        badge: topDisplay.badge,
+                        accentColor: topDisplay.accentColor,
+                        imageUrl: activeTopImgUrl,
+                        fallbackImageUrl: topDisplay.fallbackImageUrl,
+                        censored: topDisplay.isCensoredOnTv
+                      })
+                    }
+                    className="group relative aspect-[2/3] w-56 overflow-hidden rounded-2xl border-2 bg-slate-950 text-left shadow-card sm:w-64 lg:w-72"
                     style={{
                       borderColor: topDisplay.accentColor,
-                      boxShadow: `0 0 30px -10px ${topDisplay.accentColor}88`
+                      boxShadow: `0 0 36px -10px ${topDisplay.accentColor}99`
                     }}
                   >
-                    <div className="relative mb-3 flex h-36 w-full items-center justify-center overflow-hidden rounded-xl bg-slate-950">
-                      {showTopImg ? (
-                        <img
-                          src={activeTopImgUrl}
-                          alt={topDisplay.title}
-                          onError={() => {
-                            if (
-                              topDisplay.fallbackImageUrl &&
-                              !imgFallback[topCard.id]
-                            ) {
-                              setImgFallback((prev) => ({
-                                ...prev,
-                                [topCard.id]: true
-                              }));
-                            } else {
-                              setImgFailed((prev) => ({
-                                ...prev,
-                                [topCard.id]: true
-                              }));
-                            }
-                          }}
-                          className={`h-full w-full object-cover object-[50%_20%] transition-all ${
-                            topDisplay.isCensoredOnTv ? 'blur-md scale-105' : ''
-                          }`}
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center">
-                          {fallbackCardIcon(topCard.type)}
-                        </div>
-                      )}
+                    {showTopImg ? (
+                      <img
+                        src={activeTopImgUrl}
+                        alt={topDisplay.title}
+                        onError={() => {
+                          if (
+                            topDisplay.fallbackImageUrl &&
+                            !imgFallback[topCard.id]
+                          ) {
+                            setImgFallback((prev) => ({
+                              ...prev,
+                              [topCard.id]: true
+                            }));
+                          } else {
+                            setImgFailed((prev) => ({
+                              ...prev,
+                              [topCard.id]: true
+                            }));
+                          }
+                        }}
+                        className={`h-full w-full object-contain bg-slate-950 transition-all ${
+                          topDisplay.isCensoredOnTv ? 'blur-md scale-105' : ''
+                        }`}
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-slate-950">
+                        {fallbackCardIcon(topCard.type)}
+                      </div>
+                    )}
 
-                      {/* Playful TV Safe Glitch / Censor Bar */}
-                      {topDisplay.isCensoredOnTv && (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/35">
-                          <div className="w-[115%] -rotate-6 border-y-2 border-pink-400 bg-slate-950/95 py-2 text-center shadow-lg">
-                            <span className="font-mono text-sm font-black uppercase tracking-[0.25em] text-pink-400">
-                              [ CENSORED FOR TV ]
-                            </span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                    <span className="absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-slate-700/80 bg-slate-950/75 text-slate-200 opacity-80 backdrop-blur-sm transition-opacity group-hover:opacity-100">
+                      <Maximize2 className="h-4 w-4" />
+                    </span>
 
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className="rounded-md px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-950"
-                        style={{ backgroundColor: topDisplay.accentColor }}
-                      >
-                        {topDisplay.badge}
-                      </span>
-                      {topDisplay.isCensoredOnTv && (
-                        <span className="font-mono text-[10px] font-bold uppercase text-cyan-300">
-                          Uncensored on Phone
+                    {/* Playful TV Safe Glitch / Censor Bar */}
+                    {topDisplay.isCensoredOnTv && (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/35">
+                        <div className="w-[115%] -rotate-6 border-y-2 border-pink-400 bg-slate-950/95 py-2 text-center shadow-lg">
+                          <span className="font-mono text-sm font-black uppercase tracking-[0.25em] text-pink-400">
+                            [ CENSORED FOR TV ]
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Bottom Card Plate Overlay */}
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950 via-slate-950/85 to-transparent p-3.5 pt-14">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className="rounded-md px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-950"
+                          style={{ backgroundColor: topDisplay.accentColor }}
+                        >
+                          {topDisplay.badge}
                         </span>
-                      )}
-                    </div>
+                        {topDisplay.isCensoredOnTv && (
+                          <span className="font-mono text-[10px] font-bold uppercase text-cyan-300">
+                            Uncensored on Phone
+                          </span>
+                        )}
+                      </div>
 
-                    <div className="mt-1.5 font-display text-lg font-extrabold text-white">
-                      {topDisplay.title}
+                      <div className="mt-1.5 font-display text-lg font-extrabold leading-tight text-white">
+                        {topDisplay.title}
+                      </div>
                     </div>
-                  </motion.div>
+                  </motion.button>
                 ) : (
-                  <div className="flex h-48 w-52 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-800 text-center text-slate-500">
+                  <div className="flex aspect-[2/3] w-56 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-800 text-center text-slate-500 sm:w-64">
                     <Layers className="mb-2 h-8 w-8 text-slate-600" />
                     <span className="font-display text-sm font-semibold">
                       No cards played yet
@@ -492,6 +514,11 @@ export const ExplodingBabesHostView: React.FC<
         onSignIn={signIn}
         onSignOut={signOut}
         onSelectTier={setArtTier}
+      />
+
+      <CardArtViewerModal
+        card={inspectedCard}
+        onClose={() => setInspectedCard(null)}
       />
     </div>
   );

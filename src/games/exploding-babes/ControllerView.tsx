@@ -26,6 +26,7 @@ import {
   type ExplodingBabesPublicView
 } from '../../../shared/games/exploding-babes/types.ts';
 import type { ControllerGameViewProps } from '../registry.ts';
+import { CardArtViewerModal, type InspectedCardData } from '../../components/kit/CardArtViewerModal.tsx';
 import { CardHand, type CardHandItem } from '../../components/kit/CardHand.tsx';
 import { CountdownRing } from '../../components/kit/CountdownRing.tsx';
 import { MemberAuthModal } from '../../components/kit/MemberAuthModal.tsx';
@@ -77,6 +78,7 @@ export const ExplodingBabesControllerView: React.FC<
   const [dismissedPeekVersion, setDismissedPeekVersion] = useState<number>(0);
   const [alterOrder, setAlterOrder] = useState<CardInstance[]>([]);
   const [authOpen, setAuthOpen] = useState(false);
+  const [inspectedCard, setInspectedCard] = useState<InspectedCardData | null>(null);
   const { session, artTier, signIn, signOut, setArtTier } = useMemberArtTier();
 
   const wasTurnRef = useRef(false);
@@ -271,6 +273,35 @@ export const ExplodingBabesControllerView: React.FC<
     }
 
     dispatch({ type: 'PLAY_CARD', cardId: card.id });
+  };
+
+  const handleInspectHandCard = (cardId: string) => {
+    const item = handItems.find((h) => h.id === cardId);
+    const rawCard = privateState.myHand.find((c) => c.id === cardId);
+    if (!item || !rawCard) return;
+
+    let actionLabel = 'Play Card';
+    if (privateState.mustGiveFavor) {
+      actionLabel = 'Give Card';
+    } else if (privateState.canPlayNope && rawCard.type === 'nope') {
+      actionLabel = 'Play NOPE!';
+    } else if (CARD_METADATA[rawCard.type].isBabe) {
+      actionLabel = 'Pair & Steal';
+    } else if (rawCard.type === 'favor' || rawCard.type === 'targeted_attack') {
+      actionLabel = 'Pick Target';
+    }
+
+    setInspectedCard({
+      id: item.id,
+      title: item.title,
+      subtitle: item.subtitle,
+      badge: item.badge,
+      accentColor: item.accentColor,
+      imageUrl: item.imageUrl,
+      fallbackImageUrl: item.fallbackImageUrl,
+      playable: item.playable,
+      actionLabel
+    });
   };
 
   if (!privateState.isAlive) {
@@ -486,15 +517,19 @@ export const ExplodingBabesControllerView: React.FC<
           <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-400">
             Your Hand ({privateState.myHand.length})
           </span>
-          {privateState.canPlayCards && (
-            <span className="font-mono text-[11px] text-pink-300">
-              Tap highlighted cards to play
-            </span>
-          )}
+          <span className="font-mono text-[11px] text-pink-300">
+            {privateState.canPlayCards
+              ? 'Tap card to view & play'
+              : 'Tap any card to view full art'}
+          </span>
         </div>
 
         {handItems.length > 0 ? (
-          <CardHand cards={handItems} onPlayCard={handlePlayCardFromHand} />
+          <CardHand
+            cards={handItems}
+            onPlayCard={handlePlayCardFromHand}
+            onInspectCard={handleInspectHandCard}
+          />
         ) : (
           <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 text-center text-sm text-slate-400">
             Your hand is empty — you have to Draw!
@@ -701,9 +736,21 @@ export const ExplodingBabesControllerView: React.FC<
                     artTier
                   );
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={c.id}
-                      className="flex items-center gap-3 rounded-2xl border bg-slate-950 p-3"
+                      onClick={() =>
+                        setInspectedCard({
+                          id: c.id,
+                          title: d.title,
+                          subtitle: d.subtitle,
+                          badge: d.badge,
+                          accentColor: d.accentColor,
+                          imageUrl: d.imageUrl,
+                          fallbackImageUrl: d.fallbackImageUrl
+                        })
+                      }
+                      className="flex w-full items-center gap-3 rounded-2xl border bg-slate-950 p-3 text-left transition-colors hover:bg-slate-900"
                       style={{ borderColor: d.accentColor }}
                     >
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-800 font-mono text-sm font-black text-white">
@@ -722,7 +769,7 @@ export const ExplodingBabesControllerView: React.FC<
                               img.style.display = 'none';
                             }
                           }}
-                          className="h-12 w-12 shrink-0 rounded-xl object-cover object-[50%_20%]"
+                          className="h-16 w-11 shrink-0 rounded-lg bg-slate-900 object-contain"
                         />
                       )}
                       <div className="min-w-0">
@@ -733,7 +780,7 @@ export const ExplodingBabesControllerView: React.FC<
                           {d.badge}
                         </div>
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -834,6 +881,12 @@ export const ExplodingBabesControllerView: React.FC<
         onSignIn={signIn}
         onSignOut={signOut}
         onSelectTier={setArtTier}
+      />
+
+      <CardArtViewerModal
+        card={inspectedCard}
+        onClose={() => setInspectedCard(null)}
+        onPlay={handlePlayCardFromHand}
       />
     </div>
   );

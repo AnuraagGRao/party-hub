@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Tv, Smartphone, RotateCcw, Clock } from 'lucide-react';
 import { normalizeRoomCode } from '../shared/roomCode.ts';
-import { GAME_CATALOG } from '../shared/serverRegistry.ts';
+import { GAME_CATALOG } from '../shared/catalog.ts';
 import { COMING_SOON_GAMES, getGameCoverUrl } from '../shared/comingSoon.ts';
 import {
   getActiveRoomCode,

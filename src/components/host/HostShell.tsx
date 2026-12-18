@@ -1,10 +1,11 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { HelpCircle, LogOut, Pause, RotateCcw, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
+import { HelpCircle, LogOut, Maximize2, Minimize2, Pause, Play, RotateCcw, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import type { SfxCue } from '../../../shared/protocol.ts';
 import { hostAudio } from '../../lib/audio.ts';
 import { redeemTvGrantToken } from '../../lib/auth.ts';
 import { installTVDpadNavigation } from '../../lib/dpad.ts';
-import { useRoomSocket, type StrokePreviewPayload } from '../../lib/wsClient.ts';
+import { useRoomSocket, type ReactionPayload, type StrokePreviewPayload } from '../../lib/wsClient.ts';
 import { getGameUI, preloadGameUI } from '../../games/registry.ts';
 import { startVersionWatch, triggerSafeReload } from '../../lib/autoReload.ts';
 import { CountdownRing } from '../kit/CountdownRing.tsx';
@@ -34,6 +35,8 @@ export const HostShell: React.FC<HostShellProps> = ({
   const [strokePreview, setStrokePreview] = useState<StrokePreviewPayload | null>(null);
   const [tvSyncBanner, setTvSyncBanner] = useState<string | null>(null);
   const [updateReady, setUpdateReady] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [reactions, setReactions] = useState<(ReactionPayload & { xPct: number })[]>([]);
   const pauseModalRef = useRef<HTMLDivElement | null>(null);
   const activeGameIdRef = useRef<string | undefined>(undefined);
   const roomStatusRef = useRef<string | undefined>(undefined);
@@ -60,8 +63,33 @@ export const HostShell: React.FC<HostShellProps> = ({
         setTvSyncBanner(`Unclad art synced from ${fromName}`);
         window.setTimeout(() => setTvSyncBanner(null), 4000);
       }
+    },
+    onReaction: (payload) => {
+      const xPct = 15 + Math.random() * 70;
+      setReactions((prev) => [...prev.slice(-8), { ...payload, xPct }]);
+      window.setTimeout(() => {
+        setReactions((prev) => prev.filter((r) => r.id !== payload.id));
+      }, 2600);
     }
   });
+
+  useEffect(() => {
+    const onFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFs);
+    return () => document.removeEventListener('fullscreenchange', onFs);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {
+      // ignore unsupported fullscreen contexts
+    }
+  };
 
   // Clear live stroke preview whenever authoritative game state sync arrives
   useEffect(() => {
@@ -330,6 +358,19 @@ export const HostShell: React.FC<HostShellProps> = ({
 
           <button
             data-tv-focus
+            onClick={toggleFullscreen}
+            className="tactile-btn hidden sm:inline-flex rounded-xl border border-slate-700 bg-slate-800/80 p-2 text-slate-200 hover:border-cyan-400"
+            title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen TV Mode'}
+          >
+            {isFullscreen ? (
+              <Minimize2 className="h-5 w-5 text-cyan-300" />
+            ) : (
+              <Maximize2 className="h-5 w-5 text-slate-300" />
+            )}
+          </button>
+
+          <button
+            data-tv-focus
             onClick={() => setPauseMenuOpen(true)}
             className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-sm font-semibold text-slate-300 hover:border-cyan-400 hover:text-white"
           >
@@ -471,6 +512,57 @@ export const HostShell: React.FC<HostShellProps> = ({
           </div>
         </div>
       )}
+      {/* Universal 1-Tap Rematch Bar on Game Over */}
+      {sync.meta.status === 'GAME_OVER' && (
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            data-tv-focus
+            onClick={() => send({ type: 'PLAY_AGAIN' })}
+            className="tactile-btn inline-flex items-center gap-2 rounded-2xl bg-emerald-400 px-7 py-3 font-display text-base font-black text-slate-950 shadow-neon hover:bg-emerald-300"
+          >
+            <Play className="h-5 w-5 fill-current" />
+            Play Again ({gameUI.name})
+          </button>
+          <button
+            type="button"
+            data-tv-focus
+            onClick={() => send({ type: 'RETURN_TO_LOBBY' })}
+            className="tactile-btn inline-flex items-center gap-2 rounded-2xl border border-slate-700 bg-slate-900 px-6 py-3 font-display text-base font-bold text-slate-200 hover:border-cyan-400"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Switch Game
+          </button>
+        </div>
+      )}
+
+      {/* Floating Phone -> TV Emoji Reaction Bursts */}
+      <div className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
+        <AnimatePresence>
+          {reactions.map((r) => (
+            <motion.div
+              key={r.id}
+              initial={{ opacity: 0, y: 40, scale: 0.5 }}
+              animate={{ opacity: [0, 1, 1, 0], y: -260, scale: [0.6, 1.15, 1, 0.9] }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 2.4, ease: 'easeOut' }}
+              style={{ left: `${r.xPct}%`, bottom: '12%' }}
+              className="absolute flex -translate-x-1/2 flex-col items-center"
+            >
+              <span className="text-5xl drop-shadow-[0_6px_12px_rgba(0,0,0,0.85)]">
+                {r.emoji}
+              </span>
+              <span
+                className="mt-1 rounded-full bg-slate-950/90 px-2.5 py-0.5 font-mono text-[11px] font-bold text-white border"
+                style={{ borderColor: r.color }}
+              >
+                {r.fromName}
+              </span>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+
       <HowToPlayModal
         gameId={sync.meta.selectedGameId}
         open={rulesOpen}

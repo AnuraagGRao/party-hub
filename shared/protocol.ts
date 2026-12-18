@@ -93,6 +93,7 @@ export interface RoomMeta {
   vipPlayerId: string | null;
   settingsByGame: Record<string, Record<string, any>>;
   botDifficulty?: BotDifficulty;
+  winsByPlayer?: Record<string, number>;
   createdAt: number;
   alarmAt: number | null;
 }
@@ -132,6 +133,8 @@ export type ClientMessage =
   | { type: 'REMOVE_BOT'; botId: string }
   | { type: 'SET_BOT_DIFFICULTY'; difficulty: BotDifficulty }
   | { type: 'SYNC_TV_ART'; grantToken: string }
+  | { type: 'SEND_REACTION'; emoji: string }
+  | { type: 'PLAY_AGAIN' }
   | { type: 'RETURN_TO_LOBBY' }
   | { type: 'PING'; t: number };
 
@@ -156,6 +159,7 @@ export type ServerMessage =
     }
   | { type: 'SFX_EVENTS'; cues: SfxCue[] }
   | { type: 'TV_ART_GRANT'; grantToken: string; fromName: string }
+  | { type: 'REACTION'; id: string; emoji: string; fromName: string; color: string }
   | { type: 'ERROR'; code: string; message: string }
   | { type: 'KICKED'; reason: string }
   | { type: 'PONG'; t: number };

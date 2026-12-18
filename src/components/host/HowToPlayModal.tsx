@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { BookOpen, Trophy, Users, X } from 'lucide-react';
-import { GAME_CATALOG } from '../../../shared/serverRegistry.ts';
+import { GAME_CATALOG } from '../../../shared/catalog.ts';
 import { getGameCoverUrl } from '../../../shared/comingSoon.ts';
 
 interface HowToPlayGuide {

@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
-import { Crown, LogOut, RotateCcw, SkipForward, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
+import { Crown, LogOut, Play, RotateCcw, SkipForward, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
 import { phoneAudio } from '../../lib/audio.ts';
 import { getOrCreatePlayerIdentity, type SavedProfile } from '../../lib/storage.ts';
 import { createTvGrantToken } from '../../lib/auth.ts';
@@ -24,6 +24,7 @@ export const ControllerShell: React.FC<ControllerShellProps> = ({
   const [vipMenuOpen, setVipMenuOpen] = useState(false);
   const [phoneMuted, setPhoneMuted] = useState<boolean>(() => phoneAudio.isMuted());
   const [kickedMsg, setKickedMsg] = useState<string | null>(null);
+  const [reactCooldown, setReactCooldown] = useState(false);
 
   const joinMessage = useMemo(
     () => ({
@@ -278,6 +279,44 @@ export const ControllerShell: React.FC<ControllerShellProps> = ({
           </Suspense>
         )}
       </main>
+
+      {/* Quick Rematch + Floating Emoji Reactions Bar (in-game / game-over) */}
+      {sync.meta.status !== 'LOBBY' && (
+        <div className="sticky bottom-0 z-20 mx-auto w-full max-w-md border-t border-slate-800/80 bg-slate-950/95 px-3 py-2 backdrop-blur-sm">
+          {sync.meta.status === 'GAME_OVER' && isVip && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('turn');
+                send({ type: 'PLAY_AGAIN' });
+              }}
+              className="tactile-btn mb-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 py-3 font-display text-base font-black text-slate-950"
+            >
+              <Play className="h-4 w-4 fill-current" />
+              Play Again ({gameUI.name})
+            </button>
+          )}
+          <div className="flex items-center justify-around gap-1">
+            {['🔥', '😂', '👏', '😱', '💀', '🎉'].map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                disabled={reactCooldown}
+                onClick={() => {
+                  triggerHaptic('tap');
+                  send({ type: 'SEND_REACTION', emoji });
+                  setReactCooldown(true);
+                  window.setTimeout(() => setReactCooldown(false), 550);
+                }}
+                className="tactile-btn flex h-10 w-10 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-xl transition hover:border-cyan-400 disabled:opacity-45"
+                title={`Send ${emoji} to TV`}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

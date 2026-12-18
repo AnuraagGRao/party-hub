@@ -1,6 +1,6 @@
 import React, { lazy } from 'react';
 import type { Player } from '../../shared/protocol.ts';
-import { SERVER_ENGINES, DEFAULT_GAME_ID } from '../../shared/serverRegistry.ts';
+import { GAME_META_BY_ID, DEFAULT_GAME_ID } from '../../shared/catalog.ts';
 
 export interface HostGameViewProps<TPublic = any> {
   state: TPublic;
@@ -46,7 +46,7 @@ function makeEntry(
   loadController: () => Promise<{ default?: React.FC<any>; [key: string]: any }>,
   controllerExportName: string
 ): ClientGameEntry {
-  const meta = SERVER_ENGINES[id];
+  const meta = GAME_META_BY_ID[id];
   return {
     id,
     name: meta.name,

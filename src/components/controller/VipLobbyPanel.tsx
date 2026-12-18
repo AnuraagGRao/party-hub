@@ -1,6 +1,6 @@
-import React from 'react';
-import { Bot, Clock, Crown, Play, Plus, Settings2, UserX } from 'lucide-react';
-import { GAME_CATALOG } from '../../../shared/serverRegistry.ts';
+import React, { useState } from 'react';
+import { Bot, Clock, Crown, Play, Plus, Settings2, Trophy, UserX } from 'lucide-react';
+import { GAME_CATALOG } from '../../../shared/catalog.ts';
 import { COMING_SOON_GAMES, getGameCoverUrl } from '../../../shared/comingSoon.ts';
 import type { ClientMessage, Player, RoomMeta } from '../../../shared/protocol.ts';
 import { triggerHaptic } from '../../lib/pwa.ts';
@@ -18,6 +18,7 @@ export const VipLobbyPanel: React.FC<VipLobbyPanelProps> = ({
   me,
   send
 }) => {
+  const [filter, setFilter] = useState<'all' | 'fits' | 'board' | 'card' | 'social'>('all');
   const isVip = meta.vipPlayerId === me.id;
   const selected =
     GAME_CATALOG.find((g) => g.id === meta.selectedGameId) ?? GAME_CATALOG[0];
@@ -26,6 +27,11 @@ export const VipLobbyPanel: React.FC<VipLobbyPanelProps> = ({
     ...(meta.settingsByGame[selected.id] ?? {})
   };
   const connectedCount = players.filter((p) => p.connected).length;
+  const filteredGames = GAME_CATALOG.filter((g) => {
+    if (filter === 'all') return true;
+    if (filter === 'fits') return connectedCount >= g.minPlayers && connectedCount <= g.maxPlayers;
+    return g.category === filter;
+  });
   const canStart =
     connectedCount >= selected.minPlayers && connectedCount <= selected.maxPlayers;
 
@@ -62,11 +68,38 @@ export const VipLobbyPanel: React.FC<VipLobbyPanelProps> = ({
 
       {/* Game Selector */}
       <div>
-        <div className="mb-2 text-sm font-medium text-slate-400">
-          Choose a game
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-slate-400">Choose a game</span>
+        </div>
+        <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1">
+          {(
+            [
+              { id: 'all', label: 'All' },
+              { id: 'fits', label: `Fits ${connectedCount}P` },
+              { id: 'board', label: 'Board' },
+              { id: 'card', label: 'Card' },
+              { id: 'social', label: 'Social' }
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                triggerHaptic('tap');
+                setFilter(tab.id);
+              }}
+              className={`shrink-0 rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold uppercase ${
+                filter === tab.id
+                  ? 'bg-cyan-400 text-slate-950'
+                  : 'border border-slate-700 bg-slate-900 text-slate-300'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
         <div className="grid max-h-72 grid-cols-1 gap-2 overflow-y-auto pr-1">
-          {GAME_CATALOG.map((g) => {
+          {filteredGames.map((g) => {
             const active = g.id === selected.id;
             return (
               <button
@@ -245,6 +278,12 @@ export const VipLobbyPanel: React.FC<VipLobbyPanelProps> = ({
                   <span className="inline-flex items-center gap-1 rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-cyan-300">
                     <Bot className="h-3 w-3" />
                     {p.botPersonality ?? 'BOT'}
+                  </span>
+                )}
+                {(meta.winsByPlayer?.[p.id] ?? 0) > 0 && (
+                  <span className="inline-flex items-center gap-0.5 rounded bg-amber-400/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                    <Trophy className="h-3 w-3" />
+                    {meta.winsByPlayer![p.id]}
                   </span>
                 )}
               </span>

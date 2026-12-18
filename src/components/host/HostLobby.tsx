@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Bot, Clock, Crown, Play, Plus, Users, Volume2, VolumeX, X } from 'lucide-react';
-import { GAME_CATALOG } from '../../../shared/serverRegistry.ts';
+import { Bot, Clock, Crown, Play, Plus, Trophy, Users, Volume2, VolumeX, X } from 'lucide-react';
+import { GAME_CATALOG } from '../../../shared/catalog.ts';
 import { COMING_SOON_GAMES, getGameCoverUrl } from '../../../shared/comingSoon.ts';
 import type { ClientMessage, Player, RoomMeta } from '../../../shared/protocol.ts';
 import { hostAudio } from '../../lib/audio.ts';
@@ -23,11 +23,17 @@ export const HostLobby: React.FC<HostLobbyProps> = ({
 }) => {
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [muted, setMuted] = useState<boolean>(() => hostAudio.isMuted());
+  const [filter, setFilter] = useState<'all' | 'fits' | 'board' | 'card' | 'social'>('all');
 
   const joinUrl = `${window.location.origin}/?code=${meta.code}`;
   const selectedGame =
     GAME_CATALOG.find((g) => g.id === meta.selectedGameId) ?? GAME_CATALOG[0];
   const connectedCount = players.filter((p) => p.connected).length;
+  const filteredGames = GAME_CATALOG.filter((g) => {
+    if (filter === 'all') return true;
+    if (filter === 'fits') return connectedCount >= g.minPlayers && connectedCount <= g.maxPlayers;
+    return g.category === filter;
+  });
   const canStart =
     connectedCount >= selectedGame.minPlayers &&
     connectedCount <= selectedGame.maxPlayers;
@@ -150,6 +156,12 @@ export const HostLobby: React.FC<HostLobbyProps> = ({
                     {isVip && (
                       <Crown className="h-4 w-4 text-amber-400" aria-label="VIP" />
                     )}
+                    {(meta.winsByPlayer?.[p.id] ?? 0) > 0 && (
+                      <span className="inline-flex items-center gap-0.5 rounded bg-amber-400/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                        <Trophy className="h-3 w-3" />
+                        {meta.winsByPlayer![p.id]}
+                      </span>
+                    )}
                     {p.isBot && (
                       <button
                         type="button"
@@ -198,7 +210,7 @@ export const HostLobby: React.FC<HostLobbyProps> = ({
       {/* Right Column: Game Catalog & Start */}
       <div className="flex flex-col justify-between gap-5 rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-card lg:col-span-8">
         <div>
-          <div className="flex items-end justify-between">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="font-display text-3xl font-bold tracking-tight text-white">
                 Choose a game
@@ -207,10 +219,40 @@ export const HostLobby: React.FC<HostLobbyProps> = ({
                 The first player can change the game and rules from their phone. You can also use the TV remote.
               </p>
             </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { id: 'all', label: `All (${GAME_CATALOG.length})` },
+                  { id: 'fits', label: `Fits ${connectedCount}P` },
+                  { id: 'board', label: 'Board' },
+                  { id: 'card', label: 'Card' },
+                  { id: 'social', label: 'Social' }
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  data-tv-focus
+                  onClick={() => setFilter(tab.id)}
+                  className={`rounded-xl px-3 py-1.5 font-mono text-xs font-bold transition ${
+                    filter === tab.id
+                      ? 'bg-cyan-400 text-slate-950'
+                      : 'border border-slate-700 bg-slate-950/70 text-slate-300 hover:border-cyan-400/60'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            {GAME_CATALOG.map((game) => {
+            {filteredGames.length === 0 ? (
+              <div className="col-span-full rounded-2xl border border-dashed border-slate-700 bg-slate-950/50 py-8 text-center text-sm text-slate-400">
+                No games match this filter right now. Add a bot or switch back to All.
+              </div>
+            ) : (
+              filteredGames.map((game) => {
               const active = game.id === selectedGame.id;
               return (
                 <button
@@ -262,7 +304,8 @@ export const HostLobby: React.FC<HostLobbyProps> = ({
                   </div>
                 </button>
               );
-            })}
+              })
+            )}
           </div>
 
           {/* Coming Soon Shelf */}

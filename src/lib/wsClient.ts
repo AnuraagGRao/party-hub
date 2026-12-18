@@ -3,6 +3,7 @@ import type { ClientMessage, ServerMessage, SfxCue } from '../../shared/protocol
 
 export type RoomSyncPayload = Extract<ServerMessage, { type: 'ROOM_SYNC' }>;
 export type StrokePreviewPayload = Extract<ServerMessage, { type: 'STROKE_PREVIEW' }>;
+export type ReactionPayload = Extract<ServerMessage, { type: 'REACTION' }>;
 
 export type ConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'closed';
 
@@ -15,6 +16,7 @@ interface UseRoomSocketOptions {
   onKicked?: (reason: string) => void;
   onStrokePreview?: (preview: StrokePreviewPayload) => void;
   onTvArtGrant?: (payload: { grantToken: string; fromName: string }) => void;
+  onReaction?: (payload: ReactionPayload) => void;
 }
 
 export function useRoomSocket({
@@ -23,7 +25,8 @@ export function useRoomSocket({
   onSfx,
   onKicked,
   onStrokePreview,
-  onTvArtGrant
+  onTvArtGrant,
+  onReaction
 }: UseRoomSocketOptions) {
   const [status, setStatus] = useState<ConnectionState>('connecting');
   const [sync, setSync] = useState<RoomSyncPayload | null>(null);
@@ -36,11 +39,13 @@ export function useRoomSocket({
   const onKickedRef = useRef(onKicked);
   const onStrokePreviewRef = useRef(onStrokePreview);
   const onTvArtGrantRef = useRef(onTvArtGrant);
+  const onReactionRef = useRef(onReaction);
   joinRef.current = joinMessage;
   onSfxRef.current = onSfx;
   onKickedRef.current = onKicked;
   onStrokePreviewRef.current = onStrokePreview;
   onTvArtGrantRef.current = onTvArtGrant;
+  onReactionRef.current = onReaction;
 
   useEffect(() => {
     if (!roomCode || !joinRef.current) return;
@@ -148,6 +153,8 @@ export function useRoomSocket({
               grantToken: msg.grantToken,
               fromName: msg.fromName
             });
+          } else if (msg.type === 'REACTION') {
+            onReactionRef.current?.(msg);
           } else if (msg.type === 'ERROR') {
             setError(msg.message);
           } else if (msg.type === 'KICKED') {

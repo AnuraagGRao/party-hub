@@ -258,6 +258,30 @@ export class RoomDO extends DurableObject {
       return;
     }
 
+    // Ephemeral floating emoji reaction relay to Host TV sockets (zero SQLite write)
+    if (msg.type === 'SEND_REACTION') {
+      if (!attachment || attachment.role !== 'PLAYER' || !attachment.playerId) return;
+      const player = room.players.find((p) => p.id === attachment.playerId);
+      if (!player) return;
+      const ALLOWED = ['🔥', '😂', '👏', '😱', '💀', '🎉'];
+      if (!ALLOWED.includes(msg.emoji)) return;
+      const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      for (const sock of this.ctx.getWebSockets()) {
+        if (sock.readyState !== WebSocket.OPEN) continue;
+        const att = sock.deserializeAttachment() as SocketAttachment | null;
+        if (att?.role === 'HOST') {
+          this.send(sock, {
+            type: 'REACTION',
+            id,
+            emoji: msg.emoji,
+            fromName: player.name,
+            color: player.color
+          });
+        }
+      }
+      return;
+    }
+
     let syncAfter: StoredRoom | null = null;
     let sfxAfter: SfxCue[] = [];
     let shouldBroadcast = false;
@@ -610,6 +634,32 @@ export class RoomDO extends DurableObject {
           return;
         }
 
+        case 'PLAY_AGAIN': {
+          if (!this.isVipOrHost(current, attachment)) return;
+          if (current.meta.status !== 'GAME_OVER') return;
+          const engine = getEngine(current.meta.selectedGameId);
+          let activePlayers = current.players.filter((p) => p.connected);
+          if (activePlayers.length < engine.minPlayers) return;
+          if (engine.id === 'chess' && activePlayers.length === 3) {
+            const autoBot = createBotPlayer(current.players);
+            current.players.push(autoBot);
+            activePlayers = [...activePlayers, autoBot];
+          }
+          const settings = {
+            ...engine.defaultSettings,
+            ...(current.meta.settingsByGame[engine.id] ?? {})
+          };
+          const out = engine.createInitialState(activePlayers, settings, Math.random);
+          current.meta.status = 'IN_GAME';
+          current.gameState = out.state;
+          sfxAfter = this.applyEngineOutputSync(current, out, ['start']);
+          this.scheduleBotIfNeeded(current);
+          this.persistRoom(current);
+          syncAfter = current;
+          shouldBroadcast = true;
+          return;
+        }
+
         case 'RETURN_TO_LOBBY': {
           if (!this.isVipOrHost(current, attachment)) return;
           current.meta.status = 'LOBBY';
@@ -831,6 +881,13 @@ export class RoomDO extends DurableObject {
     const allSfx = [...prefixSfx, ...(out.sfx ?? [])];
 
     if (winners && winners.length > 0) {
+      if (room.meta.status !== 'GAME_OVER') {
+        const wins = { ...(room.meta.winsByPlayer ?? {}) };
+        for (const wid of winners) {
+          wins[wid] = (wins[wid] ?? 0) + 1;
+        }
+        room.meta.winsByPlayer = wins;
+      }
       room.meta.status = 'GAME_OVER';
       room.phaseAlarmAt = null;
       room.botAlarmAt = null;

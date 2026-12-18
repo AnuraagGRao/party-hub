@@ -12,6 +12,7 @@ import {
   type SavedProfile
 } from './lib/storage.ts';
 import { hostAudio } from './lib/audio.ts';
+import { startVersionWatch, triggerSafeReload } from './lib/autoReload.ts';
 import { installTVDpadNavigation } from './lib/dpad.ts';
 import { HostShell } from './components/host/HostShell.tsx';
 import { JoinScreen } from './components/controller/JoinScreen.tsx';
@@ -61,7 +62,14 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (mode.view !== 'LANDING') return;
-    return installTVDpadNavigation();
+    const stopDpad = installTVDpadNavigation();
+    const stopWatch = startVersionWatch(() => {
+      triggerSafeReload('new_deploy_landing');
+    });
+    return () => {
+      stopDpad();
+      stopWatch();
+    };
   }, [mode.view]);
 
   const startHostRoom = async () => {

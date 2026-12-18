@@ -49,6 +49,8 @@ export function useRoomSocket({
     let reconnectTimer: number | null = null;
     let pingTimer: number | null = null;
     let pongDeadlineTimer: number | null = null;
+    let syncWatchdogTimer: number | null = null;
+    let gotSyncOnThisSocket = false;
     let pingSentAt = 0;
 
     const clearTimers = () => {
@@ -63,6 +65,10 @@ export function useRoomSocket({
       if (pongDeadlineTimer) {
         clearTimeout(pongDeadlineTimer);
         pongDeadlineTimer = null;
+      }
+      if (syncWatchdogTimer) {
+        clearTimeout(syncWatchdogTimer);
+        syncWatchdogTimer = null;
       }
     };
 
@@ -89,11 +95,19 @@ export function useRoomSocket({
       ws.onopen = () => {
         if (unmounted) return;
         attempt = 0;
+        gotSyncOnThisSocket = false;
         setStatus('connected');
         setError(null);
         if (joinRef.current) {
           ws.send(JSON.stringify(joinRef.current));
         }
+        // Watchdog: if initial ROOM_SYNC never arrives within 8s, force reconnect
+        if (syncWatchdogTimer) clearTimeout(syncWatchdogTimer);
+        syncWatchdogTimer = window.setTimeout(() => {
+          if (!gotSyncOnThisSocket && wsRef.current === ws && ws.readyState === WebSocket.OPEN) {
+            ws.close(4998, 'Initial sync timeout');
+          }
+        }, 8000);
         // Static 'ping' hits DO setWebSocketAutoResponse without waking isolate
         pingTimer = window.setInterval(() => {
           if (ws.readyState === WebSocket.OPEN) {
@@ -119,6 +133,11 @@ export function useRoomSocket({
         try {
           const msg = JSON.parse(event.data) as ServerMessage;
           if (msg.type === 'ROOM_SYNC') {
+            gotSyncOnThisSocket = true;
+            if (syncWatchdogTimer) {
+              clearTimeout(syncWatchdogTimer);
+              syncWatchdogTimer = null;
+            }
             setSync(msg);
           } else if (msg.type === 'SFX_EVENTS') {
             onSfxRef.current?.(msg.cues);

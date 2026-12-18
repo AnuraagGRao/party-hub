@@ -6,7 +6,9 @@ import { redeemTvGrantToken } from '../../lib/auth.ts';
 import { installTVDpadNavigation } from '../../lib/dpad.ts';
 import { useRoomSocket, type StrokePreviewPayload } from '../../lib/wsClient.ts';
 import { getGameUI, preloadGameUI } from '../../games/registry.ts';
+import { startVersionWatch, triggerSafeReload } from '../../lib/autoReload.ts';
 import { CountdownRing } from '../kit/CountdownRing.tsx';
+import { ErrorBoundary } from '../kit/ErrorBoundary.tsx';
 import { HostLobby } from './HostLobby.tsx';
 import { HowToPlayModal } from './HowToPlayModal.tsx';
 
@@ -31,8 +33,10 @@ export const HostShell: React.FC<HostShellProps> = ({
   const [rulesOpen, setRulesOpen] = useState(false);
   const [strokePreview, setStrokePreview] = useState<StrokePreviewPayload | null>(null);
   const [tvSyncBanner, setTvSyncBanner] = useState<string | null>(null);
+  const [updateReady, setUpdateReady] = useState(false);
   const pauseModalRef = useRef<HTMLDivElement | null>(null);
   const activeGameIdRef = useRef<string | undefined>(undefined);
+  const roomStatusRef = useRef<string | undefined>(undefined);
 
   const joinMessage = useMemo(
     () => ({ type: 'JOIN_HOST' as const, hostToken }),
@@ -63,6 +67,33 @@ export const HostShell: React.FC<HostShellProps> = ({
   useEffect(() => {
     setStrokePreview(null);
   }, [sync?.publicState]);
+
+  // Track status & auto-reload TV seamlessly when a new deploy lands outside gameplay
+  useEffect(() => {
+    roomStatusRef.current = sync?.meta.status;
+    if (updateReady && (!sync || sync.meta.status === 'LOBBY')) {
+      triggerSafeReload('new_deploy_lobby');
+    }
+  }, [sync, updateReady]);
+
+  useEffect(() => {
+    return startVersionWatch(() => {
+      if (!roomStatusRef.current || roomStatusRef.current === 'LOBBY') {
+        triggerSafeReload('new_deploy_tv');
+      } else {
+        setUpdateReady(true);
+      }
+    });
+  }, []);
+
+  // Auto-refresh TV if stuck on "Connecting to room" for >14s (excluding terminal errors like expired room)
+  useEffect(() => {
+    if (sync || status === 'closed') return;
+    const t = window.setTimeout(() => {
+      triggerSafeReload('tv_connect_timeout');
+    }, 14_000);
+    return () => window.clearTimeout(t);
+  }, [sync, status]);
 
   // Speculatively preload selected game's HostView chunk while in lobby
   useEffect(() => {
@@ -183,6 +214,15 @@ export const HostShell: React.FC<HostShellProps> = ({
             <span className="rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-300">
               Reconnecting…
             </span>
+          )}
+          {updateReady && (
+            <button
+              type="button"
+              onClick={() => triggerSafeReload('manual_update_pill')}
+              className="rounded-full border border-emerald-400/50 bg-emerald-500/15 px-3 py-1 font-mono text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/25"
+            >
+              Update ready • Refresh
+            </button>
           )}
 
           {sync.meta.status === 'IN_GAME' && (
@@ -334,24 +374,26 @@ export const HostShell: React.FC<HostShellProps> = ({
             onUnlockAudio={handleUnlockAudio}
           />
         ) : (
-          <Suspense
-            fallback={
-              <div className="flex h-full min-h-[360px] items-center justify-center">
-                <div className="rounded-2xl border border-slate-800 bg-slate-900 px-6 py-4 text-sm text-cyan-300">
-                  Loading {gameUI.name}…
+          <ErrorBoundary label={gameUI.name}>
+            <Suspense
+              fallback={
+                <div className="flex h-full min-h-[360px] items-center justify-center">
+                  <div className="rounded-2xl border border-slate-800 bg-slate-900 px-6 py-4 text-sm text-cyan-300">
+                    Loading {gameUI.name}…
+                  </div>
                 </div>
-              </div>
-            }
-          >
-            <HostGameView
-              state={sync.publicState}
-              players={sync.players}
-              winners={sync.winners}
-              alarmAt={sync.meta.alarmAt}
-              strokePreview={strokePreview}
-              onExitToLobby={() => send({ type: 'RETURN_TO_LOBBY' })}
-            />
-          </Suspense>
+              }
+            >
+              <HostGameView
+                state={sync.publicState}
+                players={sync.players}
+                winners={sync.winners}
+                alarmAt={sync.meta.alarmAt}
+                strokePreview={strokePreview}
+                onExitToLobby={() => send({ type: 'RETURN_TO_LOBBY' })}
+              />
+            </Suspense>
+          </ErrorBoundary>
         )}
       </main>
 

@@ -150,9 +150,15 @@ export const SnakesLaddersHostView: React.FC<
     <div className="grid h-full grid-cols-1 items-center gap-6 lg:grid-cols-12">
       {/* Classic 10x10 Snakes & Ladders Board */}
       <div className="flex items-center justify-center lg:col-span-7">
-        <div className="relative aspect-square w-full max-w-[min(80vh,680px)] overflow-hidden rounded-3xl border-2 border-slate-800 bg-slate-950 p-2.5 shadow-card">
+        <div className="relative aspect-square w-full max-w-[min(80vh,680px)] overflow-hidden rounded-[2rem] border-2 border-emerald-900/80 bg-slate-950 p-2.5 shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
+          <img
+            src="/boards/snakes-bg.webp"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
+          />
           <div
-            className="relative grid h-full w-full overflow-hidden rounded-2xl border border-slate-800 bg-slate-900"
+            className="relative grid h-full w-full overflow-hidden rounded-2xl border border-emerald-800/70 bg-slate-950/60 shadow-inner"
             style={{
               gridTemplateColumns: 'repeat(10, minmax(0, 1fr))',
               gridTemplateRows: 'repeat(10, minmax(0, 1fr))'
@@ -169,18 +175,18 @@ export const SnakesLaddersHostView: React.FC<
               return (
                 <div
                   key={square}
-                  className={`relative flex flex-col justify-between border border-slate-800/70 p-1 select-none ${
+                  className={`relative flex flex-col justify-between border border-emerald-950/60 p-1 select-none shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] ${
                     isGoal
-                      ? 'bg-amber-500/20'
+                      ? 'bg-gradient-to-br from-amber-500/40 to-amber-700/25'
                       : isLadderBase
-                      ? 'bg-emerald-500/15'
+                      ? 'bg-gradient-to-br from-emerald-500/25 to-emerald-900/25'
                       : isSnakeHead
-                      ? 'bg-rose-500/15'
+                      ? 'bg-gradient-to-br from-rose-500/25 to-rose-950/35'
                       : isStart
-                      ? 'bg-emerald-950/60'
+                      ? 'bg-gradient-to-br from-emerald-700/45 to-slate-950/75'
                       : checkerDark
-                      ? 'bg-slate-950/85'
-                      : 'bg-slate-900/95'
+                      ? 'bg-slate-950/65'
+                      : 'bg-slate-800/45'
                   }`}
                 >
                   <div className="flex items-start justify-between">
@@ -238,7 +244,7 @@ export const SnakesLaddersHostView: React.FC<
                 </filter>
               </defs>
 
-              {/* Emerald Ladders */}
+              {/* Brass & Timber 3D Ladders */}
               {ladderEntries.map(({ from, to }) => {
                 const geom = buildLadderGeometry(from, to);
                 const isActive =
@@ -248,28 +254,65 @@ export const SnakesLaddersHostView: React.FC<
                 return (
                   <g
                     key={`ladder-${from}-${to}`}
-                    filter="url(#emerald-glow)"
-                    opacity={isActive ? 1 : 0.88}
+                    opacity={isActive ? 1 : 0.94}
                   >
+                    {/* Cast shadow */}
+                    <g transform="translate(5, 6)" opacity={0.45}>
+                      {geom.rungs.map((r, idx) => (
+                        <line key={`sh-${idx}`} x1={r.x1} y1={r.y1} x2={r.x2} y2={r.y2} stroke="#000" strokeWidth={7} strokeLinecap="round" />
+                      ))}
+                      <line x1={geom.rail1.x1} y1={geom.rail1.y1} x2={geom.rail1.x2} y2={geom.rail1.y2} stroke="#000" strokeWidth={10} strokeLinecap="round" />
+                      <line x1={geom.rail2.x1} y1={geom.rail2.y1} x2={geom.rail2.x2} y2={geom.rail2.y2} stroke="#000" strokeWidth={10} strokeLinecap="round" />
+                    </g>
                     {geom.rungs.map((r, idx) => (
-                      <line
-                        key={idx}
-                        x1={r.x1}
-                        y1={r.y1}
-                        x2={r.x2}
-                        y2={r.y2}
-                        stroke={isActive ? '#6ee7b7' : '#34d399'}
-                        strokeWidth={isActive ? 6 : 4.5}
-                        strokeLinecap="round"
-                      />
+                      <g key={idx}>
+                        <line
+                          x1={r.x1}
+                          y1={r.y1}
+                          x2={r.x2}
+                          y2={r.y2}
+                          stroke={isActive ? '#fde047' : '#d97706'}
+                          strokeWidth={isActive ? 8.5 : 7}
+                          strokeLinecap="round"
+                        />
+                        <line
+                          x1={r.x1}
+                          y1={r.y1}
+                          x2={r.x2}
+                          y2={r.y2}
+                          stroke="#fef3c7"
+                          strokeWidth={2}
+                          strokeLinecap="round"
+                          opacity={0.75}
+                        />
+                      </g>
                     ))}
                     <line
                       x1={geom.rail1.x1}
                       y1={geom.rail1.y1}
                       x2={geom.rail1.x2}
                       y2={geom.rail1.y2}
-                      stroke={isActive ? '#a7f3d0' : '#10b981'}
-                      strokeWidth={isActive ? 7.5 : 6}
+                      stroke={isActive ? '#6ee7b7' : '#b45309'}
+                      strokeWidth={isActive ? 10.5 : 9}
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1={geom.rail1.x1}
+                      y1={geom.rail1.y1}
+                      x2={geom.rail1.x2}
+                      y2={geom.rail1.y2}
+                      stroke={isActive ? '#d1fae5' : '#fbbf24'}
+                      strokeWidth={2.5}
+                      strokeLinecap="round"
+                      opacity={0.85}
+                    />
+                    <line
+                      x1={geom.rail2.x1}
+                      y1={geom.rail2.y1}
+                      x2={geom.rail2.x2}
+                      y2={geom.rail2.y2}
+                      stroke={isActive ? '#6ee7b7' : '#b45309'}
+                      strokeWidth={isActive ? 10.5 : 9}
                       strokeLinecap="round"
                     />
                     <line
@@ -277,22 +320,17 @@ export const SnakesLaddersHostView: React.FC<
                       y1={geom.rail2.y1}
                       x2={geom.rail2.x2}
                       y2={geom.rail2.y2}
-                      stroke={isActive ? '#a7f3d0' : '#10b981'}
-                      strokeWidth={isActive ? 7.5 : 6}
+                      stroke={isActive ? '#d1fae5' : '#fbbf24'}
+                      strokeWidth={2.5}
                       strokeLinecap="round"
+                      opacity={0.85}
                     />
-                    <circle
-                      cx={geom.start.x}
-                      cy={geom.start.y}
-                      r={7}
-                      fill="#10b981"
-                      opacity={0.75}
-                    />
+                    <circle cx={geom.start.x} cy={geom.start.y} r={8} fill="#34d399" stroke="#ecfdf5" strokeWidth={2} opacity={0.9} />
                   </g>
                 );
               })}
 
-              {/* Crimson Neon Snakes */}
+              {/* Sculpted Crimson/Coral Serpents */}
               {snakeEntries.map(({ from, to }) => {
                 const snake = buildSnakePath(from, to);
                 const isActive =
@@ -302,58 +340,77 @@ export const SnakesLaddersHostView: React.FC<
                 return (
                   <g
                     key={`snake-${from}-${to}`}
-                    filter="url(#crimson-glow)"
-                    opacity={isActive ? 1 : 0.9}
+                    opacity={isActive ? 1 : 0.96}
                   >
-                    {/* Outer neon aura */}
+                    {/* Ground shadow */}
+                    <path
+                      d={snake.d}
+                      transform="translate(5, 7)"
+                      fill="none"
+                      stroke="#000000"
+                      strokeWidth={isActive ? 18 : 15}
+                      strokeLinecap="round"
+                      opacity={0.48}
+                    />
+                    {/* Dark scaly border */}
                     <path
                       d={snake.d}
                       fill="none"
-                      stroke="#f43f5e"
-                      strokeWidth={isActive ? 18 : 14}
+                      stroke="#4c0519"
+                      strokeWidth={isActive ? 18 : 15}
                       strokeLinecap="round"
-                      opacity={isActive ? 0.45 : 0.28}
                     />
                     {/* Core serpent body */}
                     <path
                       d={snake.d}
                       fill="none"
                       stroke={isActive ? '#fb7185' : '#e11d48'}
-                      strokeWidth={isActive ? 10 : 8}
+                      strokeWidth={isActive ? 12 : 10}
                       strokeLinecap="round"
                     />
-                    {/* Scale highlight stripe */}
+                    {/* Diamond pattern highlight stripe */}
                     <path
                       d={snake.d}
                       fill="none"
                       stroke="#fecdd3"
-                      strokeWidth={2.5}
+                      strokeWidth={3.5}
                       strokeLinecap="round"
-                      strokeDasharray="6 11"
-                      opacity={0.75}
+                      strokeDasharray="4 12"
+                      opacity={0.85}
                     />
                     {/* Tail tip */}
                     <circle
                       cx={snake.tail.x}
                       cy={snake.tail.y}
-                      r={5}
+                      r={4.5}
                       fill="#fb7185"
                     />
-                    {/* Serpent head at top square */}
+                    {/* Serpent head with forked tongue & amber eyes */}
                     <g
                       transform={`translate(${snake.head.x}, ${snake.head.y}) rotate(${snake.angleDeg})`}
                     >
+                      <path
+                        d="M 14 0 L 24 0 L 30 -5 M 24 0 L 30 5"
+                        fill="none"
+                        stroke="#fb7185"
+                        strokeWidth={2.4}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
                       <ellipse
                         cx={0}
                         cy={0}
-                        rx={14}
-                        ry={11}
-                        fill="#be123c"
+                        rx={16}
+                        ry={12.5}
+                        fill="#9f1239"
                         stroke="#fda4af"
                         strokeWidth={2.5}
                       />
-                      <circle cx={4} cy={-4.5} r={2.4} fill="#fef08a" />
-                      <circle cx={4} cy={4.5} r={2.4} fill="#fef08a" />
+                      <ellipse cx={-3} cy={-3} rx={7} ry={4} fill="rgba(255,255,255,0.18)" />
+                      <circle cx={5} cy={-5} r={3} fill="#fef08a" stroke="#451a03" strokeWidth={1} />
+                      <circle cx={5} cy={5} r={3} fill="#fef08a" stroke="#451a03" strokeWidth={1} />
+                      <circle cx={6} cy={-5} r={1.2} fill="#070910" />
+                      <circle cx={6} cy={5} r={1.2} fill="#070910" />
                     </g>
                   </g>
                 );
@@ -381,10 +438,13 @@ export const SnakesLaddersHostView: React.FC<
                 return (
                   <motion.div
                     key={sp.playerId}
+                    initial={false}
                     animate={{
                       left: `${leftPct}%`,
                       top: `${topPct}%`,
-                      scale: isActive ? scale * 1.08 : scale
+                      x: '-50%',
+                      y: '-50%',
+                      scale: isActive ? scale * 1.1 : scale
                     }}
                     transition={{
                       type: 'spring',
@@ -393,16 +453,18 @@ export const SnakesLaddersHostView: React.FC<
                       scale: { duration: 0.2 }
                     }}
                     style={{
-                      transform: 'translate(-50%, -50%)',
-                      backgroundColor: '#0f172a',
-                      borderColor: isActive ? '#ffffff' : p.color
+                      background: `radial-gradient(circle at 32% 28%, ${p.color}dd, #070910 92%)`,
+                      borderColor: isActive ? '#ffffff' : p.color,
+                      boxShadow: isActive
+                        ? `0 0 16px ${p.color}, 0 6px 12px rgba(0,0,0,0.7)`
+                        : '0 4px 10px rgba(0,0,0,0.65)'
                     }}
-                    className={`pointer-events-none absolute flex h-[7.2%] w-[7.2%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3px] text-lg sm:text-xl ${
+                    className={`pointer-events-none absolute flex h-[7.6%] w-[7.6%] items-center justify-center rounded-full border-[3px] text-lg sm:text-xl ${
                       isActive ? 'z-30' : 'z-20'
                     }`}
                     title={`${p.name} (Square ${sp.position})`}
                   >
-                    <span className="leading-none">{p.avatar}</span>
+                    <span className="leading-none drop-shadow">{p.avatar}</span>
                   </motion.div>
                 );
               })

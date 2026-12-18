@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Crown, Star } from 'lucide-react';
+import { Crown } from 'lucide-react';
 import {
   LUDO_HOME_GOAL_COORDS,
   LUDO_HOME_STRETCH_COORDS,
@@ -10,6 +10,11 @@ import {
   type LudoPublicView
 } from '../../../shared/games/ludo/types.ts';
 import type { HostGameViewProps } from '../registry.ts';
+import {
+  BoardPawn3D,
+  LudoGoalTriangles,
+  SafeStarInlay
+} from '../../components/kit/BoardPieces.tsx';
 import { DiceWidget } from '../../components/kit/DiceWidget.tsx';
 import { TurnBanner } from '../../components/kit/TurnBanner.tsx';
 import { ResultPodium } from '../../components/kit/ResultPodium.tsx';
@@ -102,8 +107,15 @@ export const LudoHostView: React.FC<HostGameViewProps<LudoPublicView>> = ({
     <div className="grid h-full grid-cols-1 items-center gap-6 lg:grid-cols-12">
       {/* 15x15 Ludo Board */}
       <div className="flex items-center justify-center lg:col-span-7">
-        <div className="relative aspect-square w-full max-w-[min(78vh,660px)] overflow-hidden rounded-3xl border-2 border-slate-700 bg-slate-950 p-2 shadow-card">
-          <div className="relative grid h-full w-full grid-cols-15 grid-rows-15 rounded-2xl bg-slate-900/90"
+        <div className="relative aspect-square w-full max-w-[min(80vh,680px)] overflow-hidden rounded-[2rem] border-2 border-slate-600/80 bg-slate-950 p-2.5 shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
+          {/* Subtle generated felt tabletop backdrop */}
+          <img
+            src="/boards/ludo-bg.webp"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
+          />
+          <div className="relative grid h-full w-full overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-950/65 shadow-inner backdrop-blur-[1px]"
                style={{
                  display: 'grid',
                  gridTemplateColumns: 'repeat(15, minmax(0, 1fr))',
@@ -120,15 +132,20 @@ export const LudoHostView: React.FC<HostGameViewProps<LudoPublicView>> = ({
                   style={{
                     gridRowStart: r + 1,
                     gridColumnStart: c + 1,
-                    backgroundColor: isStart ? `${cornerColors[startCorner]}38` : undefined,
-                    borderColor: isStart ? cornerColors[startCorner] : undefined
+                    background: isStart
+                      ? `linear-gradient(135deg, ${cornerColors[startCorner]}66, ${cornerColors[startCorner]}30)`
+                      : 'linear-gradient(145deg, rgba(30,41,59,0.78), rgba(15,23,42,0.88))',
+                    borderColor: isStart ? cornerColors[startCorner] : 'rgba(51,65,85,0.62)',
+                    boxShadow: isStart
+                      ? `inset 0 0 12px ${cornerColors[startCorner]}55`
+                      : 'inset 0 1px 0 rgba(255,255,255,0.06)'
                   }}
-                  className="flex items-center justify-center border border-slate-800/80 text-xs"
+                  className="flex items-center justify-center border text-xs"
                 >
-                  {isStar && <Star className="h-3.5 w-3.5 text-amber-300/80" />}
+                  {isStar && <SafeStarInlay className="h-[72%] w-[72%]" />}
                   {isStart && (
                     <span
-                      className="h-2.5 w-2.5 rounded-full"
+                      className="flex h-[56%] w-[56%] items-center justify-center rounded-full border-2 border-white/60 shadow"
                       style={{ backgroundColor: cornerColors[startCorner] }}
                     />
                   )}
@@ -144,10 +161,17 @@ export const LudoHostView: React.FC<HostGameViewProps<LudoPublicView>> = ({
                   style={{
                     gridRowStart: r + 1,
                     gridColumnStart: c + 1,
-                    backgroundColor: `${cornerColors[corner]}2c`
+                    background: `linear-gradient(145deg, ${cornerColors[corner]}62, ${cornerColors[corner]}35)`,
+                    borderColor: `${cornerColors[corner]}88`,
+                    boxShadow: `inset 0 1px 0 rgba(255,255,255,0.18), inset 0 0 10px ${cornerColors[corner]}30`
                   }}
-                  className="border border-slate-800/60"
-                />
+                  className="flex items-center justify-center border"
+                >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full opacity-60"
+                    style={{ backgroundColor: '#ffffff' }}
+                  />
+                </div>
               ))
             )}
 
@@ -158,47 +182,103 @@ export const LudoHostView: React.FC<HostGameViewProps<LudoPublicView>> = ({
               { corner: 2, row: '10 / 16', col: '10 / 16' },
               { corner: 3, row: '10 / 16', col: '1 / 7' }
             ].map(({ corner, row, col }) => {
-              const occupied = state.players.some((p) => p.corner === corner);
+              const yardOwner = state.players.find((p) => p.corner === corner);
+              const ownerProfile = yardOwner
+                ? players.find((pl) => pl.id === yardOwner.playerId)
+                : null;
+              const occupied = Boolean(yardOwner);
+              const yardColor = cornerColors[corner];
+
               return (
                 <div
                   key={`yard-${corner}`}
                   style={{
                     gridRow: row,
                     gridColumn: col,
-                    backgroundColor: occupied ? `${cornerColors[corner]}16` : '#0b0f1d',
-                    borderColor: occupied ? `${cornerColors[corner]}66` : '#1e293b'
+                    background: occupied
+                      ? `radial-gradient(circle at 50% 45%, ${yardColor}2e 0%, ${yardColor}14 68%, rgba(7,9,16,0.75) 100%)`
+                      : `radial-gradient(circle at 50% 50%, ${yardColor}0d 0%, rgba(11,15,29,0.88) 72%)`,
+                    borderColor: occupied ? `${yardColor}aa` : `${yardColor}30`,
+                    boxShadow: occupied
+                      ? `inset 0 0 28px ${yardColor}22, inset 0 2px 0 rgba(255,255,255,0.12)`
+                      : 'inset 0 2px 10px rgba(0,0,0,0.45)'
                   }}
-                  className="m-1 rounded-2xl border-2"
-                />
+                  className="relative m-1.5 overflow-hidden rounded-2xl border-2 p-2.5"
+                >
+                  {/* Decorative inner felt plate */}
+                  <div
+                    className="relative flex h-full w-full items-center justify-center rounded-xl border border-white/10"
+                    style={{
+                      background: occupied
+                        ? 'linear-gradient(145deg, rgba(15,23,42,0.58), rgba(7,9,16,0.72))'
+                        : 'repeating-linear-gradient(45deg, rgba(15,23,42,0.45) 0px, rgba(15,23,42,0.45) 8px, rgba(30,41,59,0.22) 8px, rgba(30,41,59,0.22) 16px)'
+                    }}
+                  >
+                    {/* Player watermark crest */}
+                    {ownerProfile ? (
+                      <div className="pointer-events-none flex flex-col items-center opacity-20 select-none">
+                        <span className="text-4xl sm:text-5xl">{ownerProfile.avatar}</span>
+                      </div>
+                    ) : (
+                      <div
+                        className="h-8 w-8 rotate-45 rounded-lg border opacity-20"
+                        style={{ borderColor: yardColor }}
+                      />
+                    )}
+                  </div>
+                </div>
               );
             })}
 
-            {/* Center Crown Goal */}
+            {/* Recessed Yard Dock Pads (aligned to LUDO_YARD_COORDS) */}
+            {[0, 1, 2, 3].map((corner) => {
+              const occupied = state.players.some((p) => p.corner === corner);
+              if (!occupied) return null;
+              return LUDO_YARD_COORDS[corner].map(([yr, yc], slotIdx) => (
+                <div
+                  key={`pad-${corner}-${slotIdx}`}
+                  style={{
+                    left: `${((yc + 0.5) / 15) * 100}%`,
+                    top: `${((yr + 0.5) / 15) * 100}%`,
+                    transform: 'translate(-50%, -50%)',
+                    borderColor: `${cornerColors[corner]}88`,
+                    backgroundColor: 'rgba(7, 9, 16, 0.72)',
+                    boxShadow: `inset 0 2px 6px rgba(0,0,0,0.8), 0 0 0 2px ${cornerColors[corner]}22`
+                  }}
+                  className="pointer-events-none absolute z-[2] h-[6.1%] w-[6.1%] rounded-full border-2"
+                />
+              ));
+            })}
+
+            {/* Center 4-Triangle Crown Goal */}
             <div
               style={{ gridRow: '7 / 10', gridColumn: '7 / 10' }}
-              className="flex flex-col items-center justify-center rounded-xl border border-amber-400/50 bg-slate-900"
+              className="relative overflow-hidden rounded-lg border border-amber-300/60 shadow-[0_0_24px_rgba(251,191,36,0.28)]"
             >
-              <Crown className="h-7 w-7 text-amber-400" />
+              <LudoGoalTriangles colors={cornerColors} />
             </div>
 
-            {/* Tokens */}
+            {/* Tokens (fixed Framer Motion centering via x/y: '-50%') */}
             {Array.from(coordGroups.values()).flatMap((group) =>
               group.map((tok, stackIdx) => {
                 const offsetX =
-                  group.length > 1 ? ((stackIdx % 2) - 0.5) * 1.6 : 0;
+                  group.length > 1 ? ((stackIdx % 2) - 0.5) * 1.9 : 0;
                 const offsetY =
-                  group.length > 1 ? (Math.floor(stackIdx / 2) - 0.5) * 1.6 : 0;
+                  group.length > 1 ? (Math.floor(stackIdx / 2) - 0.5) * 1.9 : 0;
                 const leftPct = ((tok.col + 0.5) / 15) * 100 + offsetX;
                 const topPct = ((tok.row + 0.5) / 15) * 100 + offsetY;
-                const scale = group.length > 1 ? 0.82 : 1;
+                const scale = group.length > 1 ? 0.8 : 1;
 
                 return (
                   <motion.div
                     key={tok.key}
+                    initial={false}
                     animate={{
                       left: `${leftPct}%`,
                       top: `${topPct}%`,
-                      scale: tok.movable ? scale * 1.08 : scale
+                      x: '-50%',
+                      y: '-50%',
+                      scale: tok.movable ? scale * 1.12 : scale
                     }}
                     transition={{
                       type: 'spring',
@@ -206,16 +286,15 @@ export const LudoHostView: React.FC<HostGameViewProps<LudoPublicView>> = ({
                       damping: 24,
                       scale: { duration: 0.2 }
                     }}
-                    style={{
-                      transform: 'translate(-50%, -50%)',
-                      backgroundColor: tok.color,
-                      outline: tok.movable
-                        ? '3px solid #ffffff'
-                        : '2px solid #070910'
-                    }}
-                    className="pointer-events-none absolute z-10 flex h-[5.2%] w-[5.2%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[11px] font-extrabold text-slate-950"
+                    className={`pointer-events-none absolute h-[5.8%] w-[5.8%] ${
+                      tok.movable ? 'z-20' : 'z-10'
+                    }`}
                   >
-                    {tok.tokenId + 1}
+                    <BoardPawn3D
+                      color={tok.color}
+                      label={tok.tokenId + 1}
+                      highlight={tok.movable}
+                    />
                   </motion.div>
                 );
               })

@@ -85,9 +85,16 @@ export const Connect4HostView: React.FC<HostGameViewProps<Connect4PublicView>> =
             })}
           </div>
 
-          {/* Board Frame */}
-          <div className="relative rounded-3xl border-2 border-amber-400/35 bg-slate-900 p-3.5 shadow-card sm:p-5">
-            <div className="grid aspect-[7/6] w-full grid-cols-7 grid-rows-6 gap-2.5 sm:gap-3.5">
+          {/* Brushed-Metal & Glass Cabinet Frame */}
+          <div className="relative overflow-hidden rounded-[2rem] border-2 border-slate-500/60 bg-slate-900 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.78),inset_0_2px_0_rgba(255,255,255,0.16)] sm:p-5">
+            <img
+              src="/boards/connect4-bg.webp"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-50"
+            />
+            <div className="pointer-events-none absolute inset-0 rounded-[2rem] border border-amber-300/20" />
+            <div className="relative grid aspect-[7/6] w-full grid-cols-7 grid-rows-6 gap-2.5 sm:gap-3.5">
               {state.board.map((row, r) =>
                 row.map((cell, c) => {
                   const isWinCell = winningSet.has(`${r},${c}`);
@@ -99,7 +106,7 @@ export const Connect4HostView: React.FC<HostGameViewProps<Connect4PublicView>> =
                   return (
                     <div
                       key={`slot-${r}-${c}`}
-                      className="relative flex aspect-square items-center justify-center rounded-full bg-slate-950 p-1 ring-2 ring-slate-800/90 shadow-inner"
+                      className="relative flex aspect-square items-center justify-center rounded-full bg-slate-950/90 p-1 ring-2 ring-slate-700/80 shadow-[inset_0_6px_14px_rgba(0,0,0,0.9),0_1px_0_rgba(255,255,255,0.08)]"
                     >
                       {cell && discColor && (
                         <motion.div
@@ -107,21 +114,27 @@ export const Connect4HostView: React.FC<HostGameViewProps<Connect4PublicView>> =
                           initial={{ y: -260, opacity: 0.92 }}
                           animate={
                             isWinCell
-                              ? { y: 0, opacity: 1, scale: 1 }
-                              : { y: 0, opacity: dimmed ? 0.42 : 1, scale: 1 }
+                              ? { y: 0, opacity: 1, scale: 1.04 }
+                              : { y: 0, opacity: dimmed ? 0.36 : 1, scale: 1 }
                           }
                           transition={{ type: 'spring', stiffness: 320, damping: 22 }}
-                          className={`h-full w-full rounded-full ${
+                          className={`relative h-full w-full rounded-full ${
                             isWinCell
-                              ? 'ring-4 ring-white'
+                              ? 'ring-4 ring-white shadow-[0_0_24px_rgba(255,255,255,0.85)]'
                               : isLastMove
-                              ? 'ring-2 ring-white/75'
+                              ? 'ring-2 ring-white/80'
                               : ''
                           }`}
                           style={{
-                            backgroundColor: discColor
+                            background: `radial-gradient(circle at 32% 28%, rgba(255,255,255,0.78) 0%, ${discColor} 32%, ${discColor} 78%, rgba(7,9,16,0.78) 100%)`,
+                            boxShadow: isWinCell
+                              ? `0 0 26px ${discColor}, inset 0 -4px 8px rgba(0,0,0,0.45)`
+                              : 'inset 0 -4px 8px rgba(0,0,0,0.42), 0 4px 8px rgba(0,0,0,0.55)'
                           }}
-                        />
+                        >
+                          <span className="pointer-events-none absolute inset-[16%] rounded-full border border-black/25 bg-white/10" />
+                          <span className="pointer-events-none absolute left-[22%] top-[14%] h-[22%] w-[36%] -rotate-12 rounded-full bg-white/45 blur-[1px]" />
+                        </motion.div>
                       )}
                     </div>
                   );

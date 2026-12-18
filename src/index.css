@@ -39,3 +39,23 @@
 .safe-bottom {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
+
+@keyframes radar-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.radar-sweep {
+  background: conic-gradient(
+    from 0deg,
+    rgba(56, 189, 248, 0.22) 0deg,
+    rgba(56, 189, 248, 0.04) 48deg,
+    transparent 65deg,
+    transparent 360deg
+  );
+  animation: radar-spin 6s linear infinite;
+}

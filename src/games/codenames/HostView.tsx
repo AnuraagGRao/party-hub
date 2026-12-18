@@ -325,8 +325,14 @@ export const CodenamesHostView: React.FC<HostGameViewProps<CodenamesPublicView>>
 
       {/* Main 5x5 Board + Right Sidebar */}
       <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="flex flex-col justify-between gap-3 rounded-3xl border border-slate-800 bg-slate-900/75 p-4 shadow-card lg:col-span-9">
-          <div className="grid flex-1 grid-cols-5 gap-2.5 sm:gap-3">
+        <div className="relative flex flex-col justify-between gap-3 overflow-hidden rounded-3xl border border-amber-900/50 bg-slate-900 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.7)] lg:col-span-9">
+          <img
+            src="/boards/codenames-bg.webp"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
+          />
+          <div className="relative z-10 grid flex-1 grid-cols-5 gap-2.5 sm:gap-3">
             {state.board.map((card, idx) => {
               const revealed = card.revealed;
               return (
@@ -336,14 +342,17 @@ export const CodenamesHostView: React.FC<HostGameViewProps<CodenamesPublicView>>
                   initial={false}
                   animate={{ scale: revealed ? [1, 1.04, 1] : 1 }}
                   transition={{ duration: 0.25 }}
-                  className={`relative flex flex-col items-center justify-center rounded-2xl border-2 px-2 py-3 text-center transition-colors ${
+                  className={`relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border-2 px-2 py-3 text-center shadow-[0_6px_14px_rgba(0,0,0,0.45)] transition-colors ${
                     revealed
                       ? getRevealedCardClasses(card.role)
-                      : 'border-slate-700/80 bg-slate-950/90 text-white shadow-inner'
+                      : 'border-[#d6c7a9]/60 bg-gradient-to-br from-[#f5eedc] to-[#e4d5b7] text-slate-950 shadow-[0_6px_14px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.85)]'
                   }`}
                 >
+                  {!revealed && (
+                    <span className="pointer-events-none absolute inset-1.5 rounded-xl border border-amber-950/15" />
+                  )}
                   {revealed && (
-                    <span className="mb-1 inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-widest opacity-85">
+                    <span className="mb-1 inline-flex items-center gap-1 rounded bg-black/25 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest opacity-90">
                       {card.role === 'ASSASSIN' ? (
                         <Skull className="h-3.5 w-3.5" />
                       ) : (
@@ -353,9 +362,9 @@ export const CodenamesHostView: React.FC<HostGameViewProps<CodenamesPublicView>>
                     </span>
                   )}
                   <span
-                    className={`font-display text-sm font-black uppercase tracking-wide sm:text-base xl:text-lg ${
+                    className={`relative z-10 font-display text-sm font-black uppercase tracking-wide sm:text-base xl:text-lg ${
                       revealed && card.role !== 'ASSASSIN'
-                        ? 'opacity-90'
+                        ? 'opacity-95'
                         : ''
                     }`}
                   >
@@ -367,7 +376,7 @@ export const CodenamesHostView: React.FC<HostGameViewProps<CodenamesPublicView>>
           </div>
 
           {/* Live Status Bar */}
-          <div className="flex items-center gap-2 rounded-2xl border border-slate-800 bg-slate-950/85 px-4 py-2.5 text-sm font-medium text-slate-200">
+          <div className="relative z-10 flex items-center gap-2 rounded-2xl border border-slate-700/70 bg-slate-950/88 px-4 py-2.5 text-sm font-medium text-slate-200 backdrop-blur-sm">
             <Shield
               className={`h-4 w-4 shrink-0 ${
                 isRedTurn ? 'text-rose-400' : 'text-sky-400'

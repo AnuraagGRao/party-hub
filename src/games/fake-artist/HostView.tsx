@@ -87,9 +87,16 @@ export const FakeArtistHostView: React.FC<
           </div>
         </div>
 
-        {/* Giant Dark-Mode Glowing SVG Art Canvas */}
+        {/* Giant Dark-Mode Gallery Easel Canvas */}
         <div className="relative mx-auto flex w-full max-w-[560px] flex-1 items-center justify-center">
-          <div className="relative aspect-square w-full overflow-hidden rounded-3xl border-2 border-slate-800 bg-slate-950 shadow-inner">
+          <div className="relative aspect-square w-full overflow-hidden rounded-[2rem] border-4 border-amber-800/65 bg-slate-950 p-2 shadow-[0_24px_56px_rgba(0,0,0,0.78),inset_0_2px_0_rgba(255,255,255,0.12)]">
+            <img
+              src="/boards/codenames-bg.webp"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+            />
+            <div className="relative h-full w-full overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0b101d] shadow-[inset_0_0_40px_rgba(0,0,0,0.75)]">
             {/* Subtle Studio Grid */}
             <svg
               viewBox="0 0 1000 1000"
@@ -197,6 +204,7 @@ export const FakeArtistHostView: React.FC<
                 )}
               </motion.div>
             )}
+            </div>
           </div>
         </div>
 

@@ -65,19 +65,19 @@ export const ChameleonHostView: React.FC<HostGameViewProps<ChameleonPublicView>>
               <motion.div
                 key={word}
                 layout
-                className={`flex flex-col justify-between rounded-2xl border p-4 transition-all ${
+                className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border-2 p-4 shadow-[0_6px_14px_rgba(0,0,0,0.45)] transition-all ${
                   isSecret
-                    ? 'border-emerald-400 bg-emerald-500/20 shadow-neon'
+                    ? 'border-emerald-300 bg-gradient-to-br from-emerald-500/35 to-emerald-950/60 shadow-[0_0_24px_rgba(52,211,153,0.35)]'
                     : isGuessed
-                    ? 'border-rose-400 bg-rose-500/20'
-                    : 'border-slate-800 bg-slate-950/85'
+                    ? 'border-rose-400 bg-gradient-to-br from-rose-500/30 to-rose-950/60'
+                    : 'border-emerald-900/50 bg-gradient-to-br from-slate-800/80 to-slate-950/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
                 }`}
               >
-                <span className="font-mono text-xs font-bold text-slate-500">
+                <span className="inline-flex w-fit rounded bg-black/35 px-1.5 py-0.5 font-mono text-[11px] font-bold text-emerald-300/85">
                   {rowLabel}
                   {colLabel}
                 </span>
-                <span className="font-display text-lg font-bold leading-tight text-white sm:text-xl">
+                <span className="font-display text-lg font-extrabold leading-tight text-white drop-shadow sm:text-xl">
                   {word}
                 </span>
               </motion.div>

@@ -1,12 +1,17 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Anchor, Crosshair, Flame, Radar, ShieldCheck, Waves } from 'lucide-react';
+import { Anchor, Crosshair, Radar, ShieldCheck } from 'lucide-react';
 import {
   GRID_SIZE,
   SHIPS,
   type BattleshipPublicView
 } from '../../../shared/games/battleship/types.ts';
 import type { HostGameViewProps } from '../registry.ts';
+import {
+  BattleshipHullSvg,
+  RadarHitMarker,
+  RadarMissMarker
+} from '../../components/kit/BoardPieces.tsx';
 import { TurnBanner } from '../../components/kit/TurnBanner.tsx';
 import { ResultPodium } from '../../components/kit/ResultPodium.tsx';
 
@@ -167,66 +172,109 @@ export const BattleshipHostView: React.FC<
                 )}
               </div>
 
-              {/* 10x10 Radar Grid */}
-              <div className="mx-auto w-full max-w-[440px]">
-                <div className="mb-1 grid grid-cols-[24px_repeat(10,1fr)] gap-1 text-center text-[11px] font-bold text-slate-500">
+              {/* 10x10 Ocean Sonar Radar Grid */}
+              <div className="mx-auto w-full max-w-[460px]">
+                <div className="mb-1 grid grid-cols-[24px_repeat(10,1fr)] gap-1 text-center font-mono text-[11px] font-bold text-sky-300/70">
                   <div />
                   {COL_LABELS.map((col) => (
                     <div key={col}>{col}</div>
                   ))}
                 </div>
 
-                <div className="flex flex-col gap-1">
-                  {Array.from({ length: GRID_SIZE }, (_, r) => (
-                    <div
-                      key={r}
-                      className="grid grid-cols-[24px_repeat(10,1fr)] items-center gap-1"
-                    >
-                      <div className="text-right pr-1 text-[11px] font-bold text-slate-500">
-                        {r + 1}
-                      </div>
-                      {Array.from({ length: GRID_SIZE }, (_, c) => {
-                        const cell = board.grid[r][c];
-                        const isSunkCell = sunkCells.has(`${r},${c}`);
-                        const isLast =
-                          state.lastShot?.targetId === pid &&
-                          state.lastShot.row === r &&
-                          state.lastShot.col === c;
+                <div className="relative overflow-hidden rounded-2xl border-2 border-sky-500/35 bg-slate-950 p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.65),inset_0_0_24px_rgba(14,165,233,0.12)]">
+                  <img
+                    src="/boards/battleship-bg.webp"
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-65"
+                  />
+                  {/* Subtle rotating sonar radar sweep */}
+                  <div className="radar-sweep pointer-events-none absolute inset-[-35%] rounded-full opacity-55" />
 
+                  <div className="relative flex flex-col gap-1">
+                    {Array.from({ length: GRID_SIZE }, (_, r) => (
+                      <div
+                        key={r}
+                        className="grid grid-cols-[20px_repeat(10,1fr)] items-center gap-1"
+                      >
+                        <div className="pr-0.5 text-right font-mono text-[10px] font-bold text-sky-300/70">
+                          {r + 1}
+                        </div>
+                        {Array.from({ length: GRID_SIZE }, (_, c) => {
+                          const cell = board.grid[r][c];
+                          const isSunkCell = sunkCells.has(`${r},${c}`);
+                          const isLast =
+                            state.lastShot?.targetId === pid &&
+                            state.lastShot.row === r &&
+                            state.lastShot.col === c;
+
+                          return (
+                            <div
+                              key={`${r}-${c}`}
+                              className={`relative flex aspect-square items-center justify-center rounded-[5px] border transition-colors ${
+                                isSunkCell
+                                  ? 'border-rose-400/70 bg-rose-950/40'
+                                  : cell === 'HIT'
+                                    ? 'border-amber-400/80 bg-amber-500/20'
+                                    : cell === 'MISS'
+                                      ? 'border-sky-400/25 bg-sky-950/35'
+                                      : 'border-sky-500/20 bg-slate-950/35'
+                              } ${isLast ? 'z-20 ring-2 ring-white' : ''}`}
+                            >
+                              {cell === 'EMPTY' && (
+                                <span className="h-1 w-1 rounded-full bg-sky-400/25" />
+                              )}
+                              {cell === 'MISS' && <RadarMissMarker />}
+                              {cell === 'HIT' && !isSunkCell && (
+                                <motion.div
+                                  initial={{ scale: 0.35 }}
+                                  animate={{ scale: 1 }}
+                                  className="flex h-full w-full items-center justify-center"
+                                >
+                                  <RadarHitMarker />
+                                </motion.div>
+                              )}
+                              {isSunkCell && (
+                                <span className="relative z-10 h-2 w-2 rounded-full bg-rose-400 shadow-[0_0_8px_#fb7185]" />
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))}
+
+                    {/* Overlay top-down ship silhouettes for sunk vessels */}
+                    <div className="pointer-events-none absolute inset-y-0 left-[24px] right-0 z-[5]">
+                      {board.sunkShips.map((ship) => {
+                        const rows = ship.cells.map(([rr]) => rr);
+                        const cols = ship.cells.map(([, cc]) => cc);
+                        const minR = Math.min(...rows);
+                        const maxR = Math.max(...rows);
+                        const minC = Math.min(...cols);
+                        const maxC = Math.max(...cols);
+                        const isH = maxC > minC;
+                        const len = isH ? maxC - minC + 1 : maxR - minR + 1;
                         return (
                           <div
-                            key={`${r}-${c}`}
-                            className={`relative flex aspect-square items-center justify-center rounded-md border transition-colors ${
-                              isSunkCell
-                                ? 'border-rose-400 bg-rose-500/35'
-                                : cell === 'HIT'
-                                  ? 'border-amber-400/90 bg-amber-500/25'
-                                  : cell === 'MISS'
-                                    ? 'border-sky-800/60 bg-sky-950/50'
-                                    : 'border-slate-800/80 bg-slate-950/90'
-                            } ${isLast ? 'ring-2 ring-white z-10' : ''}`}
+                            key={`hull-${ship.id}`}
+                            style={{
+                              left: `${(minC / GRID_SIZE) * 100}%`,
+                              top: `${(minR / GRID_SIZE) * 100}%`,
+                              width: `${((isH ? len : 1) / GRID_SIZE) * 100}%`,
+                              height: `${((isH ? 1 : len) / GRID_SIZE) * 100}%`
+                            }}
+                            className="absolute p-[1px]"
                           >
-                            {cell === 'EMPTY' && (
-                              <span className="h-1 w-1 rounded-full bg-slate-800" />
-                            )}
-                            {cell === 'MISS' && (
-                              <Waves className="h-3.5 w-3.5 text-sky-400/65" />
-                            )}
-                            {cell === 'HIT' && !isSunkCell && (
-                              <motion.div
-                                initial={{ scale: 0.4 }}
-                                animate={{ scale: 1 }}
-                                className="h-3 w-3 rounded-full bg-amber-400"
-                              />
-                            )}
-                            {isSunkCell && (
-                              <Flame className="h-4 w-4 text-rose-300" />
-                            )}
+                            <BattleshipHullSvg
+                              shipId={ship.id}
+                              length={len}
+                              orientation={isH ? 'H' : 'V'}
+                            />
                           </div>
                         );
                       })}
                     </div>
-                  ))}
+                  </div>
                 </div>
               </div>
 

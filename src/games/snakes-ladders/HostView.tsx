@@ -384,23 +384,18 @@ export const SnakesLaddersHostView: React.FC<
                     animate={{
                       left: `${leftPct}%`,
                       top: `${topPct}%`,
-                      scale: isActive ? [scale, scale * 1.14, scale] : scale
+                      scale: isActive ? scale * 1.08 : scale
                     }}
                     transition={{
                       type: 'spring',
                       stiffness: 260,
                       damping: 22,
-                      scale: isActive
-                        ? { repeat: Infinity, duration: 1.4 }
-                        : { duration: 0.2 }
+                      scale: { duration: 0.2 }
                     }}
                     style={{
                       transform: 'translate(-50%, -50%)',
                       backgroundColor: '#0f172a',
-                      borderColor: p.color,
-                      boxShadow: isActive
-                        ? `0 0 20px ${p.color}, 0 0 0 3px #ffffff`
-                        : `0 4px 12px rgba(0,0,0,0.75), 0 0 10px ${p.color}66`
+                      borderColor: isActive ? '#ffffff' : p.color
                     }}
                     className={`pointer-events-none absolute flex h-[7.2%] w-[7.2%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3px] text-lg sm:text-xl ${
                       isActive ? 'z-30' : 'z-20'

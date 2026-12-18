@@ -103,8 +103,7 @@ export const UnoHostView: React.FC<HostGameViewProps<UnoPublicView>> = ({
           <div
             className="flex items-center gap-2.5 rounded-2xl border bg-slate-900/90 px-4 py-2.5 shadow-card"
             style={{
-              borderColor: `${activeColorMeta.hex}88`,
-              boxShadow: `0 0 22px ${activeColorMeta.glow}`
+              borderColor: `${activeColorMeta.hex}88`
             }}
           >
             <span
@@ -120,26 +119,12 @@ export const UnoHostView: React.FC<HostGameViewProps<UnoPublicView>> = ({
 
       {/* Main Arena: Player Ring + Center Table */}
       <div className="relative flex flex-1 items-center justify-center rounded-3xl border border-slate-800 bg-slate-900/60 p-4 shadow-card overflow-hidden min-h-[460px]">
-        {/* Ambient Active Color Halo */}
-        <div
-          className="pointer-events-none absolute h-[380px] w-[380px] rounded-full blur-3xl transition-colors duration-500"
-          style={{ backgroundColor: `${activeColorMeta.hex}24` }}
-        />
-
-        {/* Rotating Direction Ring */}
-        <motion.div
-          animate={{ rotate: state.direction === 1 ? 360 : -360 }}
-          transition={{ duration: 22, repeat: Infinity, ease: 'linear' }}
-          className="pointer-events-none absolute h-[340px] w-[340px] rounded-full border-2 border-dashed opacity-35"
-          style={{ borderColor: activeColorMeta.hex }}
-        />
-
         {/* Center Draw Stack + Top Discard Card */}
         <div className="relative z-10 flex items-center gap-8">
           {/* Draw Pile */}
           <div className="flex flex-col items-center gap-2">
             <div className="relative flex h-44 w-32 flex-col items-center justify-center rounded-3xl border-2 border-slate-700 bg-slate-950 shadow-card">
-              <div className="absolute inset-2 rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-950" />
+              <div className="absolute inset-2 rounded-2xl border border-slate-800 bg-slate-950" />
               <Layers className="relative z-10 h-9 w-9 text-slate-400" />
               <span className="relative z-10 mt-2 font-mono text-xl font-extrabold text-white">
                 {state.drawPileCount}
@@ -154,9 +139,8 @@ export const UnoHostView: React.FC<HostGameViewProps<UnoPublicView>> = ({
           {state.pendingDrawCount > 0 && (
             <motion.div
               initial={{ scale: 0.85, opacity: 0 }}
-              animate={{ scale: [1, 1.08, 1], opacity: 1 }}
-              transition={{ repeat: Infinity, duration: 1.3 }}
-              className="flex flex-col items-center rounded-2xl border-2 border-rose-400 bg-rose-500/20 px-4 py-2 text-center shadow-neon"
+              animate={{ opacity: 1 }}
+              className="flex flex-col items-center rounded-2xl border-2 border-rose-400 bg-rose-500/20 px-4 py-2 text-center"
             >
               <Flame className="h-6 w-6 text-rose-400" />
               <span className="font-display text-2xl font-black text-white">
@@ -178,8 +162,7 @@ export const UnoHostView: React.FC<HostGameViewProps<UnoPublicView>> = ({
               transition={{ type: 'spring', stiffness: 320, damping: 22 }}
               className="relative flex h-48 w-36 flex-col items-center justify-between overflow-hidden rounded-3xl border-[3px] bg-slate-950 p-3.5 text-white"
               style={{
-                borderColor: topCardColorHex,
-                boxShadow: `0 0 42px ${activeColorMeta.glow}`
+                borderColor: topCardColorHex
               }}
             >
               {state.topCard.color === 'wild' && (
@@ -249,14 +232,13 @@ export const UnoHostView: React.FC<HostGameViewProps<UnoPublicView>> = ({
                 className="absolute z-20"
               >
                 <div
-                  className={`flex items-center gap-3 rounded-2xl border px-3.5 py-2.5 backdrop-blur-md transition-all ${
+                  className={`flex items-center gap-3 rounded-2xl border px-3.5 py-2.5 transition-colors ${
                     isTurn
                       ? 'scale-105 bg-slate-900/95 shadow-neon'
                       : 'border-slate-800 bg-slate-950/85'
                   }`}
                   style={{
-                    borderColor: isTurn ? p.color : undefined,
-                    boxShadow: isTurn ? `0 0 24px ${p.color}55` : undefined
+                    borderColor: isTurn ? p.color : undefined
                   }}
                 >
                   <div
@@ -279,7 +261,7 @@ export const UnoHostView: React.FC<HostGameViewProps<UnoPublicView>> = ({
                         </span>
                       )}
                       {isVulnerable && (
-                        <span className="animate-pulse rounded-md bg-amber-400 px-1.5 py-0.5 font-mono text-[10px] font-black uppercase text-slate-950">
+                        <span className="rounded-md bg-amber-400 px-1.5 py-0.5 font-mono text-[10px] font-black uppercase text-slate-950">
                           CATCH!
                         </span>
                       )}
@@ -328,7 +310,7 @@ export const UnoHostView: React.FC<HostGameViewProps<UnoPublicView>> = ({
                   </span>
                 )}
                 {isVulnerable && (
-                  <span className="animate-pulse rounded bg-amber-400 px-1.5 py-0.5 font-mono text-[10px] font-black text-slate-950">
+                  <span className="rounded bg-amber-400 px-1.5 py-0.5 font-mono text-[10px] font-black text-slate-950">
                     CATCH!
                   </span>
                 )}

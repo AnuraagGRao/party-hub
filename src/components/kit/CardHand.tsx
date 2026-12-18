@@ -52,10 +52,7 @@ export const CardHand: React.FC<CardHandProps> = ({
                   : 'border-slate-800 bg-slate-950 opacity-75'
               }`}
               style={{
-                borderColor: card.playable ? card.accentColor : undefined,
-                boxShadow: card.playable
-                  ? `0 8px 22px -10px ${card.accentColor}77`
-                  : undefined
+                borderColor: card.playable ? card.accentColor : undefined
               }}
             >
               <img
@@ -73,14 +70,14 @@ export const CardHand: React.FC<CardHandProps> = ({
                 className="h-full w-full object-contain bg-slate-950"
               />
 
-              <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full border border-slate-700/80 bg-slate-950/75 text-slate-200 backdrop-blur-sm">
+              <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full border border-slate-700 bg-slate-950 text-slate-200">
                 <Maximize2 className="h-3.5 w-3.5" />
               </span>
 
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950 via-slate-950/85 to-transparent p-2.5 pt-10">
                 {card.badge && (
                   <span
-                    className="mb-1 inline-block rounded-md px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-slate-950"
+                    className="mb-1 inline-block rounded-md px-1.5 py-0.5 text-[9px] font-semibold text-slate-950"
                     style={{ backgroundColor: card.accentColor }}
                   >
                     {card.badge}
@@ -115,8 +112,7 @@ export const CardHand: React.FC<CardHandProps> = ({
                 : 'border-slate-800 bg-slate-950/70 opacity-50'
             }`}
             style={{
-              borderColor: card.playable ? card.accentColor : undefined,
-              boxShadow: card.playable ? `0 8px 22px -10px ${card.accentColor}66` : undefined
+              borderColor: card.playable ? card.accentColor : undefined
             }}
           >
             {card.imageUrl && (
@@ -138,7 +134,7 @@ export const CardHand: React.FC<CardHandProps> = ({
             <div>
               {card.badge && (
                 <span
-                  className="mb-1 inline-block rounded-md px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-950"
+                  className="mb-1 inline-block rounded-md px-2 py-0.5 text-[10px] font-semibold text-slate-950"
                   style={{ backgroundColor: card.accentColor }}
                 >
                   {card.badge}

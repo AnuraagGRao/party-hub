@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
-import { Crown, LogOut, RotateCcw, SkipForward, SlidersHorizontal, Sun } from 'lucide-react';
+import { Crown, LogOut, RotateCcw, SkipForward, SlidersHorizontal } from 'lucide-react';
 import { getOrCreatePlayerIdentity, type SavedProfile } from '../../lib/storage.ts';
 import { requestWakeLock, triggerHaptic } from '../../lib/pwa.ts';
 import { useRoomSocket } from '../../lib/wsClient.ts';
@@ -20,7 +20,6 @@ export const ControllerShell: React.FC<ControllerShellProps> = ({
 }) => {
   const identity = useMemo(() => getOrCreatePlayerIdentity(), []);
   const [vipMenuOpen, setVipMenuOpen] = useState(false);
-  const [wakeLocked, setWakeLocked] = useState(false);
   const [kickedMsg, setKickedMsg] = useState<string | null>(null);
 
   const joinMessage = useMemo(
@@ -56,7 +55,6 @@ export const ControllerShell: React.FC<ControllerShellProps> = ({
     let sentinel: WakeLockSentinel | null = null;
     const acquire = async () => {
       sentinel = await requestWakeLock();
-      setWakeLocked(Boolean(sentinel));
     };
     acquire();
 
@@ -93,8 +91,8 @@ export const ControllerShell: React.FC<ControllerShellProps> = ({
     return (
       <div className="stage-bg flex min-h-screen flex-col items-center justify-center p-6 text-center">
         <div className="w-full max-w-sm rounded-3xl border border-slate-800 bg-slate-900/80 p-6">
-          <div className="font-mono text-xs uppercase tracking-widest text-cyan-300">
-            {status === 'closed' ? 'Disconnected' : 'Joining Room'}
+          <div className="text-sm font-semibold text-cyan-300">
+            {status === 'closed' ? 'Disconnected' : 'Joining room'}
           </div>
           <div className="mt-1 font-mono text-3xl font-extrabold tracking-widest text-white">
             {roomCode}
@@ -126,8 +124,7 @@ export const ControllerShell: React.FC<ControllerShellProps> = ({
 
   return (
     <div className="stage-bg safe-bottom flex min-h-screen flex-col">
-      {/* Compact Mobile Header */}
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-800/80 bg-slate-950/85 px-4 py-3 backdrop-blur-md">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-800 bg-slate-950 px-4 py-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <span
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-lg"
@@ -145,15 +142,10 @@ export const ControllerShell: React.FC<ControllerShellProps> = ({
               </span>
               {isVip && <Crown className="h-3.5 w-3.5 shrink-0 text-amber-400" />}
             </div>
-            <div className="flex items-center gap-2 text-[11px] font-mono text-slate-400">
+            <div className="flex items-center gap-2 text-[11px] text-slate-400">
               <span>{sync.meta.code}</span>
-              {wakeLocked && (
-                <span className="inline-flex items-center gap-0.5 text-emerald-400">
-                  <Sun className="h-2.5 w-2.5" /> Awake
-                </span>
-              )}
               {status === 'reconnecting' && (
-                <span className="text-amber-300">Reconnecting...</span>
+                <span className="text-amber-300">Reconnecting…</span>
               )}
             </div>
           </div>
@@ -210,10 +202,17 @@ export const ControllerShell: React.FC<ControllerShellProps> = ({
 
       {error && (
         <div
-          onClick={clearError}
-          className="mx-4 mt-3 rounded-2xl border border-rose-500/40 bg-rose-500/15 px-4 py-2.5 text-xs font-medium text-rose-200"
+          role="alert"
+          className="mx-4 mt-3 flex items-center justify-between gap-3 rounded-2xl border border-rose-500/40 bg-rose-500/15 px-4 py-2.5 text-xs font-medium text-rose-200"
         >
-          {error}
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={clearError}
+            className="shrink-0 rounded px-2 py-1 font-semibold text-rose-100 hover:bg-rose-500/20"
+          >
+            Dismiss
+          </button>
         </div>
       )}
 
@@ -229,8 +228,8 @@ export const ControllerShell: React.FC<ControllerShellProps> = ({
           <Suspense
             fallback={
               <div className="flex flex-1 items-center justify-center">
-                <div className="rounded-2xl border border-slate-800 bg-slate-900/80 px-5 py-3 font-mono text-xs text-cyan-300">
-                  Loading {gameUI.name}...
+                <div className="rounded-2xl border border-slate-800 bg-slate-900 px-5 py-3 text-xs text-cyan-300">
+                  Loading {gameUI.name}…
                 </div>
               </div>
             }

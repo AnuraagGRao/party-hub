@@ -504,9 +504,9 @@ export const monopolyDealEngine: GameEngineModule<
 > = {
   id: 'monopoly-deal',
   name: 'Deal Tycoon (Monopoly Deal)',
-  tagline: 'Stack sets, charge rent, pull off ruthless steals',
+  tagline: 'Collect property sets and charge rent',
   description:
-    'Draw cards, play up to 3 moves a turn, build your cash bank, collect complete color sets, and drop Just Say No at the perfect second.',
+    'Draw cards, play up to three cards per turn, collect property sets, charge rent, and use action cards.',
   category: 'card',
   accentColor: '#34d399',
   minPlayers: 2,

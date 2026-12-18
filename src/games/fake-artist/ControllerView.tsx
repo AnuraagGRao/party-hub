@@ -119,7 +119,7 @@ export const FakeArtistControllerView: React.FC<
         ) : privateState.isFakeArtist ? (
           <div className="mt-2">
             <div className="font-display text-xl font-extrabold text-rose-300">
-              YOU ARE THE FAKE ARTIST
+              You are the fake artist
             </div>
             <p className="mt-0.5 text-xs text-rose-100/80">
               You only know the category. Improvise a stroke that blends right in!

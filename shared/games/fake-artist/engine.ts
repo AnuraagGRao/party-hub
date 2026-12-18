@@ -317,9 +317,9 @@ export const fakeArtistEngine: GameEngineModule<
 > = {
   id: 'fake-artist',
   name: 'Fake Artist',
-  tagline: 'One imposter, one canvas, zero mercy',
+  tagline: 'Draw together and find the impostor',
   description:
-    'Everyone takes turns adding a single continuous stroke to a shared neon masterpiece—except one Fake Artist who only knows the category and has to blend in.',
+    'Players add one stroke each to draw a hidden subject. The Fake Artist knows only the category and tries to blend in. Vote to identify them.',
   category: 'party',
   accentColor: '#a3e635',
   minPlayers: 3,

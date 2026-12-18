@@ -40,9 +40,9 @@ export const BattleshipHostView: React.FC<
         {state.phase === 'BATTLE' ? (
           <TurnBanner player={currentPlayer} subtitle={state.lastEventText} />
         ) : (
-          <div className="flex items-center gap-4 rounded-2xl border border-sky-400/40 bg-slate-900/90 px-5 py-3 shadow-card backdrop-blur-md">
+          <div className="flex items-center gap-4 rounded-2xl border border-sky-400/40 bg-slate-900 px-5 py-3 shadow-card">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-400/15 text-sky-300">
-              <Radar className="h-6 w-6 animate-pulse" />
+              <Radar className="h-6 w-6" />
             </div>
             <div>
               <h2 className="font-display text-xl font-bold tracking-tight text-white">
@@ -88,16 +88,13 @@ export const BattleshipHostView: React.FC<
               key={pid}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              className="flex flex-col justify-between gap-4 rounded-3xl border bg-slate-900/90 p-5 shadow-card backdrop-blur-md"
+              className="flex flex-col justify-between gap-4 rounded-3xl border bg-slate-900 p-5 shadow-card"
               style={{
                 borderColor: isBeingTargeted
                   ? '#fb718588'
                   : isAttacking
                     ? `${accent}88`
-                    : '#1e293b',
-                boxShadow: isBeingTargeted
-                  ? '0 0 28px rgba(251, 113, 133, 0.16)'
-                  : undefined
+                    : '#1e293b'
               }}
             >
               {/* Player Fleet Header */}
@@ -219,7 +216,7 @@ export const BattleshipHostView: React.FC<
                               <motion.div
                                 initial={{ scale: 0.4 }}
                                 animate={{ scale: 1 }}
-                                className="h-3 w-3 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24]"
+                                className="h-3 w-3 rounded-full bg-amber-400"
                               />
                             )}
                             {isSunkCell && (

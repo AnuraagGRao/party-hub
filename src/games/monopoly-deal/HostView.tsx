@@ -194,12 +194,12 @@ export const MonopolyDealHostView: React.FC<
                       </span>
                       {!p.connected && (
                         <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
-                          OFFLINE
+                          Offline
                         </span>
                       )}
                     </div>
                     <div className="flex items-center gap-2 text-xs text-slate-400">
-                      <span>🃏 {tbl.handCount} in hand</span>
+                      <span>{tbl.handCount} cards in hand</span>
                       <span>•</span>
                       <span className="font-semibold text-emerald-300">
                         🏆 {tbl.completeSets.length}/{state.setsToWin} sets

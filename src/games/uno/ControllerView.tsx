@@ -244,7 +244,7 @@ export const UnoControllerView: React.FC<
           }}
           className={`tactile-btn flex items-center justify-center gap-2 rounded-2xl py-4 font-display text-base font-black transition-all ${
             privateState.canCallUno
-              ? 'animate-pulse bg-rose-500 text-white shadow-neon ring-2 ring-rose-300'
+              ? 'bg-rose-500 text-white ring-2 ring-rose-300'
               : iCalledUno
               ? 'border border-emerald-500/50 bg-emerald-500/20 text-emerald-300'
               : 'border border-slate-800 bg-slate-900/60 text-slate-500 opacity-60'
@@ -288,7 +288,7 @@ export const UnoControllerView: React.FC<
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-5 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-5"
           >
             <motion.div
               initial={{ scale: 0.92, y: 12 }}
@@ -320,8 +320,7 @@ export const UnoControllerView: React.FC<
                       onClick={() => handlePickWildColor(c)}
                       className="tactile-btn flex flex-col items-center justify-center gap-2 rounded-2xl border-2 bg-slate-950 py-5 font-display text-lg font-extrabold text-white"
                       style={{
-                        borderColor: meta.hex,
-                        boxShadow: `0 0 24px ${meta.glow}`
+                        borderColor: meta.hex
                       }}
                     >
                       <span

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Tv, Smartphone, Sparkles, RotateCcw } from 'lucide-react';
+import { Tv, Smartphone, RotateCcw } from 'lucide-react';
 import { normalizeRoomCode } from '../shared/roomCode.ts';
 import {
   getActiveRoomCode,
@@ -137,15 +137,11 @@ export const App: React.FC = () => {
     <div className="stage-bg flex min-h-screen flex-col items-center justify-center p-6">
       <div className="w-full max-w-4xl">
         <div className="text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-widest text-cyan-300">
-            <Sparkles className="h-3.5 w-3.5" />
-            Living Room Tabletop &amp; Party Arena
-          </span>
           <h1 className="mt-4 font-display text-5xl font-extrabold tracking-tight text-white sm:text-6xl">
             Party<span className="text-cyan-400">Hub</span>
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-base text-slate-400 sm:text-lg">
-            Throw the board onto your TV. Join from any phone with a 4-letter code. Zero accounts, instant rounds.
+            Play party games on your TV. Join from a phone with a four-letter room code.
           </p>
         </div>
 
@@ -155,17 +151,17 @@ export const App: React.FC = () => {
             autoFocus
             disabled={creatingHost}
             onClick={startHostRoom}
-            className="tactile-btn group flex flex-col items-start justify-between rounded-3xl border border-cyan-500/40 bg-slate-900/85 p-7 text-left shadow-card hover:border-cyan-400 hover:shadow-neon"
+            className="tactile-btn group flex flex-col items-start justify-between rounded-3xl border border-cyan-500/40 bg-slate-900 p-7 text-left shadow-card hover:border-cyan-400"
           >
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-300">
               <Tv className="h-8 w-8" />
             </div>
             <div className="mt-6">
               <h2 className="font-display text-2xl font-bold text-white">
-                {creatingHost ? 'Opening Room...' : 'Host a Game (TV / PC)'}
+                {creatingHost ? 'Opening room…' : 'Host on TV or computer'}
               </h2>
               <p className="mt-1.5 text-sm text-slate-400">
-                Launch the 10-foot stage with live room code, QR invite, and shared board audio.
+                Start a room on this screen. Players can join with the code or QR.
               </p>
             </div>
           </button>
@@ -173,17 +169,17 @@ export const App: React.FC = () => {
           <button
             data-tv-focus
             onClick={() => setMode({ view: 'JOIN' })}
-            className="tactile-btn group flex flex-col items-start justify-between rounded-3xl border border-purple-500/40 bg-slate-900/85 p-7 text-left shadow-card hover:border-purple-400"
+            className="tactile-btn group flex flex-col items-start justify-between rounded-3xl border border-slate-700 bg-slate-900 p-7 text-left shadow-card hover:border-cyan-400"
           >
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-400/15 text-purple-300">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-300">
               <Smartphone className="h-8 w-8" />
             </div>
             <div className="mt-6">
               <h2 className="font-display text-2xl font-bold text-white">
-                Join a Room (Phone)
+                Join on your phone
               </h2>
               <p className="mt-1.5 text-sm text-slate-400">
-                Use your phone as a private controller for dice, secret cards, drawing, and voting.
+                Enter a room code to play, vote, draw, and manage your cards.
               </p>
             </div>
           </button>

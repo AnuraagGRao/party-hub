@@ -158,9 +158,9 @@ export const ludoEngine: GameEngineModule<
 > = {
   id: 'ludo',
   name: 'Ludo Royale',
-  tagline: 'Classic 4-corner capture race',
+  tagline: 'Move your tokens around the board',
   description:
-    'Roll 6 to deploy, bounce rivals off non-safe tiles for bonus rolls, and race all 4 tokens into the center crown.',
+    'Roll to move tokens onto the board, capture other tokens for extra rolls, and move all four of your tokens to the center to win.',
   category: 'board',
   accentColor: '#22d3ee',
   minPlayers: 2,

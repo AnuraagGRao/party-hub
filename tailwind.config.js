@@ -17,8 +17,8 @@ export default {
         }
       },
       boxShadow: {
-        neon: '0 0 24px rgba(56, 189, 248, 0.25)',
-        card: '0 16px 40px -12px rgba(0, 0, 0, 0.6)'
+        neon: '0 2px 6px rgba(0, 0, 0, 0.22)',
+        card: '0 6px 16px -8px rgba(0, 0, 0, 0.45)'
       }
     }
   },

@@ -200,7 +200,7 @@ export const BattleshipControllerView: React.FC<
                   }}
                   className={`touch-manipulation flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition ${
                     isSelected
-                      ? 'border-sky-400 bg-sky-400/20 text-white shadow-[0_0_14px_rgba(56,189,248,0.28)]'
+                      ? 'border-sky-400 bg-sky-400/20 text-white'
                       : isPlaced
                         ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
                         : 'border-slate-700 bg-slate-900 text-slate-300'
@@ -322,7 +322,7 @@ export const BattleshipControllerView: React.FC<
             }`}
           >
             <Anchor className="h-5 w-5" />
-            {allPlaced ? 'READY FOR BATTLE!' : `Place ${5 - privateState.myShips.length} More Ships`}
+            {allPlaced ? 'Ready for battle' : `Place ${5 - privateState.myShips.length} more ships`}
           </button>
         ) : (
           <div className="rounded-3xl border border-emerald-400/40 bg-emerald-500/15 py-4 text-center font-display text-base font-bold text-emerald-300">
@@ -462,7 +462,7 @@ export const BattleshipControllerView: React.FC<
                           <Waves className="h-3.5 w-3.5 text-sky-400/70" />
                         )}
                         {cell === 'HIT' && (
-                          <span className="h-2.5 w-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]" />
+                          <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
                         )}
                         {cell === 'SUNK' && (
                           <Flame className="h-3.5 w-3.5 text-rose-300" />

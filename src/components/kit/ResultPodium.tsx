@@ -36,7 +36,7 @@ export const ResultPodium: React.FC<ResultPodiumProps> = ({
     <motion.div
       initial={{ opacity: 0, scale: 0.94 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="mx-auto flex max-w-2xl flex-col items-center rounded-3xl border border-amber-400/40 bg-slate-900/90 p-8 text-center shadow-card backdrop-blur-xl"
+      className="mx-auto flex max-w-2xl flex-col items-center rounded-3xl border border-amber-400/40 bg-slate-900 p-8 text-center shadow-card"
     >
       <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-amber-400/15 text-amber-300 ring-2 ring-amber-400/40">
         <Trophy className="h-10 w-10" />

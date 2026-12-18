@@ -236,9 +236,9 @@ export const battleshipEngine: GameEngineModule<
 > = {
   id: 'battleship',
   name: 'Neon Battleship',
-  tagline: 'Hide your fleet. Lock radar. Sink the armada.',
+  tagline: 'Find and sink the other fleet',
   description:
-    'Classic 10x10 naval warfare for 2 commanders. Deploy 5 stealth ships on your phone and trade precision strikes on the big screen.',
+    'Place five ships on your board, then take turns calling coordinates to find and sink your opponent’s fleet.',
   category: 'board',
   accentColor: '#38bdf8',
   minPlayers: 2,

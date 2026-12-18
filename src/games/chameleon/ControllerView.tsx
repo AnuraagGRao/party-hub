@@ -79,7 +79,7 @@ export const ChameleonControllerView: React.FC<
         ) : privateState.isChameleon ? (
           <div className="mt-3">
             <div className="font-display text-2xl font-extrabold text-rose-300">
-              YOU ARE THE CHAMELEON
+              You are the chameleon
             </div>
             <p className="mt-1 text-sm text-rose-100/80">
               You don&apos;t know the secret word. Listen carefully and blend in!

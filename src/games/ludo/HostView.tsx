@@ -176,12 +176,12 @@ export const LudoHostView: React.FC<HostGameViewProps<LudoPublicView>> = ({
             {/* Center Crown Goal */}
             <div
               style={{ gridRow: '7 / 10', gridColumn: '7 / 10' }}
-              className="flex flex-col items-center justify-center rounded-xl border border-amber-400/50 bg-gradient-to-br from-slate-800 to-slate-950"
+              className="flex flex-col items-center justify-center rounded-xl border border-amber-400/50 bg-slate-900"
             >
               <Crown className="h-7 w-7 text-amber-400" />
             </div>
 
-            {/* Animated Tokens Layer */}
+            {/* Tokens */}
             {Array.from(coordGroups.values()).flatMap((group) =>
               group.map((tok, stackIdx) => {
                 const offsetX =
@@ -198,22 +198,20 @@ export const LudoHostView: React.FC<HostGameViewProps<LudoPublicView>> = ({
                     animate={{
                       left: `${leftPct}%`,
                       top: `${topPct}%`,
-                      scale: tok.movable ? [1, 1.18, 1] : scale
+                      scale: tok.movable ? scale * 1.08 : scale
                     }}
                     transition={{
                       type: 'spring',
                       stiffness: 320,
                       damping: 24,
-                      scale: tok.movable
-                        ? { repeat: Infinity, duration: 0.9 }
-                        : { duration: 0.2 }
+                      scale: { duration: 0.2 }
                     }}
                     style={{
                       transform: 'translate(-50%, -50%)',
                       backgroundColor: tok.color,
-                      boxShadow: tok.movable
-                        ? `0 0 18px ${tok.color}, 0 0 0 3px #ffffff`
-                        : `0 4px 10px rgba(0,0,0,0.6), 0 0 0 2px #070910`
+                      outline: tok.movable
+                        ? '3px solid #ffffff'
+                        : '2px solid #070910'
                     }}
                     className="pointer-events-none absolute z-10 flex h-[5.2%] w-[5.2%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[11px] font-extrabold text-slate-950"
                   >

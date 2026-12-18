@@ -80,7 +80,7 @@ export const LudoControllerView: React.FC<
             style={{ backgroundColor: me.color }}
           >
             <Dices className="h-8 w-8" />
-            ROLL DICE
+            Roll dice
           </button>
         )}
 

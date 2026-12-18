@@ -56,7 +56,7 @@ export const MemberAuthModal: React.FC<MemberAuthModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4">
       <div className="w-full max-w-sm rounded-3xl border border-pink-400/50 bg-slate-900 p-5 shadow-card">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2 font-display text-lg font-extrabold text-white">
@@ -139,7 +139,7 @@ export const MemberAuthModal: React.FC<MemberAuthModalProps> = ({
             </p>
 
             <div>
-              <label className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-slate-400">
+              <label className="mb-1 block text-sm font-medium text-slate-300">
                 Username
               </label>
               <input
@@ -153,7 +153,7 @@ export const MemberAuthModal: React.FC<MemberAuthModalProps> = ({
             </div>
 
             <div>
-              <label className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-slate-400">
+              <label className="mb-1 block text-sm font-medium text-slate-300">
                 Member Passcode
               </label>
               <input
@@ -174,9 +174,9 @@ export const MemberAuthModal: React.FC<MemberAuthModalProps> = ({
             <button
               type="submit"
               disabled={busy}
-              className="tactile-btn w-full rounded-2xl bg-gradient-to-r from-pink-500 to-fuchsia-500 py-3 font-display text-sm font-extrabold uppercase tracking-wider text-white disabled:opacity-50"
+              className="tactile-btn w-full rounded-2xl bg-cyan-400 py-3 font-display text-sm font-bold text-slate-950 disabled:opacity-50"
             >
-              {busy ? 'Unlocking...' : 'Unlock Member Art'}
+              {busy ? 'Unlocking…' : 'Unlock member art'}
             </button>
           </form>
         )}

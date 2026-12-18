@@ -200,7 +200,7 @@ export const ExplodingBabesControllerView: React.FC<
       if (meta.isBabe) {
         const partner = findPairPartner(card);
         playable = Boolean(partner) && aliveOpponents.length > 0;
-        badge = partner ? 'PAIR READY' : 'NEED PAIR';
+        badge = partner ? 'Pair ready' : 'Pair needed';
       } else if (card.type === 'favor' || card.type === 'targeted_attack') {
         playable = aliveOpponents.length > 0;
       } else if (PLAYABLE_SINGLE_CARDS.has(card.type)) {
@@ -340,7 +340,7 @@ export const ExplodingBabesControllerView: React.FC<
             initial={{ opacity: 0, y: -14, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12, scale: 0.96 }}
-            className="sticky top-0 z-30 rounded-3xl border-2 border-rose-500 bg-slate-950/95 p-4 shadow-[0_12px_36px_rgba(244,63,94,0.45)] backdrop-blur-xl"
+            className="sticky top-0 z-30 rounded-3xl border-2 border-rose-500 bg-slate-950 p-4 shadow-card"
           >
             <div className="mb-2.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -372,7 +372,7 @@ export const ExplodingBabesControllerView: React.FC<
                   triggerHaptic('alert');
                   dispatch({ type: 'PLAY_NOPE', cardId: firstNopeCard.id });
                 }}
-                className="tactile-btn flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 py-4 font-display text-xl font-black uppercase tracking-wider text-white shadow-lg"
+                className="tactile-btn flex w-full items-center justify-center gap-2 rounded-2xl bg-rose-500 py-4 font-display text-xl font-bold text-white"
               >
                 <ShieldAlert className="h-6 w-6" />
                 {publicState.pendingAction.noped
@@ -476,7 +476,7 @@ export const ExplodingBabesControllerView: React.FC<
             triggerHaptic('tap');
             dispatch({ type: 'DRAW_CARD' });
           }}
-          className="tactile-btn flex w-full items-center justify-between rounded-3xl border-2 border-pink-400 bg-gradient-to-r from-pink-500 via-fuchsia-500 to-rose-500 px-6 py-5 text-left text-white shadow-[0_10px_30px_-8px_rgba(244,114,182,0.7)]"
+          className="tactile-btn flex w-full items-center justify-between rounded-3xl border-2 border-pink-400 bg-pink-500 px-6 py-5 text-left text-white shadow-card"
         >
           <div>
             <div className="font-display text-2xl font-black tracking-tight">
@@ -546,7 +546,7 @@ export const ExplodingBabesControllerView: React.FC<
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 p-4"
           >
             <motion.div
               initial={{ scale: 0.92, y: 12 }}
@@ -621,7 +621,7 @@ export const ExplodingBabesControllerView: React.FC<
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 p-4"
           >
             <div className="w-full max-w-sm rounded-3xl border-2 border-purple-400 bg-slate-900 p-5 shadow-card">
               <h3 className="font-display text-xl font-extrabold text-white">
@@ -700,7 +700,7 @@ export const ExplodingBabesControllerView: React.FC<
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-md"
+            className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/95 p-4"
           >
             <motion.div
               initial={{ scale: 0.92, y: 12 }}
@@ -805,7 +805,7 @@ export const ExplodingBabesControllerView: React.FC<
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-md"
+            className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/95 p-4"
           >
             <motion.div
               initial={{ scale: 0.94, y: 10 }}

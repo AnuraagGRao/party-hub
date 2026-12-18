@@ -88,10 +88,10 @@ export const ExplodingBabesHostView: React.FC<
 
   const riskColor =
     bombRiskPct >= 35
-      ? 'from-rose-500 to-red-600'
+      ? 'bg-rose-500'
       : bombRiskPct >= 18
-      ? 'from-amber-400 to-orange-500'
-      : 'from-pink-400 to-fuchsia-500';
+      ? 'bg-amber-400'
+      : 'bg-pink-400';
 
   const topCard = state.discardPileTop;
   const topDisplay = topCard
@@ -138,8 +138,8 @@ export const ExplodingBabesHostView: React.FC<
               }
             />
             {state.turnsRemaining > 1 && (
-              <span className="animate-pulse rounded-2xl border border-orange-400/60 bg-orange-500/20 px-4 py-2 font-mono text-sm font-extrabold uppercase tracking-wider text-orange-300">
-                {state.turnsRemaining}x TURNS
+              <span className="rounded-2xl border border-orange-400/60 bg-orange-500/20 px-4 py-2 text-sm font-bold text-orange-300">
+                {state.turnsRemaining} turns remaining
               </span>
             )}
           </div>
@@ -167,8 +167,8 @@ export const ExplodingBabesHostView: React.FC<
               {artTier === 'unclad' ? 'Unclad ON' : session.authenticated ? 'Standard' : 'Member Art'}
             </button>
             {state.topCardFaceUp && (
-              <span className="animate-pulse rounded-full border border-rose-500 bg-rose-500/20 px-3 py-1.5 font-mono text-[11px] font-black uppercase tracking-wider text-rose-300">
-                IMPLODING ON TOP!
+              <span className="rounded-full border border-rose-500 bg-rose-500/20 px-3 py-1.5 text-xs font-bold text-rose-300">
+                Imploding card on top
               </span>
             )}
             {state.edition === 'spicy18' && (
@@ -205,7 +205,7 @@ export const ExplodingBabesHostView: React.FC<
             </div>
 
             <div className="my-4 flex flex-1 items-center justify-center">
-              <div className="relative flex aspect-[2/3] w-44 items-center justify-center rounded-2xl border-2 border-pink-400/50 bg-gradient-to-br from-slate-900 via-slate-950 to-pink-950/40 shadow-[0_0_32px_rgba(244,114,182,0.22)] sm:w-52">
+              <div className="relative flex aspect-[2/3] w-44 items-center justify-center rounded-2xl border-2 border-pink-400/50 bg-slate-950 sm:w-52">
                 <div className="absolute -right-2.5 -top-2.5 h-full w-full rounded-2xl border border-slate-700/60 bg-slate-900/40 -z-10" />
                 <div className="text-center">
                   <div className="font-display text-6xl font-extrabold text-white">
@@ -239,7 +239,7 @@ export const ExplodingBabesHostView: React.FC<
                   initial={false}
                   animate={{ width: `${Math.max(4, bombRiskPct)}%` }}
                   transition={{ type: 'spring', stiffness: 160, damping: 20 }}
-                  className={`h-full rounded-full bg-gradient-to-r ${riskColor}`}
+                  className={`h-full rounded-full ${riskColor}`}
                 />
               </div>
             </div>
@@ -280,8 +280,7 @@ export const ExplodingBabesHostView: React.FC<
                     }
                     className="group relative aspect-[2/3] w-56 overflow-hidden rounded-2xl border-2 bg-slate-950 text-left shadow-card sm:w-64 lg:w-72"
                     style={{
-                      borderColor: topDisplay.accentColor,
-                      boxShadow: `0 0 36px -10px ${topDisplay.accentColor}99`
+                      borderColor: topDisplay.accentColor
                     }}
                   >
                     {showTopImg ? (
@@ -314,7 +313,7 @@ export const ExplodingBabesHostView: React.FC<
                       </div>
                     )}
 
-                    <span className="absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-slate-700/80 bg-slate-950/75 text-slate-200 opacity-80 backdrop-blur-sm transition-opacity group-hover:opacity-100">
+                    <span className="absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-slate-700 bg-slate-950 text-slate-200 opacity-80 transition-opacity group-hover:opacity-100">
                       <Maximize2 className="h-4 w-4" />
                     </span>
 

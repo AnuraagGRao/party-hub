@@ -15,10 +15,7 @@
 }
 
 .stage-bg {
-  background:
-    radial-gradient(1200px 600px at 15% -10%, rgba(34, 211, 238, 0.14), transparent 60%),
-    radial-gradient(1000px 600px at 90% 110%, rgba(168, 85, 247, 0.15), transparent 60%),
-    #070910;
+  background-color: #070910;
 }
 
 .tactile-btn {
@@ -35,8 +32,7 @@
   outline: none;
   box-shadow:
     0 0 0 3px #070910,
-    0 0 0 6px #22d3ee,
-    0 0 28px rgba(34, 211, 238, 0.55);
+    0 0 0 6px #22d3ee;
   transform: scale(1.03);
 }
 

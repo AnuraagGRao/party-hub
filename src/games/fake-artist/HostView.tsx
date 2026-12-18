@@ -169,7 +169,7 @@ export const FakeArtistHostView: React.FC<
               <motion.div
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="pointer-events-none absolute bottom-4 left-4 right-4 flex items-center justify-between rounded-2xl border border-lime-400/50 bg-slate-900/95 px-5 py-3 shadow-neon backdrop-blur-md"
+                className="pointer-events-none absolute bottom-4 left-4 right-4 flex items-center justify-between rounded-2xl border border-lime-400/50 bg-slate-900 px-5 py-3 shadow-card"
               >
                 <div>
                   <div className="font-mono text-[11px] font-bold uppercase tracking-widest text-lime-300">

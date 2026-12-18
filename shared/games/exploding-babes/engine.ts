@@ -878,9 +878,9 @@ export const explodingBabesEngine: GameEngineModule<
 > = {
   id: 'exploding-babes',
   name: 'Exploding Babes',
-  tagline: 'Defuse the heat, Nope your friends, survive the deck',
+  tagline: 'Avoid the bomb and stay in the game',
   description:
-    'Russian-roulette anime card battle with Cyberpunk, Fantasy & Medieval themes! Slam NOPE within 4s, drop expansion chaos cards, and hide Bombs back in the deck.',
+    'Draw cards, play actions, and defuse a bomb if you draw one. Use Nope cards to cancel actions.',
   category: 'card',
   accentColor: '#f472b6',
   minPlayers: 2,

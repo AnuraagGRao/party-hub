@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { PLAYER_AVATARS, PLAYER_COLORS } from '../../../shared/protocol.ts';
 import { isValidRoomCode, normalizeRoomCode } from '../../../shared/roomCode.ts';
 import {
@@ -74,23 +74,25 @@ export const JoinScreen: React.FC<JoinScreenProps> = ({
           onClick={onBack}
           className="text-sm font-semibold text-slate-400 hover:text-white"
         >
-          ← Back
+          <span className="inline-flex items-center gap-1">
+            <ArrowLeft className="h-4 w-4" />
+            Back
+          </span>
         </button>
 
         <div className="mt-4 flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-cyan-400" />
           <h1 className="font-display text-2xl font-bold text-white">
             Join Room
           </h1>
         </div>
         <p className="mt-1 text-sm text-slate-400">
-          No account needed. Enter the 4-letter TV code and pick your vibe.
+          Enter the room code, then choose a name and avatar.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-5">
           {/* Room Code */}
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <label className="mb-1.5 block text-sm font-medium text-slate-300">
               Room Code
             </label>
             <input
@@ -108,7 +110,7 @@ export const JoinScreen: React.FC<JoinScreenProps> = ({
 
           {/* Nickname */}
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <label className="mb-1.5 block text-sm font-medium text-slate-300">
               Nickname
             </label>
             <input
@@ -123,7 +125,7 @@ export const JoinScreen: React.FC<JoinScreenProps> = ({
 
           {/* Avatar Picker */}
           <div>
-            <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <label className="mb-2 block text-sm font-medium text-slate-300">
               Avatar
             </label>
             <div className="grid grid-cols-8 gap-2">
@@ -149,7 +151,7 @@ export const JoinScreen: React.FC<JoinScreenProps> = ({
 
           {/* Color Picker */}
           <div>
-            <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <label className="mb-2 block text-sm font-medium text-slate-300">
               Player Color
             </label>
             <div className="grid grid-cols-5 gap-2.5">

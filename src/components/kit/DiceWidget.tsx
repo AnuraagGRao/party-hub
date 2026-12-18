@@ -33,8 +33,7 @@ export const DiceWidget: React.FC<DiceWidgetProps> = ({
       transition={{ type: 'spring', stiffness: 360, damping: 18 }}
       className={`${boxClass} grid grid-cols-3 grid-rows-3 place-items-center border-2 bg-slate-900 shadow-card`}
       style={{
-        borderColor: value ? accentColor : '#334155',
-        boxShadow: value ? `0 0 28px ${accentColor}38` : undefined
+        borderColor: value ? accentColor : '#334155'
       }}
     >
       {value ? (

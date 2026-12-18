@@ -92,8 +92,7 @@ export const Connect4ControllerView: React.FC<
           borderColor: privateState.isMyTurn ? myColor : '#1e293b',
           backgroundColor: privateState.isMyTurn
             ? `${myColor}1c`
-            : 'rgba(15, 23, 42, 0.78)',
-          boxShadow: privateState.isMyTurn ? `0 0 26px ${myColor}30` : undefined
+            : 'rgba(15, 23, 42, 0.78)'
         }}
       >
         <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
@@ -166,8 +165,7 @@ export const Connect4ControllerView: React.FC<
                       : 'cursor-not-allowed border-slate-800/80 bg-slate-950/75 text-slate-500 opacity-55'
                   }`}
                   style={{
-                    borderColor: isPlayable ? myColor : undefined,
-                    boxShadow: isPlayable ? `0 0 18px ${myColor}2e` : undefined
+                    borderColor: isPlayable ? myColor : undefined
                   }}
                 >
                   {/* Column Number */}
@@ -192,8 +190,7 @@ export const Connect4ControllerView: React.FC<
                           className="h-3 w-3 rounded-full border"
                           style={{
                             borderColor: dotColor ?? '#334155',
-                            backgroundColor: dotColor ?? '#020617',
-                            boxShadow: dotColor ? `0 0 6px ${dotColor}80` : undefined
+                            backgroundColor: dotColor ?? '#020617'
                           }}
                         />
                       );

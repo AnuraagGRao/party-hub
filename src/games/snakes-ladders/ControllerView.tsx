@@ -118,7 +118,7 @@ export const SnakesLaddersControllerView: React.FC<
             style={{ backgroundColor: me.color }}
           >
             <Dices className="h-8 w-8" />
-            ROLL DICE
+            Roll dice
           </button>
         ) : (
           <div className="w-full rounded-2xl border border-slate-800 bg-slate-900/70 px-5 py-4 text-center text-sm text-slate-400">
@@ -161,12 +161,12 @@ export const SnakesLaddersControllerView: React.FC<
           <div className="flex items-center gap-3 font-mono">
             {nextLadderAhead && (
               <span className="text-emerald-400">
-                🪜 {nextLadderAhead}→{LADDERS[nextLadderAhead]}
+                Ladder ahead: {nextLadderAhead} → {LADDERS[nextLadderAhead]}
               </span>
             )}
             {nextSnakeAhead && (
               <span className="text-rose-400">
-                🐍 {nextSnakeAhead}→{SNAKES[nextSnakeAhead]}
+                Snake ahead: {nextSnakeAhead} → {SNAKES[nextSnakeAhead]}
               </span>
             )}
           </div>

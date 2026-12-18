@@ -121,9 +121,9 @@ export const connect4Engine: GameEngineModule<
 > = {
   id: 'connect4',
   name: 'Connect 4',
-  tagline: 'Drop discs, claim four in a row',
+  tagline: 'Connect four discs in a row',
   description:
-    'Head-to-head vertical grid showdown. Take turns dropping discs down the 7x6 board to line up 4 horizontally, vertically, or diagonally.',
+    'Take turns dropping discs into a 7×6 grid. Connect four horizontally, vertically, or diagonally to win.',
   category: 'board',
   accentColor: '#fbbf24',
   minPlayers: 2,

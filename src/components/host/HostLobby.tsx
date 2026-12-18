@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Crown, Play, Users, Volume2, VolumeX, Wifi } from 'lucide-react';
+import { Crown, Play, Users, Volume2, VolumeX } from 'lucide-react';
 import { GAME_CATALOG } from '../../../shared/serverRegistry.ts';
 import type { ClientMessage, Player, RoomMeta } from '../../../shared/protocol.ts';
 import { hostAudio } from '../../lib/audio.ts';
@@ -51,13 +51,10 @@ export const HostLobby: React.FC<HostLobbyProps> = ({
   return (
     <div className="grid h-full grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Left Column: Room Code + QR + Players */}
-      <div className="flex flex-col justify-between gap-5 rounded-3xl border border-slate-800/90 bg-slate-900/75 p-6 shadow-card backdrop-blur-xl lg:col-span-4">
+      <div className="flex flex-col justify-between gap-5 rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-card lg:col-span-4">
         <div>
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-cyan-300">
-              <Wifi className="h-3.5 w-3.5" />
-              Scan or Enter Code
-            </span>
+            <p className="text-sm font-semibold text-slate-300">Join on a phone</p>
             <button
               data-tv-focus
               onClick={toggleMute}
@@ -76,19 +73,19 @@ export const HostLobby: React.FC<HostLobbyProps> = ({
               className="tactile-btn mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-400/60 bg-amber-400/15 px-4 py-3 font-display text-base font-bold text-amber-200 shadow-neon hover:bg-amber-400/25"
             >
               <Volume2 className="h-5 w-5" />
-              Press OK / Click to Enable TV Sound
+              Enable TV sound
             </button>
           )}
 
           <div className="mt-5 flex flex-col items-center rounded-2xl border border-slate-800 bg-slate-950/80 p-5 text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+            <p className="text-xs text-slate-400">
               {window.location.host}
             </p>
             <div className="mt-2 font-mono text-6xl font-extrabold tracking-[0.22em] text-white">
               {meta.code}
             </div>
             {qrDataUrl && (
-              <div className="mt-4 overflow-hidden rounded-2xl border-4 border-white bg-white p-1.5 shadow-neon">
+              <div className="mt-4 overflow-hidden rounded-2xl border-4 border-white bg-white p-1.5">
                 <img src={qrDataUrl} alt={`Join ${meta.code}`} className="h-44 w-44" />
               </div>
             )}
@@ -109,7 +106,7 @@ export const HostLobby: React.FC<HostLobbyProps> = ({
 
           {players.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-700/80 bg-slate-950/40 px-4 py-6 text-center text-sm text-slate-400">
-              Waiting for the first phone to join... First player becomes VIP!
+              Waiting for a player to join. The first player can choose and start the game.
             </div>
           ) : (
             <div className="flex flex-wrap gap-2.5">
@@ -142,20 +139,17 @@ export const HostLobby: React.FC<HostLobbyProps> = ({
       </div>
 
       {/* Right Column: Game Catalog & Start */}
-      <div className="flex flex-col justify-between gap-5 rounded-3xl border border-slate-800/90 bg-slate-900/65 p-6 shadow-card backdrop-blur-xl lg:col-span-8">
+      <div className="flex flex-col justify-between gap-5 rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-card lg:col-span-8">
         <div>
           <div className="flex items-end justify-between">
             <div>
               <h2 className="font-display text-3xl font-bold tracking-tight text-white">
-                Choose Tonight&apos;s Game
+                Choose a game
               </h2>
               <p className="mt-1 text-sm text-slate-400">
-                The VIP can switch games &amp; rules from their phone, or select with TV remote.
+                The first player can change the game and rules from their phone. You can also use the TV remote.
               </p>
             </div>
-            <span className="rounded-full border border-slate-700 bg-slate-800 px-3 py-1 font-mono text-xs text-slate-300">
-              {GAME_CATALOG.length} GAMES READY
-            </span>
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -175,20 +169,19 @@ export const HostLobby: React.FC<HostLobbyProps> = ({
                       : 'border-slate-800 bg-slate-950/60 hover:border-slate-600'
                   }`}
                   style={{
-                    borderColor: active ? game.accentColor : undefined,
-                    boxShadow: active ? `0 0 24px ${game.accentColor}30` : undefined
+                    borderColor: active ? game.accentColor : undefined
                   }}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className="rounded-md px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-slate-950"
+                        className="rounded-md px-2 py-0.5 text-[10px] font-semibold text-slate-950"
                         style={{ backgroundColor: game.accentColor }}
                       >
                         {game.category}
                       </span>
-                      <span className="font-mono text-xs font-semibold text-slate-300">
-                        {game.minPlayers}–{game.maxPlayers}P
+                      <span className="text-xs font-medium text-slate-300">
+                        {game.minPlayers}–{game.maxPlayers} players
                       </span>
                     </div>
                     <h3 className="mt-2 font-display text-lg font-bold leading-snug text-white">
@@ -207,8 +200,8 @@ export const HostLobby: React.FC<HostLobbyProps> = ({
         {/* Footer Launch Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-950/75 p-4">
           <div className="max-w-xl">
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Selected Game ({selectedGame.minPlayers}–{selectedGame.maxPlayers} players)
+            <div className="text-sm text-slate-400">
+              {selectedGame.minPlayers}–{selectedGame.maxPlayers} players
             </div>
             <div className="font-display text-xl font-bold text-white">
               {selectedGame.name}

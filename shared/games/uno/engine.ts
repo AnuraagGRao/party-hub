@@ -129,9 +129,9 @@ export const unoEngine: GameEngineModule<
 > = {
   id: 'uno',
   name: 'Neon Flip (Uno)',
-  tagline: 'Match neon hues, stack +2s, and yell UNO fast',
+  tagline: 'Match cards and call UNO',
   description:
-    'Race to empty your hand by matching colors or numbers. Drop Skips, Reverses, +2 chains, and Wild +4s—and catch anyone who forgets to shout UNO!',
+    'Match the color or number on the discard pile. Play action cards, and call UNO when you have one card left.',
   category: 'card',
   accentColor: '#f43f5e',
   minPlayers: 2,

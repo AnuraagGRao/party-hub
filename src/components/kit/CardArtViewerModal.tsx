@@ -58,7 +58,7 @@ export const CardArtViewerModal: React.FC<CardArtViewerModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 p-4"
         >
           <motion.div
             initial={{ scale: 0.92, y: 12 }}
@@ -66,16 +66,13 @@ export const CardArtViewerModal: React.FC<CardArtViewerModalProps> = ({
             exit={{ scale: 0.94, opacity: 0 }}
             onClick={(e) => e.stopPropagation()}
             className="relative flex max-h-[92vh] w-full max-w-sm flex-col overflow-hidden rounded-3xl border-2 bg-slate-900 shadow-card"
-            style={{
-              borderColor: card.accentColor,
-              boxShadow: `0 0 40px -10px ${card.accentColor}88`
-            }}
+            style={{ borderColor: card.accentColor }}
           >
             <button
               type="button"
               onClick={onClose}
               aria-label="Close card viewer"
-              className="absolute right-3 top-3 z-20 rounded-full border border-slate-700/80 bg-slate-950/85 p-2 text-slate-200 backdrop-blur-sm hover:border-white hover:text-white"
+              className="absolute right-3 top-3 z-20 rounded-full border border-slate-700 bg-slate-950 p-2 text-slate-200 hover:border-white hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -105,8 +102,8 @@ export const CardArtViewerModal: React.FC<CardArtViewerModalProps> = ({
               {card.censored && (
                 <div className="absolute inset-0 flex items-center justify-center bg-slate-950/35">
                   <div className="w-[115%] -rotate-6 border-y-2 border-pink-400 bg-slate-950/95 py-2 text-center shadow-lg">
-                    <span className="font-mono text-sm font-black uppercase tracking-[0.25em] text-pink-400">
-                      [ CENSORED FOR TV ]
+                    <span className="text-sm font-bold text-pink-400">
+                      Censored for TV
                     </span>
                   </div>
                 </div>
@@ -117,7 +114,7 @@ export const CardArtViewerModal: React.FC<CardArtViewerModalProps> = ({
               <div>
                 {card.badge && (
                   <span
-                    className="mb-1.5 inline-block rounded-md px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-950"
+                    className="mb-1.5 inline-block rounded-md px-2 py-0.5 text-[10px] font-semibold text-slate-950"
                     style={{ backgroundColor: card.accentColor }}
                   >
                     {card.badge}
@@ -143,7 +140,7 @@ export const CardArtViewerModal: React.FC<CardArtViewerModalProps> = ({
                       onClose();
                       onPlay(id);
                     }}
-                    className="tactile-btn flex flex-1 items-center justify-center gap-2 rounded-2xl py-3 font-display text-sm font-black uppercase tracking-wider text-slate-950"
+                    className="tactile-btn flex flex-1 items-center justify-center gap-2 rounded-2xl py-3 font-display text-sm font-bold text-slate-950"
                     style={{ backgroundColor: card.accentColor }}
                   >
                     <Play className="h-4 w-4 fill-current" />

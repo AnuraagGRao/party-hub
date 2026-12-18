@@ -576,7 +576,7 @@ export const MonopolyDealControllerView: React.FC<
 
       {/* Wild Card Color Picker / Move Wild Modal */}
       {(modalCard?.kind === 'property' && modalCard.isWild) || movingWild ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/80 p-4 backdrop-blur-sm sm:items-center">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/90 p-4 sm:items-center">
           <div className="w-full max-w-md rounded-3xl border border-slate-700 bg-slate-900 p-5 shadow-card">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-xl font-bold text-white">
@@ -644,7 +644,7 @@ export const MonopolyDealControllerView: React.FC<
 
       {/* Action Card Target Picker / Bank Modal */}
       {modalCard && modalCard.kind === 'action' && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/80 p-4 backdrop-blur-sm sm:items-center">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/90 p-4 sm:items-center">
           <div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-700 bg-slate-900 p-5 shadow-card">
             <div className="flex items-center justify-between">
               <div>

@@ -119,9 +119,9 @@ export const codenamesEngine: GameEngineModule<
 > = {
   id: 'codenames',
   name: 'Codenames',
-  tagline: 'Spymasters drop 1-word clues. Operatives decode the grid.',
+  tagline: 'Give clues to find your team’s words',
   description:
-    'Two rival spy teams race to contact all their agents on a 5x5 codename board while avoiding bystanders and the instant-loss Assassin.',
+    'Two teams take turns giving one-word clues and guessing words on the board. Avoid the other team’s words, bystanders, and the assassin.',
   category: 'social',
   accentColor: '#fb7185',
   minPlayers: 4,

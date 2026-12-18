@@ -86,7 +86,7 @@ export const Connect4HostView: React.FC<HostGameViewProps<Connect4PublicView>> =
           </div>
 
           {/* Board Frame */}
-          <div className="relative rounded-3xl border-2 border-amber-400/35 bg-slate-900/95 p-3.5 shadow-[0_0_50px_rgba(251,191,36,0.12)] backdrop-blur-xl sm:p-5">
+          <div className="relative rounded-3xl border-2 border-amber-400/35 bg-slate-900 p-3.5 shadow-card sm:p-5">
             <div className="grid aspect-[7/6] w-full grid-cols-7 grid-rows-6 gap-2.5 sm:gap-3.5">
               {state.board.map((row, r) =>
                 row.map((cell, c) => {
@@ -107,21 +107,10 @@ export const Connect4HostView: React.FC<HostGameViewProps<Connect4PublicView>> =
                           initial={{ y: -260, opacity: 0.92 }}
                           animate={
                             isWinCell
-                              ? { y: 0, opacity: 1, scale: [1, 1.09, 1] }
+                              ? { y: 0, opacity: 1, scale: 1 }
                               : { y: 0, opacity: dimmed ? 0.42 : 1, scale: 1 }
                           }
-                          transition={
-                            isWinCell
-                              ? {
-                                  y: { type: 'spring', stiffness: 320, damping: 22 },
-                                  scale: {
-                                    repeat: Infinity,
-                                    duration: 1.15,
-                                    ease: 'easeInOut'
-                                  }
-                                }
-                              : { type: 'spring', stiffness: 320, damping: 22 }
-                          }
+                          transition={{ type: 'spring', stiffness: 320, damping: 22 }}
                           className={`h-full w-full rounded-full ${
                             isWinCell
                               ? 'ring-4 ring-white'
@@ -130,10 +119,7 @@ export const Connect4HostView: React.FC<HostGameViewProps<Connect4PublicView>> =
                               : ''
                           }`}
                           style={{
-                            background: `radial-gradient(circle at 32% 28%, #ffffff55 0%, ${discColor} 38%, ${discColor}cc 100%)`,
-                            boxShadow: isWinCell
-                              ? `0 0 28px ${discColor}, 0 0 14px rgba(255,255,255,0.75)`
-                              : `inset 0 -4px 8px rgba(0,0,0,0.45), 0 0 16px ${discColor}55`
+                            backgroundColor: discColor
                           }}
                         />
                       )}
@@ -154,7 +140,7 @@ export const Connect4HostView: React.FC<HostGameViewProps<Connect4PublicView>> =
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="rounded-3xl border-2 border-amber-400/55 bg-amber-400/10 p-5 shadow-card backdrop-blur-md"
+            className="rounded-3xl border-2 border-amber-400/55 bg-amber-400/10 p-5 shadow-card"
           >
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-400/20 text-amber-300">
@@ -210,15 +196,14 @@ export const Connect4HostView: React.FC<HostGameViewProps<Connect4PublicView>> =
                   key={pid}
                   className="flex items-center justify-between rounded-2xl border bg-slate-950/75 px-4 py-3 transition-all"
                   style={{
-                    borderColor: isActive ? discColor : '#1e293b',
-                    boxShadow: isActive ? `0 0 22px ${discColor}26` : undefined
+                    borderColor: isActive ? discColor : '#1e293b'
                   }}
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <div
                       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl ring-2 ring-white/20"
                       style={{
-                        background: `radial-gradient(circle at 32% 28%, #ffffff44 0%, ${discColor} 45%, ${discColor}cc 100%)`
+                        backgroundColor: discColor
                       }}
                     >
                       {p?.avatar ?? '●'}
@@ -246,8 +231,7 @@ export const Connect4HostView: React.FC<HostGameViewProps<Connect4PublicView>> =
                               className="h-3.5 w-3.5 rounded-full border transition-all"
                               style={{
                                 borderColor: earned ? discColor : '#334155',
-                                backgroundColor: earned ? discColor : '#0f172a',
-                                boxShadow: earned ? `0 0 10px ${discColor}` : undefined
+                                backgroundColor: earned ? discColor : '#0f172a'
                               }}
                             />
                           );

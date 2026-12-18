@@ -36,9 +36,9 @@ export const snakesLaddersEngine: GameEngineModule<
 > = {
   id: 'snakes-ladders',
   name: 'Snakes & Ladders',
-  tagline: 'Climb the neon ladders, dodge the venomous snakes',
+  tagline: 'Move up ladders and down snakes',
   description:
-    'Race from 1 to 100 across a classic 10x10 zig-zag board. Hit glowing ladders to vault ahead, avoid crimson snakes, and nail the finish!',
+    'Roll to move from square 1 to 100. Ladders move you forward, and snakes send you back.',
   category: 'board',
   accentColor: '#10b981',
   minPlayers: 2,

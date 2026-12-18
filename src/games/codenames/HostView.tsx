@@ -14,13 +14,13 @@ import { ResultPodium } from '../../components/kit/ResultPodium.tsx';
 function getRevealedCardClasses(role: CardRole | null): string {
   switch (role) {
     case 'RED':
-      return 'border-rose-400 bg-rose-500/25 text-rose-100 shadow-[0_0_24px_rgba(251,113,133,0.28)]';
+      return 'border-rose-400 bg-rose-500/25 text-rose-100';
     case 'BLUE':
-      return 'border-sky-400 bg-sky-500/25 text-sky-100 shadow-[0_0_24px_rgba(56,189,248,0.28)]';
+      return 'border-sky-400 bg-sky-500/25 text-sky-100';
     case 'NEUTRAL':
       return 'border-amber-200/35 bg-amber-200/10 text-amber-100/75';
     case 'ASSASSIN':
-      return 'border-rose-600 bg-slate-950 text-rose-400 shadow-[0_0_26px_rgba(225,29,72,0.45)]';
+      return 'border-rose-600 bg-slate-950 text-rose-400';
     default:
       return 'border-slate-700/80 bg-slate-950/90 text-white';
   }
@@ -51,9 +51,9 @@ const TeamRosterCard: React.FC<{
 }> = ({ team, memberIds, spymasterId, players, isActive, remaining }) => {
   const isRed = team === 'RED';
   const borderClass = isActive
-    ? isRed
-      ? 'border-rose-400 shadow-[0_0_28px_rgba(251,113,133,0.22)]'
-      : 'border-sky-400 shadow-[0_0_28px_rgba(56,189,248,0.22)]'
+      ? isRed
+        ? 'border-rose-400'
+        : 'border-sky-400'
     : 'border-slate-800';
 
   return (
@@ -219,7 +219,7 @@ export const CodenamesHostView: React.FC<HostGameViewProps<CodenamesPublicView>>
         <div
           className={`flex items-center justify-between rounded-2xl border px-5 py-3 lg:col-span-3 ${
             isRedTurn
-              ? 'border-rose-400 bg-rose-500/15 shadow-[0_0_24px_rgba(251,113,133,0.22)]'
+              ? 'border-rose-400 bg-rose-500/15'
               : 'border-slate-800 bg-slate-900/80'
           }`}
         >
@@ -279,7 +279,9 @@ export const CodenamesHostView: React.FC<HostGameViewProps<CodenamesPublicView>>
           ) : (
             <div className="flex w-full items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="text-2xl">{activeSpymaster?.avatar ?? '🕵️'}</span>
+                <span className="text-2xl">
+                  {activeSpymaster?.avatar ?? <Shield className="h-6 w-6 text-slate-400" />}
+                </span>
                 <div>
                   <div className="font-mono text-[11px] font-bold uppercase tracking-widest text-slate-400">
                     Spymaster Encoding Clue
@@ -303,7 +305,7 @@ export const CodenamesHostView: React.FC<HostGameViewProps<CodenamesPublicView>>
         <div
           className={`flex items-center justify-between rounded-2xl border px-5 py-3 lg:col-span-3 ${
             !isRedTurn
-              ? 'border-sky-400 bg-sky-500/15 shadow-[0_0_24px_rgba(56,189,248,0.22)]'
+              ? 'border-sky-400 bg-sky-500/15'
               : 'border-slate-800 bg-slate-900/80'
           }`}
         >

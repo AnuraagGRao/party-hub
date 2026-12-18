@@ -1,5 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LogOut, Pause, RotateCcw, SkipForward, Volume2, VolumeX } from 'lucide-react';
+import { LogOut, Pause, RotateCcw, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
 import type { SfxCue } from '../../../shared/protocol.ts';
 import { hostAudio } from '../../lib/audio.ts';
 import { installTVDpadNavigation } from '../../lib/dpad.ts';
@@ -104,8 +104,8 @@ export const HostShell: React.FC<HostShellProps> = ({
     return (
       <div className="stage-bg flex min-h-screen flex-col items-center justify-center p-8 text-center">
         <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-8 shadow-card">
-          <p className="font-mono text-sm uppercase tracking-widest text-cyan-300">
-            {status === 'closed' ? 'Room Closed' : 'Connecting Stage'}
+          <p className="text-sm font-semibold text-cyan-300">
+            {status === 'closed' ? 'Room closed' : 'Connecting to room'}
           </p>
           <h1 className="mt-2 font-display text-4xl font-bold text-white">
             Room {roomCode}
@@ -128,8 +128,7 @@ export const HostShell: React.FC<HostShellProps> = ({
 
   return (
     <div className="stage-bg flex min-h-screen flex-col justify-between p-6 sm:p-8">
-      {/* Top 10-foot Header (within 24-32px TV overscan safe zone) */}
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800/80 bg-slate-900/70 px-5 py-3 backdrop-blur-md">
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900 px-5 py-3">
         <div className="flex items-center gap-4">
           <span className="font-display text-xl font-bold tracking-tight text-white">
             Party<span className="text-cyan-400">Hub</span>
@@ -139,7 +138,7 @@ export const HostShell: React.FC<HostShellProps> = ({
           </span>
           {sync.meta.status !== 'LOBBY' && (
             <span
-              className="rounded-lg px-2.5 py-0.5 font-mono text-xs font-bold uppercase text-slate-950"
+              className="rounded-lg px-2.5 py-0.5 text-xs font-bold text-slate-950"
               style={{ backgroundColor: gameUI.accentColor }}
             >
               {gameUI.name}
@@ -150,8 +149,8 @@ export const HostShell: React.FC<HostShellProps> = ({
 
         <div className="flex items-center gap-2.5">
           {status === 'reconnecting' && (
-            <span className="animate-pulse rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-300">
-              Reconnecting...
+            <span className="rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-300">
+              Reconnecting…
             </span>
           )}
 
@@ -207,11 +206,19 @@ export const HostShell: React.FC<HostShellProps> = ({
 
       {error && (
         <div
-          onClick={clearError}
+          role="alert"
           className="mb-3 flex items-center justify-between rounded-2xl border border-rose-500/50 bg-rose-500/15 px-5 py-3 text-sm font-medium text-rose-200"
         >
           <span>{error}</span>
-          <span className="text-xs text-rose-300/80">Tap to dismiss</span>
+          <button
+            type="button"
+            data-tv-focus
+            onClick={clearError}
+            aria-label="Dismiss error"
+            className="rounded-lg p-1 text-rose-200 hover:bg-rose-500/20"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
       )}
 
@@ -229,8 +236,8 @@ export const HostShell: React.FC<HostShellProps> = ({
           <Suspense
             fallback={
               <div className="flex h-full min-h-[360px] items-center justify-center">
-                <div className="rounded-2xl border border-slate-800 bg-slate-900/80 px-6 py-4 font-mono text-sm text-cyan-300">
-                  Loading {gameUI.name}...
+                <div className="rounded-2xl border border-slate-800 bg-slate-900 px-6 py-4 text-sm text-cyan-300">
+                  Loading {gameUI.name}…
                 </div>
               </div>
             }
@@ -252,14 +259,14 @@ export const HostShell: React.FC<HostShellProps> = ({
         <div
           ref={pauseModalRef}
           data-tv-focus-scope="active"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-6 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-6"
         >
           <div className="w-full max-w-md space-y-3 rounded-3xl border border-slate-700 bg-slate-900 p-7 text-center shadow-card">
-            <div className="font-mono text-xs uppercase tracking-widest text-cyan-300">
-              TV Stage Menu • Room {sync.meta.code}
+            <div className="text-sm font-medium text-slate-400">
+              Room {sync.meta.code}
             </div>
             <h2 className="font-display text-2xl font-bold text-white">
-              Game Paused
+              Room menu
             </h2>
             <div className="mt-4 flex flex-col gap-3">
               <button

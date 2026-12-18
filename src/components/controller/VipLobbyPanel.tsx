@@ -33,8 +33,8 @@ export const VipLobbyPanel: React.FC<VipLobbyPanelProps> = ({
     return (
       <div className="space-y-4">
         <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-5">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Next Up
+          <div className="text-sm font-medium text-slate-400">
+            Next game
           </div>
           <h2 className="mt-1 font-display text-2xl font-bold text-white">
             {selected.name}
@@ -56,13 +56,13 @@ export const VipLobbyPanel: React.FC<VipLobbyPanelProps> = ({
     <div className="space-y-5">
       <div className="flex items-center gap-2 rounded-2xl border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-sm font-semibold text-amber-200">
         <Crown className="h-4 w-4 text-amber-400" />
-        You&apos;re the VIP — pick the game &amp; launch when ready!
+        You&apos;re running this room. Choose a game and start when ready.
       </div>
 
       {/* Game Selector */}
       <div>
-        <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-          Select Game ({GAME_CATALOG.length})
+        <div className="mb-2 text-sm font-medium text-slate-400">
+          Choose a game
         </div>
         <div className="grid max-h-64 grid-cols-1 gap-2 overflow-y-auto pr-1">
           {GAME_CATALOG.map((g) => {
@@ -99,7 +99,7 @@ export const VipLobbyPanel: React.FC<VipLobbyPanelProps> = ({
       {/* Game Rules / Settings */}
       {selected.settingsSchema.length > 0 && (
         <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-          <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <div className="mb-3 flex items-center gap-2 text-sm font-medium text-slate-400">
             <Settings2 className="h-3.5 w-3.5" />
             {selected.name} Rules
           </div>
@@ -175,8 +175,8 @@ export const VipLobbyPanel: React.FC<VipLobbyPanelProps> = ({
       {/* Kick controls if needed */}
       {players.length > 1 && (
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-          <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Room Seats ({connectedCount})
+          <div className="mb-2 text-sm font-medium text-slate-400">
+            Players ({connectedCount})
           </div>
           <div className="space-y-2">
             {players.map((p) => (

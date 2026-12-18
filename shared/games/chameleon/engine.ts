@@ -103,9 +103,9 @@ export const chameleonEngine: GameEngineModule<
 > = {
   id: 'chameleon',
   name: 'Chameleon',
-  tagline: 'One imposter, sixteen words, pure bluff',
+  tagline: 'Give clues and identify the Chameleon',
   description:
-    'Everyone sees the 4x4 word grid on the TV. Crewmates get the secret word on their phone; one Chameleon gets nothing and has to bluff through 1-word clues.',
+    'Most players receive a secret word. The Chameleon does not and must infer it from the clues. Vote to identify the Chameleon.',
   category: 'social',
   accentColor: '#a855f7',
   minPlayers: 3,

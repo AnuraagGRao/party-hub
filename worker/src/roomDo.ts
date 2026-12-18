@@ -416,7 +416,7 @@ export class RoomDO extends DurableObject {
             return;
           }
           const engine = getEngine(current.meta.selectedGameId);
-          const activePlayers = current.players.filter((p) => p.connected);
+          let activePlayers = current.players.filter((p) => p.connected);
           if (activePlayers.length < engine.minPlayers) {
             senderError = {
               code: 'NOT_ENOUGH_PLAYERS',
@@ -430,6 +430,13 @@ export class RoomDO extends DurableObject {
               message: `${engine.name} supports up to ${engine.maxPlayers} players (${activePlayers.length} connected).`
             };
             return;
+          }
+
+          // Auto-fill 4th seat with an AI bot when 3 players launch Chess (14×14 4-player cross)
+          if (engine.id === 'chess' && activePlayers.length === 3) {
+            const autoBot = createBotPlayer(current.players);
+            current.players.push(autoBot);
+            activePlayers = [...activePlayers, autoBot];
           }
 
           const settings = {

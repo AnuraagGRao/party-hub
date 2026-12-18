@@ -21,7 +21,10 @@ describe('chessEngine', () => {
     state = chessEngine.reduce(state, { playerId: 'b', payload: { type: 'MOVE_PIECE', from: { r: 0, c: 3 }, to: { r: 4, c: 7 } } }, P, rng).state;
 
     expect(state.phase).toBe('FINISHED');
-    expect(state.winnerId).toBe('b');
+    expect(state.variant).not.toBe('4p');
+    if (state.variant !== '4p') {
+      expect(state.winnerId).toBe('b');
+    }
     expect(state.inCheck).toBe(true);
     expect(chessEngine.getWinners?.(state)).toEqual(['b']);
   });

@@ -1,6 +1,16 @@
 import type { GameEngineModule } from '../../engine.ts';
 import type { Player } from '../../protocol.ts';
+import {
+  create4PState,
+  get4PPrivateView,
+  get4PPublicView,
+  get4PWinners,
+  on4PForceSkip,
+  on4PPlayerRemoved,
+  reduce4P
+} from './fourPlayer.ts';
 import type {
+  Chess2PState,
   ChessAction,
   ChessCastlingRights,
   ChessColor,
@@ -325,30 +335,48 @@ export const chessEngine: GameEngineModule<
 > = {
   id: 'chess',
   name: 'Chess',
-  tagline: 'Classic 8×8 strategy, checkmate wins',
+  tagline: 'Classic 8×8 or 4-Player 14×14 Cross',
   description:
-    'Full-rules Chess on the TV board with private legal-move hints, castling, en passant, promotion, and captured piece tracking.',
+    '2 players launch classic 8×8 Chess; 3–4 players unlock the 14×14 Four-Player Cross board with FFA or 2v2 Teams, dead-grey checkmate blockers, and legal-move hints.',
   category: 'board',
   accentColor: '#eab308',
   minPlayers: 2,
-  maxPlayers: 2,
+  maxPlayers: 4,
   defaultSettings: {
-    highlightLegal: true
+    highlightLegal: true,
+    fourPlayerMode: 'ffa'
   },
   settingsSchema: [
     {
       key: 'highlightLegal',
       label: 'Show Legal Moves on Phone',
       type: 'boolean'
+    },
+    {
+      key: 'fourPlayerMode',
+      label: '4-Player Mode (3–4P)',
+      type: 'select',
+      options: [
+        { label: 'Free-For-All (Last King Standing)', value: 'ffa' },
+        { label: '2v2 Teams (Opposite Allies)', value: 'teams' }
+      ]
     }
   ],
 
   createInitialState(players, settings) {
+    const mergedSettings: ChessSettings = {
+      highlightLegal: settings?.highlightLegal ?? true,
+      fourPlayerMode: settings?.fourPlayerMode === 'teams' ? 'teams' : 'ffa'
+    };
+    if (players.length >= 3) {
+      return create4PState(players, mergedSettings);
+    }
     const white = players[0]?.id ?? 'p_1';
     const black = players[1]?.id ?? 'p_2';
     return {
       state: {
-        settings: { highlightLegal: settings?.highlightLegal ?? true },
+        variant: '2p',
+        settings: mergedSettings,
         phase: 'PLAYING',
         playerIds: [white, black],
         board: createInitialBoard(),
@@ -364,13 +392,16 @@ export const chessEngine: GameEngineModule<
         winnerId: null,
         isDraw: false,
         lastEventText: `${playerName(players, white)} (White) moves first.`
-      },
+      } satisfies Chess2PState,
       sfx: ['start', 'turn'],
       scheduleAlarmMs: null
     };
   },
 
   reduce(state, action, players) {
+    if (state.variant === '4p') {
+      return reduce4P(state, action);
+    }
     if (state.phase === 'FINISHED') {
       throw new Error('Match has already finished.');
     }
@@ -559,7 +590,17 @@ export const chessEngine: GameEngineModule<
     };
   },
 
+  onForceSkip(state) {
+    if (state.variant === '4p') {
+      return on4PForceSkip(state);
+    }
+    return { state };
+  },
+
   onPlayerRemoved(state, removedPlayerId, players) {
+    if (state.variant === '4p') {
+      return on4PPlayerRemoved(state, removedPlayerId);
+    }
     if (state.phase === 'FINISHED') return { state };
     const remaining = state.playerIds.find((id) => id !== removedPlayerId) ?? null;
     if (!remaining) return { state };
@@ -576,7 +617,11 @@ export const chessEngine: GameEngineModule<
   },
 
   getPublicView(state): ChessPublicView {
+    if (state.variant === '4p') {
+      return get4PPublicView(state);
+    }
     return {
+      variant: '2p',
       phase: state.phase,
       playerIds: [...state.playerIds] as [string, string],
       currentPlayerId: state.turn === 'w' ? state.playerIds[0] : state.playerIds[1],
@@ -595,6 +640,9 @@ export const chessEngine: GameEngineModule<
   },
 
   getPrivateView(state, playerId): ChessPrivateView {
+    if (state.variant === '4p') {
+      return get4PPrivateView(state, playerId);
+    }
     const myColor: ChessColor | null =
       state.playerIds[0] === playerId
         ? 'w'
@@ -615,6 +663,7 @@ export const chessEngine: GameEngineModule<
         }))
       : [];
     return {
+      variant: '2p',
       myColor,
       isMyTurn,
       highlightLegal: state.settings.highlightLegal,
@@ -623,6 +672,9 @@ export const chessEngine: GameEngineModule<
   },
 
   getWinners(state) {
+    if (state.variant === '4p') {
+      return get4PWinners(state);
+    }
     if (state.phase !== 'FINISHED') return null;
     if (state.winnerId) return [state.winnerId];
     return [...state.playerIds];

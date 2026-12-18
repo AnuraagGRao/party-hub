@@ -9,6 +9,7 @@ import type {
 import type { ControllerGameViewProps } from '../registry.ts';
 import { ResultPodium } from '../../components/kit/ResultPodium.tsx';
 import { triggerHaptic } from '../../lib/pwa.ts';
+import { Chess4PControllerView } from './FourPlayerViews.tsx';
 
 const GLYPH: Record<'w' | 'b', Record<ChessPieceKind, string>> = {
   w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' },
@@ -22,6 +23,20 @@ export const ChessControllerView: React.FC<
   const [pendingPromo, setPendingPromo] = useState<{ from: ChessSquareCoord; to: ChessSquareCoord } | null>(null);
 
   if (!publicState || !privateState) return null;
+
+  if (publicState.variant === '4p') {
+    return (
+      <Chess4PControllerView
+        publicState={publicState}
+        privateState={privateState}
+        players={players}
+        winners={winners}
+        isVip={isVip}
+        dispatch={dispatch}
+        onReturnToLobby={onReturnToLobby}
+      />
+    );
+  }
 
   if (publicState.phase === 'FINISHED' && winners && winners.length > 0) {
     return (
@@ -157,7 +172,7 @@ export const ChessControllerView: React.FC<
                   }}
                   className="tactile-btn rounded-2xl border border-slate-700 bg-slate-800 py-3 text-3xl text-amber-100 hover:border-amber-400"
                 >
-                  {GLYPH[privateState.myColor ?? 'w'][k]}
+                  {GLYPH[privateState.myColor === 'b' ? 'b' : 'w'][k]}
                 </button>
               ))}
             </div>

@@ -78,4 +78,27 @@ describe('lobby bots', () => {
       expect(steps).toBeGreaterThan(0);
     }
   });
+
+  it('plays 4-player chess with bots cleanly across FFA and 2v2 teams', () => {
+    for (const fourPlayerMode of ['ffa', 'teams'] as const) {
+      const rng = createSeededRng(fourPlayerMode === 'ffa' ? 303 : 404);
+      const engine = getEngine('chess');
+      const bots: Player[] = [];
+      for (let i = 0; i < 4; i++) bots.push(createBotPlayer(bots));
+      let state = engine.createInitialState(
+        bots,
+        { highlightLegal: true, fourPlayerMode },
+        rng
+      ).state;
+      let steps = 0;
+      while (!engine.getWinners?.(state) && steps < 40) {
+        const action = pickBotAction('chess', state, bots, rng);
+        expect(action).not.toBeNull();
+        if (!action) break;
+        state = engine.reduce(state, action, bots, rng).state;
+        steps++;
+      }
+      expect(steps).toBeGreaterThan(0);
+    }
+  });
 });

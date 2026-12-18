@@ -8,6 +8,7 @@ import type {
 import type { HostGameViewProps } from '../registry.ts';
 import { TurnBanner } from '../../components/kit/TurnBanner.tsx';
 import { ResultPodium } from '../../components/kit/ResultPodium.tsx';
+import { Chess4PHostView } from './FourPlayerViews.tsx';
 
 const PIECE_GLYPH: Record<'w' | 'b', Record<ChessPieceKind, string>> = {
   w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' },
@@ -41,6 +42,17 @@ export const ChessHostView: React.FC<HostGameViewProps<ChessPublicView>> = ({
   onExitToLobby
 }) => {
   if (!state) return null;
+
+  if (state.variant === '4p') {
+    return (
+      <Chess4PHostView
+        state={state}
+        players={players}
+        winners={winners}
+        onExitToLobby={onExitToLobby}
+      />
+    );
+  }
 
   if (state.phase === 'FINISHED' && winners && winners.length > 0) {
     return (

@@ -18,6 +18,23 @@ import type { HostGameViewProps } from '../registry.ts';
 import { TurnBanner } from '../../components/kit/TurnBanner.tsx';
 import { ResultPodium } from '../../components/kit/ResultPodium.tsx';
 
+function getUnoSpecialArtUrl(card: UnoCard): string | null {
+  switch (card.value) {
+    case 'skip':
+      return '/cards/uno/skip.webp';
+    case 'reverse':
+      return '/cards/uno/reverse.webp';
+    case 'draw2':
+      return '/cards/uno/draw2.webp';
+    case 'wild':
+      return '/cards/uno/wild.webp';
+    case 'wild4':
+      return '/cards/uno/wild4.webp';
+    default:
+      return null;
+  }
+}
+
 function cardDisplayValue(card: UnoCard): string {
   switch (card.value) {
     case 'skip':
@@ -165,18 +182,29 @@ export const UnoHostView: React.FC<HostGameViewProps<UnoPublicView>> = ({
                 borderColor: topCardColorHex
               }}
             >
-              {state.topCard.color === 'wild' && (
-                <div
-                  className="pointer-events-none absolute inset-0 opacity-20"
-                  style={{
-                    background:
-                      'conic-gradient(from 45deg, #f43f5e, #fbbf24, #34d399, #22d3ee, #f43f5e)'
-                  }}
+              {getUnoSpecialArtUrl(state.topCard) ? (
+                <img
+                  src={getUnoSpecialArtUrl(state.topCard)!}
+                  alt={cardDisplayValue(state.topCard)}
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top opacity-75"
                 />
+              ) : (
+                state.topCard.color === 'wild' && (
+                  <div
+                    className="pointer-events-none absolute inset-0 opacity-20"
+                    style={{
+                      background:
+                        'conic-gradient(from 45deg, #f43f5e, #fbbf24, #34d399, #22d3ee, #f43f5e)'
+                    }}
+                  />
+                )
+              )}
+              {getUnoSpecialArtUrl(state.topCard) && (
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/60 via-transparent to-slate-950/85" />
               )}
               <div className="relative z-10 flex w-full items-center justify-between">
                 <span
-                  className="font-mono text-sm font-black"
+                  className="font-mono text-sm font-black drop-shadow"
                   style={{ color: topCardColorHex }}
                 >
                   {pip}
@@ -191,7 +219,7 @@ export const UnoHostView: React.FC<HostGameViewProps<UnoPublicView>> = ({
                 className="relative z-10 flex items-center justify-center"
                 style={{ color: topCardColorHex }}
               >
-                {renderCardCenter(state.topCard)}
+                {getUnoSpecialArtUrl(state.topCard) ? null : renderCardCenter(state.topCard)}
               </div>
 
               <div className="relative z-10 flex w-full items-center justify-between">

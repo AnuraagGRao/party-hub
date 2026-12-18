@@ -11,8 +11,29 @@ import {
 } from '../../../shared/games/uno/types.ts';
 import type { ControllerGameViewProps } from '../registry.ts';
 import { CardHand, type CardHandItem } from '../../components/kit/CardHand.tsx';
+import {
+  CardArtViewerModal,
+  type InspectedCardData
+} from '../../components/kit/CardArtViewerModal.tsx';
 import { ResultPodium } from '../../components/kit/ResultPodium.tsx';
 import { triggerHaptic } from '../../lib/pwa.ts';
+
+function getUnoCardArtUrl(card: UnoCard): string | undefined {
+  switch (card.value) {
+    case 'skip':
+      return '/cards/uno/skip.webp';
+    case 'reverse':
+      return '/cards/uno/reverse.webp';
+    case 'draw2':
+      return '/cards/uno/draw2.webp';
+    case 'wild':
+      return '/cards/uno/wild.webp';
+    case 'wild4':
+      return '/cards/uno/wild4.webp';
+    default:
+      return undefined;
+  }
+}
 
 const WILD_COLORS: UnoColor[] = ['red', 'cyan', 'amber', 'emerald'];
 
@@ -74,6 +95,7 @@ export const UnoControllerView: React.FC<
 }) => {
   const wasTurnRef = useRef(false);
   const [pendingWildCardId, setPendingWildCardId] = useState<string | null>(null);
+  const [inspectedCard, setInspectedCard] = useState<InspectedCardData | null>(null);
 
   useEffect(() => {
     const nowTurn = Boolean(privateState?.isMyTurn);
@@ -111,8 +133,24 @@ export const UnoControllerView: React.FC<
     subtitle: cardSubtitle(card),
     badge: cardBadge(card),
     accentColor: cardAccent(card),
+    imageUrl: getUnoCardArtUrl(card),
     playable: playableSet.has(card.id)
   }));
+
+  const handleInspectCard = (cardId: string) => {
+    const item = handItems.find((h) => h.id === cardId);
+    if (!item) return;
+    setInspectedCard({
+      id: item.id,
+      title: item.title,
+      subtitle: item.subtitle,
+      badge: item.badge,
+      accentColor: item.accentColor,
+      imageUrl: item.imageUrl,
+      playable: item.playable,
+      actionLabel: item.playable ? 'Play Card' : undefined
+    });
+  };
 
   const handlePlayCard = (cardId: string) => {
     const card = privateState.myHand.find((c) => c.id === cardId);
@@ -278,7 +316,11 @@ export const UnoControllerView: React.FC<
             </span>
           )}
         </div>
-        <CardHand cards={handItems} onPlayCard={handlePlayCard} />
+        <CardHand
+          cards={handItems}
+          onPlayCard={handlePlayCard}
+          onInspectCard={handleInspectCard}
+        />
       </div>
 
       {/* 4-Color Wild Picker Modal */}
@@ -336,6 +378,14 @@ export const UnoControllerView: React.FC<
           </motion.div>
         )}
       </AnimatePresence>
+      <CardArtViewerModal
+        card={inspectedCard}
+        onClose={() => setInspectedCard(null)}
+        onPlay={(id) => {
+          setInspectedCard(null);
+          handlePlayCard(id);
+        }}
+      />
     </div>
   );
 };

@@ -8,6 +8,7 @@ export interface MemberSession {
 }
 
 const ART_TIER_KEY = 'ph_eb_art_tier';
+const AUTH_EVENT = 'ph-member-auth-changed';
 
 export function getStoredArtTier(): ArtTier {
   try {
@@ -24,6 +25,47 @@ export function setStoredArtTier(tier: ArtTier) {
     window.localStorage.setItem(ART_TIER_KEY, tier);
   } catch {
     // ignore storage failures
+  }
+}
+
+export function notifyMemberAuthChanged() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(AUTH_EVENT));
+  }
+}
+
+export async function createTvGrantToken(): Promise<string | null> {
+  try {
+    const res = await fetch('/api/auth/tv-grant', {
+      method: 'POST',
+      credentials: 'same-origin'
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { grantToken?: string };
+    return data.grantToken ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function redeemTvGrantToken(grantToken: string): Promise<boolean> {
+  try {
+    const res = await fetch('/api/auth/redeem-grant', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ grantToken })
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as MemberSession;
+    if (data.authenticated && data.canUnlockUnclad) {
+      setStoredArtTier('unclad');
+      notifyMemberAuthChanged();
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
   }
 }
 
@@ -88,6 +130,11 @@ export function useMemberArtTier() {
 
   useEffect(() => {
     refresh();
+    const onChanged = () => {
+      refresh();
+    };
+    window.addEventListener(AUTH_EVENT, onChanged);
+    return () => window.removeEventListener(AUTH_EVENT, onChanged);
   }, [refresh]);
 
   const setArtTier = useCallback(

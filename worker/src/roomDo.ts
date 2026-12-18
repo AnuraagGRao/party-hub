@@ -7,6 +7,7 @@ import type {
   SfxCue
 } from '../../shared/protocol.ts';
 import type { EngineOutput } from '../../shared/engine.ts';
+import { createBotPlayer, pickBotAction } from '../../shared/bots.ts';
 import { getEngine, DEFAULT_GAME_ID } from '../../shared/serverRegistry.ts';
 
 interface StoredRoom {
@@ -17,6 +18,7 @@ interface StoredRoom {
   playerTokens: Record<string, string>;
   gameState: any | null;
   phaseAlarmAt: number | null;
+  botAlarmAt?: number | null;
   idleExpiresAt: number;
   stateVersion: number;
 }
@@ -80,11 +82,31 @@ export class RoomDO extends DurableObject {
     }
     const nextAt = Math.min(
       room.phaseAlarmAt ?? Infinity,
+      room.botAlarmAt ?? Infinity,
       room.idleExpiresAt
     );
     if (Number.isFinite(nextAt)) {
       await this.ctx.storage.setAlarm(nextAt);
     }
+  }
+
+  private scheduleBotIfNeeded(room: StoredRoom) {
+    if (room.meta.status !== 'IN_GAME' || !room.gameState) {
+      room.botAlarmAt = null;
+      return;
+    }
+    const hasBots = room.players.some((p) => p.isBot && p.connected);
+    if (!hasBots) {
+      room.botAlarmAt = null;
+      return;
+    }
+    const nextBotMove = pickBotAction(
+      room.meta.selectedGameId,
+      room.gameState,
+      room.players,
+      Math.random
+    );
+    room.botAlarmAt = nextBotMove ? Date.now() + 750 : null;
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -127,6 +149,7 @@ export class RoomDO extends DurableObject {
           playerTokens: {},
           gameState: null,
           phaseAlarmAt: null,
+          botAlarmAt: null,
           idleExpiresAt: now + ROOM_TTL_MS,
           stateVersion: 1
         };
@@ -202,6 +225,25 @@ export class RoomDO extends DurableObject {
             playerId: player.id,
             color: player.color,
             points: capped
+          });
+        }
+      }
+      return;
+    }
+
+    // Relays authenticated phone TV art grant token to Host sockets (zero SQLite write)
+    if (msg.type === 'SYNC_TV_ART') {
+      if (!attachment || attachment.role !== 'PLAYER' || !attachment.playerId) return;
+      const player = room.players.find((p) => p.id === attachment.playerId);
+      if (!player) return;
+      for (const sock of this.ctx.getWebSockets()) {
+        if (sock.readyState !== WebSocket.OPEN) continue;
+        const att = sock.deserializeAttachment() as SocketAttachment | null;
+        if (att?.role === 'HOST') {
+          this.send(sock, {
+            type: 'TV_ART_GRANT',
+            grantToken: msg.grantToken,
+            fromName: player.name
           });
         }
       }
@@ -398,6 +440,43 @@ export class RoomDO extends DurableObject {
           current.meta.status = 'IN_GAME';
           current.gameState = out.state;
           sfxAfter = this.applyEngineOutputSync(current, out, ['start']);
+          this.scheduleBotIfNeeded(current);
+          this.persistRoom(current);
+          syncAfter = current;
+          shouldBroadcast = true;
+          return;
+        }
+
+        case 'ADD_BOT': {
+          if (!this.isVipOrHost(current, attachment)) return;
+          if (current.meta.status !== 'LOBBY') return;
+          const engine = getEngine(current.meta.selectedGameId);
+          const cap = Math.min(12, engine.maxPlayers);
+          if (current.players.length >= cap) {
+            senderError = {
+              code: 'ROOM_FULL',
+              message: `${engine.name} supports up to ${engine.maxPlayers} players.`
+            };
+            return;
+          }
+          const bot = createBotPlayer(current.players);
+          current.players.push(bot);
+          sfxAfter = ['join'];
+          this.persistRoom(current);
+          syncAfter = current;
+          shouldBroadcast = true;
+          return;
+        }
+
+        case 'REMOVE_BOT': {
+          if (!this.isVipOrHost(current, attachment)) return;
+          if (current.meta.status !== 'LOBBY') return;
+          const idx = current.players.findIndex(
+            (p) => p.id === msg.botId && Boolean(p.isBot)
+          );
+          if (idx === -1) return;
+          current.players.splice(idx, 1);
+          sfxAfter = ['leave'];
           this.persistRoom(current);
           syncAfter = current;
           shouldBroadcast = true;
@@ -417,6 +496,7 @@ export class RoomDO extends DurableObject {
             );
             current.gameState = out.state;
             sfxAfter = this.applyEngineOutputSync(current, out);
+            this.scheduleBotIfNeeded(current);
             this.persistRoom(current);
             syncAfter = current;
             shouldBroadcast = true;
@@ -437,6 +517,7 @@ export class RoomDO extends DurableObject {
           const out = engine.onForceSkip(current.gameState, current.players, Math.random);
           current.gameState = out.state;
           sfxAfter = this.applyEngineOutputSync(current, out, ['turn']);
+          this.scheduleBotIfNeeded(current);
           this.persistRoom(current);
           syncAfter = current;
           shouldBroadcast = true;
@@ -509,10 +590,12 @@ export class RoomDO extends DurableObject {
           current.meta.status = 'LOBBY';
           current.meta.alarmAt = null;
           current.phaseAlarmAt = null;
+          current.botAlarmAt = null;
           current.gameState = null;
           current.players = current.players.filter((p) => p.connected);
-          if (!current.players.some((p) => p.id === current.meta.vipPlayerId)) {
-            current.meta.vipPlayerId = current.players[0]?.id ?? null;
+          if (!current.players.some((p) => p.id === current.meta.vipPlayerId && !p.isBot)) {
+            current.meta.vipPlayerId =
+              current.players.find((p) => !p.isBot)?.id ?? current.players[0]?.id ?? null;
           }
           this.persistRoom(current);
           syncAfter = current;
@@ -605,6 +688,42 @@ export class RoomDO extends DurableObject {
             // Fence timer errors so DO alarm doesn't enter infinite retry backoff
           }
         }
+        this.scheduleBotIfNeeded(current);
+        this.persistRoom(current);
+        syncAfter = current;
+        return;
+      }
+
+      if (
+        current.meta.status === 'IN_GAME' &&
+        current.gameState &&
+        current.botAlarmAt !== null &&
+        current.botAlarmAt !== undefined &&
+        now >= current.botAlarmAt - 100
+      ) {
+        current.botAlarmAt = null;
+        const botAction = pickBotAction(
+          current.meta.selectedGameId,
+          current.gameState,
+          current.players,
+          Math.random
+        );
+        if (botAction) {
+          const engine = getEngine(current.meta.selectedGameId);
+          try {
+            const out = engine.reduce(
+              current.gameState,
+              botAction,
+              current.players,
+              Math.random
+            );
+            current.gameState = out.state;
+            sfxAfter = this.applyEngineOutputSync(current, out);
+          } catch {
+            // Ignore transient bot move errors cleanly
+          }
+        }
+        this.scheduleBotIfNeeded(current);
         this.persistRoom(current);
         syncAfter = current;
         return;
@@ -688,6 +807,7 @@ export class RoomDO extends DurableObject {
     if (winners && winners.length > 0) {
       room.meta.status = 'GAME_OVER';
       room.phaseAlarmAt = null;
+      room.botAlarmAt = null;
       room.meta.alarmAt = null;
       if (!allSfx.includes('win')) allSfx.push('win');
     } else if (out.scheduleAlarmMs === null) {

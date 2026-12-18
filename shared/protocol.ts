@@ -70,6 +70,7 @@ export interface Player {
   connected: boolean;
   seatIndex: number;
   joinedAt: number;
+  isBot?: boolean;
 }
 
 export interface SettingField {
@@ -122,6 +123,9 @@ export type ClientMessage =
   | { type: 'STROKE_PREVIEW'; points: { x: number; y: number }[] }
   | { type: 'SKIP_TURN'; targetPlayerId?: string }
   | { type: 'KICK_PLAYER'; targetPlayerId: string }
+  | { type: 'ADD_BOT' }
+  | { type: 'REMOVE_BOT'; botId: string }
+  | { type: 'SYNC_TV_ART'; grantToken: string }
   | { type: 'RETURN_TO_LOBBY' }
   | { type: 'PING'; t: number };
 
@@ -145,6 +149,7 @@ export type ServerMessage =
       points: { x: number; y: number }[];
     }
   | { type: 'SFX_EVENTS'; cues: SfxCue[] }
+  | { type: 'TV_ART_GRANT'; grantToken: string; fromName: string }
   | { type: 'ERROR'; code: string; message: string }
   | { type: 'KICKED'; reason: string }
   | { type: 'PONG'; t: number };

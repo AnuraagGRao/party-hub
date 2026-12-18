@@ -81,16 +81,37 @@ export const MonopolyDealHostView: React.FC<
             </span>
           </div>
 
-          <div className="flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/90 px-4 py-2.5">
+          <div className="flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/90 px-4 py-2">
             <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-200">
               <Layers className="h-4 w-4 text-cyan-400" />
               <span>Deck: {state.deckCount}</span>
             </div>
             <span className="text-slate-700">|</span>
-            <div className="text-sm text-slate-400">
-              Discard:{' '}
-              <span className="font-semibold text-slate-200">
-                {state.discardTop ? state.discardTop.name : 'Empty'}
+            <div className="flex items-center gap-2.5 text-sm text-slate-400">
+              {state.discardTop && (
+                <div className="h-10 w-7 shrink-0 overflow-hidden rounded-md border border-slate-700 bg-slate-950">
+                  <img
+                    src={
+                      state.discardTop.kind === 'money'
+                        ? '/cards/monopoly-deal/money.webp'
+                        : state.discardTop.kind === 'property'
+                        ? state.discardTop.isWild
+                          ? '/cards/monopoly-deal/wild.webp'
+                          : '/cards/monopoly-deal/property.webp'
+                        : state.discardTop.action
+                        ? `/cards/monopoly-deal/${state.discardTop.action}.webp`
+                        : '/cards/monopoly-deal/property.webp'
+                    }
+                    alt={state.discardTop.name}
+                    className="h-full w-full object-cover object-top"
+                  />
+                </div>
+              )}
+              <span>
+                Discard:{' '}
+                <span className="font-semibold text-slate-200">
+                  {state.discardTop ? state.discardTop.name : 'Empty'}
+                </span>
               </span>
             </div>
           </div>

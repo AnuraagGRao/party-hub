@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Flame, Lock, LogOut, ShieldCheck, X } from 'lucide-react';
+import { Flame, Lock, LogOut, ShieldCheck, Tv, X } from 'lucide-react';
 import type { ArtTier } from '../../../shared/games/exploding-babes/types.ts';
 import type { MemberSession } from '../../lib/auth.ts';
 
@@ -14,6 +14,7 @@ interface MemberAuthModalProps {
   ) => Promise<{ ok: boolean; error?: string }>;
   onSignOut: () => Promise<void>;
   onSelectTier: (tier: ArtTier) => void;
+  onSyncToTv?: () => Promise<boolean>;
 }
 
 export const MemberAuthModal: React.FC<MemberAuthModalProps> = ({
@@ -23,11 +24,13 @@ export const MemberAuthModal: React.FC<MemberAuthModalProps> = ({
   onClose,
   onSignIn,
   onSignOut,
-  onSelectTier
+  onSelectTier,
+  onSyncToTv
 }) => {
   const [username, setUsername] = useState('');
   const [passcode, setPasscode] = useState('');
   const [busy, setBusy] = useState(false);
+  const [tvSynced, setTvSynced] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   if (!open) return null;
@@ -118,6 +121,23 @@ export const MemberAuthModal: React.FC<MemberAuthModalProps> = ({
                 <div className="mt-0.5 text-[11px] opacity-80">Alternate 18+ folder</div>
               </button>
             </div>
+
+            {onSyncToTv && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const ok = await onSyncToTv();
+                  if (ok) {
+                    setTvSynced(true);
+                    window.setTimeout(() => setTvSynced(false), 2500);
+                  }
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-pink-400/50 bg-pink-500/15 py-2.5 text-xs font-bold text-pink-200 hover:bg-pink-500/25"
+              >
+                <Tv className="h-4 w-4" />
+                {tvSynced ? 'Synced to TV!' : 'Sync Unclad Art to TV'}
+              </button>
+            )}
 
             <button
               type="button"

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Crown, Play, Users, Volume2, VolumeX } from 'lucide-react';
+import { Bot, Crown, Play, Plus, Users, Volume2, VolumeX, X } from 'lucide-react';
 import { GAME_CATALOG } from '../../../shared/serverRegistry.ts';
 import type { ClientMessage, Player, RoomMeta } from '../../../shared/protocol.ts';
 import { hostAudio } from '../../lib/audio.ts';
@@ -99,9 +99,22 @@ export const HostLobby: React.FC<HostLobbyProps> = ({
               <Users className="h-4 w-4 text-cyan-400" />
               Players ({connectedCount})
             </span>
-            <span>
-              Needs {selectedGame.minPlayers}–{selectedGame.maxPlayers}
-            </span>
+            <div className="flex items-center gap-2">
+              <span>
+                Needs {selectedGame.minPlayers}–{selectedGame.maxPlayers}
+              </span>
+              {players.length < Math.min(12, selectedGame.maxPlayers) && (
+                <button
+                  type="button"
+                  data-tv-focus
+                  onClick={() => send({ type: 'ADD_BOT' })}
+                  className="inline-flex items-center gap-1 rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 font-mono text-xs font-bold text-cyan-200 hover:bg-cyan-500/25"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Bot
+                </button>
+              )}
+            </div>
           </div>
 
           {players.length === 0 ? (
@@ -127,8 +140,24 @@ export const HostLobby: React.FC<HostLobbyProps> = ({
                     <span className="font-display text-base font-bold text-white">
                       {p.name}
                     </span>
+                    {p.isBot && (
+                      <span className="inline-flex items-center gap-1 rounded bg-slate-900/90 px-1.5 py-0.5 font-mono text-[10px] font-bold text-cyan-300">
+                        <Bot className="h-3 w-3" />
+                        BOT
+                      </span>
+                    )}
                     {isVip && (
                       <Crown className="h-4 w-4 text-amber-400" aria-label="VIP" />
+                    )}
+                    {p.isBot && (
+                      <button
+                        type="button"
+                        onClick={() => send({ type: 'REMOVE_BOT', botId: p.id })}
+                        className="rounded-full p-0.5 text-slate-400 hover:bg-rose-500/20 hover:text-rose-300"
+                        title={`Remove ${p.name}`}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
                     )}
                   </div>
                 );

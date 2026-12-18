@@ -67,4 +67,73 @@ describe('member auth endpoints', () => {
     const res = await handleMemberAuthRequest(req, new URL(req.url), unconfigured, {});
     expect(res!.status).toBe(503);
   });
+
+  it('mints and redeems short-lived TV art grant tokens for signed-in members only', async () => {
+    const anonGrantReq = new Request('https://party.anuraaggrao.com/api/auth/tv-grant', {
+      method: 'POST'
+    });
+    const anonGrantRes = await handleMemberAuthRequest(
+      anonGrantReq,
+      new URL(anonGrantReq.url),
+      PROD_ENV,
+      {}
+    );
+    expect(anonGrantRes!.status).toBe(401);
+
+    const loginReq = new Request('https://party.anuraaggrao.com/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'Radi', passcode: 'secret-vip-18' })
+    });
+    const loginRes = await handleMemberAuthRequest(loginReq, new URL(loginReq.url), PROD_ENV, {});
+    const cookiePair = (loginRes!.headers.get('Set-Cookie') ?? '').split(';')[0];
+
+    const grantReq = new Request('https://party.anuraaggrao.com/api/auth/tv-grant', {
+      method: 'POST',
+      headers: { Cookie: cookiePair }
+    });
+    const grantRes = await handleMemberAuthRequest(grantReq, new URL(grantReq.url), PROD_ENV, {});
+    expect(grantRes!.status).toBe(200);
+    const { grantToken } = (await grantRes!.json()) as { grantToken: string };
+    expect(grantToken).toContain('.');
+
+    const tamperedRedeemReq = new Request('https://party.anuraaggrao.com/api/auth/redeem-grant', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ grantToken: `${grantToken}x` })
+    });
+    const tamperedRedeemRes = await handleMemberAuthRequest(
+      tamperedRedeemReq,
+      new URL(tamperedRedeemReq.url),
+      PROD_ENV,
+      {}
+    );
+    expect(tamperedRedeemRes!.status).toBe(401);
+
+    const redeemReq = new Request('https://party.anuraaggrao.com/api/auth/redeem-grant', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ grantToken })
+    });
+    const redeemRes = await handleMemberAuthRequest(
+      redeemReq,
+      new URL(redeemReq.url),
+      PROD_ENV,
+      {}
+    );
+    expect(redeemRes!.status).toBe(200);
+    const redeemJson = (await redeemRes!.json()) as {
+      authenticated: boolean;
+      username?: string;
+      canUnlockUnclad: boolean;
+    };
+    expect(redeemJson).toEqual({
+      authenticated: true,
+      username: 'Radi',
+      canUnlockUnclad: true
+    });
+    const tvCookie = redeemRes!.headers.get('Set-Cookie') ?? '';
+    expect(tvCookie).toContain('ph_member=');
+    expect(tvCookie).toContain('HttpOnly');
+  });
 });

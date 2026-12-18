@@ -2,6 +2,7 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 import { LogOut, Pause, RotateCcw, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
 import type { SfxCue } from '../../../shared/protocol.ts';
 import { hostAudio } from '../../lib/audio.ts';
+import { redeemTvGrantToken } from '../../lib/auth.ts';
 import { installTVDpadNavigation } from '../../lib/dpad.ts';
 import { useRoomSocket, type StrokePreviewPayload } from '../../lib/wsClient.ts';
 import { getGameUI, preloadGameUI } from '../../games/registry.ts';
@@ -25,6 +26,7 @@ export const HostShell: React.FC<HostShellProps> = ({
   const [muted, setMuted] = useState<boolean>(() => hostAudio.isMuted());
   const [pauseMenuOpen, setPauseMenuOpen] = useState(false);
   const [strokePreview, setStrokePreview] = useState<StrokePreviewPayload | null>(null);
+  const [tvSyncBanner, setTvSyncBanner] = useState<string | null>(null);
   const pauseModalRef = useRef<HTMLDivElement | null>(null);
 
   const joinMessage = useMemo(
@@ -42,7 +44,14 @@ export const HostShell: React.FC<HostShellProps> = ({
     roomCode,
     joinMessage,
     onSfx: handleSfx,
-    onStrokePreview: (preview) => setStrokePreview(preview)
+    onStrokePreview: (preview) => setStrokePreview(preview),
+    onTvArtGrant: async ({ grantToken, fromName }) => {
+      const ok = await redeemTvGrantToken(grantToken);
+      if (ok) {
+        setTvSyncBanner(`Unclad art synced from ${fromName}`);
+        window.setTimeout(() => setTvSyncBanner(null), 4000);
+      }
+    }
   });
 
   // Clear live stroke preview whenever authoritative game state sync arrives
@@ -203,6 +212,12 @@ export const HostShell: React.FC<HostShellProps> = ({
           </button>
         </div>
       </header>
+
+      {tvSyncBanner && (
+        <div className="mb-3 rounded-2xl border border-pink-400/50 bg-pink-500/15 px-5 py-2.5 text-center font-mono text-xs font-bold uppercase tracking-wider text-pink-200">
+          {tvSyncBanner}
+        </div>
+      )}
 
       {error && (
         <div

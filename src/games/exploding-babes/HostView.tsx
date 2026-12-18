@@ -14,7 +14,9 @@ import {
   Zap
 } from 'lucide-react';
 import {
+  CARD_METADATA,
   getCardDisplay,
+  getThemedArtUrl,
   type CardType,
   type ExplodingBabesPublicView
 } from '../../../shared/games/exploding-babes/types.ts';
@@ -60,6 +62,19 @@ export const ExplodingBabesHostView: React.FC<
     setImgFailed({});
     setImgFallback({});
   }, [state?.discardPileTop?.id, artTier]);
+
+  useEffect(() => {
+    if (!state?.artTheme) return;
+    const back = new Image();
+    back.src = `/cards/exploding-babes/${state.artTheme}/back.webp`;
+    for (const meta of Object.values(CARD_METADATA)) {
+      const url = getThemedArtUrl(meta.artKey, state.artTheme, artTier);
+      if (url) {
+        const img = new Image();
+        img.src = url;
+      }
+    }
+  }, [state?.artTheme, artTier]);
 
   if (!state) return null;
 
@@ -114,9 +129,19 @@ export const ExplodingBabesHostView: React.FC<
         state.pendingAction.displayCardType,
         state.edition,
         state.tvSafeCensor,
-        state.artTheme
+        state.artTheme,
+        artTier
       )
     : null;
+
+  const eventSplashUrl =
+    state.lastEvent.tone === 'nope'
+      ? getThemedArtUrl('nope', state.artTheme, artTier)
+      : state.lastEvent.tone === 'danger'
+      ? getThemedArtUrl('bomb', state.artTheme, artTier)
+      : state.lastEvent.tone === 'success' && topCard
+      ? activeTopImgUrl
+      : undefined;
 
   return (
     <div className="grid h-full grid-cols-1 gap-6 lg:grid-cols-12">
@@ -205,13 +230,21 @@ export const ExplodingBabesHostView: React.FC<
             </div>
 
             <div className="my-4 flex flex-1 items-center justify-center">
-              <div className="relative flex aspect-[2/3] w-44 items-center justify-center rounded-2xl border-2 border-pink-400/50 bg-slate-950 sm:w-52">
+              <div className="relative flex aspect-[2/3] w-44 items-center justify-center overflow-hidden rounded-2xl border-2 border-pink-400/50 bg-slate-950 shadow-[0_0_32px_rgba(244,114,182,0.22)] sm:w-52">
                 <div className="absolute -right-2.5 -top-2.5 h-full w-full rounded-2xl border border-slate-700/60 bg-slate-900/40 -z-10" />
-                <div className="text-center">
-                  <div className="font-display text-6xl font-extrabold text-white">
+                <img
+                  src={`/cards/exploding-babes/${state.artTheme}/back.webp`}
+                  alt="Deck Back"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                  className="absolute inset-0 h-full w-full object-cover opacity-55"
+                />
+                <div className="relative z-10 rounded-2xl border border-pink-400/35 bg-slate-950/75 px-5 py-3 text-center backdrop-blur-sm">
+                  <div className="font-display text-5xl font-extrabold text-white sm:text-6xl">
                     {state.drawPileCount}
                   </div>
-                  <div className="mt-1.5 font-mono text-xs uppercase tracking-widest text-pink-300">
+                  <div className="mt-1 font-mono text-xs uppercase tracking-widest text-pink-300">
                     Cards
                   </div>
                 </div>
@@ -373,7 +406,24 @@ export const ExplodingBabesHostView: React.FC<
                 : 'border-pink-400 bg-pink-500/15'
             }`}
           >
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3.5">
+              {pendingDisplay.imageUrl && (
+                <div className="relative h-16 w-11 shrink-0 overflow-hidden rounded-xl border border-pink-300/40 bg-slate-950 shadow-lg">
+                  <img
+                    src={pendingDisplay.imageUrl}
+                    alt={pendingDisplay.title}
+                    onError={(e) => {
+                      if (
+                        pendingDisplay.fallbackImageUrl &&
+                        e.currentTarget.src !== pendingDisplay.fallbackImageUrl
+                      ) {
+                        e.currentTarget.src = pendingDisplay.fallbackImageUrl;
+                      }
+                    }}
+                    className="h-full w-full object-cover object-top"
+                  />
+                </div>
+              )}
               <span className="text-3xl">{pendingActor?.avatar ?? '🎴'}</span>
               <div>
                 <div className="font-display text-xl font-extrabold text-white">
@@ -400,7 +450,7 @@ export const ExplodingBabesHostView: React.FC<
           </motion.div>
         ) : (
           <div
-            className={`flex items-center gap-3 rounded-2xl border px-5 py-4 text-lg font-semibold ${
+            className={`flex items-center gap-3.5 rounded-2xl border px-5 py-3.5 text-lg font-semibold ${
               state.lastEvent.tone === 'danger'
                 ? 'border-rose-500/50 bg-rose-500/15 text-rose-200'
                 : state.lastEvent.tone === 'nope'
@@ -412,7 +462,15 @@ export const ExplodingBabesHostView: React.FC<
                 : 'border-slate-800 bg-slate-950/85 text-slate-200'
             }`}
           >
-            {state.lastEvent.tone === 'danger' ? (
+            {eventSplashUrl ? (
+              <div className="relative h-12 w-8 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-slate-950 shadow">
+                <img
+                  src={eventSplashUrl}
+                  alt={state.lastEvent.tone}
+                  className="h-full w-full object-cover object-top"
+                />
+              </div>
+            ) : state.lastEvent.tone === 'danger' ? (
               <Bomb className="h-6 w-6 shrink-0 text-rose-400" />
             ) : (
               <Sparkles className="h-6 w-6 shrink-0 text-pink-400" />

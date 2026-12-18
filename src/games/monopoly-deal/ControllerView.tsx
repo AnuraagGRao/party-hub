@@ -19,9 +19,40 @@ import {
 } from '../../../shared/games/monopoly-deal/types.ts';
 import type { ControllerGameViewProps } from '../registry.ts';
 import { CardHand, type CardHandItem } from '../../components/kit/CardHand.tsx';
+import {
+  CardArtViewerModal,
+  type InspectedCardData
+} from '../../components/kit/CardArtViewerModal.tsx';
 import { CountdownRing } from '../../components/kit/CountdownRing.tsx';
 import { ResultPodium } from '../../components/kit/ResultPodium.tsx';
 import { triggerHaptic } from '../../lib/pwa.ts';
+
+export function getDealCardArtUrl(card: Card): string {
+  if (card.kind === 'money') return '/cards/monopoly-deal/money.webp';
+  if (card.kind === 'property') {
+    return card.isWild
+      ? '/cards/monopoly-deal/wild.webp'
+      : '/cards/monopoly-deal/property.webp';
+  }
+  switch (card.action) {
+    case 'pass_go':
+      return '/cards/monopoly-deal/pass_go.webp';
+    case 'birthday':
+      return '/cards/monopoly-deal/birthday.webp';
+    case 'debt_collector':
+      return '/cards/monopoly-deal/debt_collector.webp';
+    case 'sly_deal':
+      return '/cards/monopoly-deal/sly_deal.webp';
+    case 'deal_breaker':
+      return '/cards/monopoly-deal/deal_breaker.webp';
+    case 'rent':
+      return '/cards/monopoly-deal/rent.webp';
+    case 'just_say_no':
+      return '/cards/monopoly-deal/just_say_no.webp';
+    default:
+      return '/cards/monopoly-deal/property.webp';
+  }
+}
 
 function cardAccent(card: Card): string {
   if (card.kind === 'money') return '#34d399';
@@ -65,6 +96,8 @@ export const MonopolyDealControllerView: React.FC<
   const [selectedTargetPlayer, setSelectedTargetPlayer] = useState<string>('');
   const [selectedColor, setSelectedColor] = useState<PropertyColor | ''>('');
   const [selectedPropId, setSelectedPropId] = useState<string>('');
+  const [inspectedCard, setInspectedCard] =
+    useState<InspectedCardData | null>(null);
 
   const wasTurnRef = useRef(false);
   const wasUrgentRef = useRef(false);
@@ -166,9 +199,25 @@ export const MonopolyDealControllerView: React.FC<
       subtitle,
       badge,
       accentColor: cardAccent(card),
+      imageUrl: getDealCardArtUrl(card),
       playable: canPlayCard
     };
   });
+
+  const handleInspectCard = (cardId: string) => {
+    const item = handItems.find((h) => h.id === cardId);
+    if (!item) return;
+    setInspectedCard({
+      id: item.id,
+      title: item.title,
+      subtitle: item.subtitle,
+      badge: item.badge,
+      accentColor: item.accentColor,
+      imageUrl: item.imageUrl,
+      playable: item.playable,
+      actionLabel: item.playable ? 'Use Card' : undefined
+    });
+  };
 
   const openCardModal = (card: Card) => {
     setSelectedTargetPlayer(opponents[0]?.playerId ?? '');
@@ -545,7 +594,11 @@ export const MonopolyDealControllerView: React.FC<
             Hand empty — you&apos;ll draw 5 cards next turn!
           </div>
         ) : (
-          <CardHand cards={handItems} onPlayCard={handlePlayCard} />
+          <CardHand
+            cards={handItems}
+            onPlayCard={handlePlayCard}
+            onInspectCard={handleInspectCard}
+          />
         )}
       </div>
 
@@ -962,6 +1015,14 @@ export const MonopolyDealControllerView: React.FC<
           </div>
         </div>
       )}
+      <CardArtViewerModal
+        card={inspectedCard}
+        onClose={() => setInspectedCard(null)}
+        onPlay={(id) => {
+          setInspectedCard(null);
+          handlePlayCard(id);
+        }}
+      />
     </div>
   );
 };

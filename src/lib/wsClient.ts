@@ -14,6 +14,7 @@ interface UseRoomSocketOptions {
   onSfx?: (cues: SfxCue[]) => void;
   onKicked?: (reason: string) => void;
   onStrokePreview?: (preview: StrokePreviewPayload) => void;
+  onTvArtGrant?: (payload: { grantToken: string; fromName: string }) => void;
 }
 
 export function useRoomSocket({
@@ -21,7 +22,8 @@ export function useRoomSocket({
   joinMessage,
   onSfx,
   onKicked,
-  onStrokePreview
+  onStrokePreview,
+  onTvArtGrant
 }: UseRoomSocketOptions) {
   const [status, setStatus] = useState<ConnectionState>('connecting');
   const [sync, setSync] = useState<RoomSyncPayload | null>(null);
@@ -33,10 +35,12 @@ export function useRoomSocket({
   const onSfxRef = useRef(onSfx);
   const onKickedRef = useRef(onKicked);
   const onStrokePreviewRef = useRef(onStrokePreview);
+  const onTvArtGrantRef = useRef(onTvArtGrant);
   joinRef.current = joinMessage;
   onSfxRef.current = onSfx;
   onKickedRef.current = onKicked;
   onStrokePreviewRef.current = onStrokePreview;
+  onTvArtGrantRef.current = onTvArtGrant;
 
   useEffect(() => {
     if (!roomCode || !joinRef.current) return;
@@ -120,6 +124,11 @@ export function useRoomSocket({
             onSfxRef.current?.(msg.cues);
           } else if (msg.type === 'STROKE_PREVIEW') {
             onStrokePreviewRef.current?.(msg);
+          } else if (msg.type === 'TV_ART_GRANT') {
+            onTvArtGrantRef.current?.({
+              grantToken: msg.grantToken,
+              fromName: msg.fromName
+            });
           } else if (msg.type === 'ERROR') {
             setError(msg.message);
           } else if (msg.type === 'KICKED') {

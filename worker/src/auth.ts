@@ -1,5 +1,6 @@
 const SESSION_COOKIE_NAME = 'ph_member';
 const SESSION_TTL_SEC = 7 * 24 * 60 * 60;
+const TV_GRANT_TTL_SEC = 5 * 60;
 
 export interface MemberAuthEnv {
   ENVIRONMENT: string;
@@ -167,6 +168,112 @@ export async function handleMemberAuthRequest(
 
     return Response.json(
       { authenticated: true, username, canUnlockUnclad: true },
+      {
+        headers: {
+          ...corsHeaders,
+          'Set-Cookie': cookie
+        }
+      }
+    );
+  }
+
+  if (url.pathname === '/api/auth/tv-grant' && request.method === 'POST') {
+    const session = await readMemberSession(request, env);
+    if (!session.authenticated || !session.username) {
+      return Response.json(
+        { error: 'Member sign-in required to sync TV art.' },
+        { status: 401, headers: corsHeaders }
+      );
+    }
+    const secret = getAuthSecret(env);
+    if (!secret) {
+      return Response.json(
+        { error: 'Member auth is not configured on this server.' },
+        { status: 503, headers: corsHeaders }
+      );
+    }
+    const payload = {
+      u: session.username,
+      tv: true,
+      exp: Math.floor(Date.now() / 1000) + TV_GRANT_TTL_SEC
+    };
+    const payloadB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
+    const sigB64 = await signPayload(payloadB64, secret);
+    return Response.json(
+      { grantToken: `${payloadB64}.${sigB64}` },
+      { headers: corsHeaders }
+    );
+  }
+
+  if (url.pathname === '/api/auth/redeem-grant' && request.method === 'POST') {
+    const secret = getAuthSecret(env);
+    if (!secret) {
+      return Response.json(
+        { authenticated: false, canUnlockUnclad: false, error: 'Member auth not configured.' },
+        { status: 503, headers: corsHeaders }
+      );
+    }
+    let body: { grantToken?: string } = {};
+    try {
+      body = (await request.json()) as { grantToken?: string };
+    } catch {
+      return Response.json(
+        { authenticated: false, canUnlockUnclad: false, error: 'Invalid JSON body.' },
+        { status: 400, headers: corsHeaders }
+      );
+    }
+    const token = (body.grantToken ?? '').trim();
+    const dot = token.indexOf('.');
+    if (dot <= 0) {
+      return Response.json(
+        { authenticated: false, canUnlockUnclad: false, error: 'Invalid grant token.' },
+        { status: 401, headers: corsHeaders }
+      );
+    }
+    const payloadB64 = token.slice(0, dot);
+    const sigB64 = token.slice(dot + 1);
+    const expectedSig = await signPayload(payloadB64, secret);
+    if (!timingSafeEqual(sigB64, expectedSig)) {
+      return Response.json(
+        { authenticated: false, canUnlockUnclad: false, error: 'Invalid grant signature.' },
+        { status: 401, headers: corsHeaders }
+      );
+    }
+    const raw = fromBase64Url(payloadB64);
+    if (!raw) {
+      return Response.json(
+        { authenticated: false, canUnlockUnclad: false, error: 'Invalid grant payload.' },
+        { status: 401, headers: corsHeaders }
+      );
+    }
+    let parsed: { u?: string; tv?: boolean; exp?: number } = {};
+    try {
+      parsed = JSON.parse(new TextDecoder().decode(raw)) as { u?: string; tv?: boolean; exp?: number };
+    } catch {
+      return Response.json(
+        { authenticated: false, canUnlockUnclad: false, error: 'Corrupt grant payload.' },
+        { status: 401, headers: corsHeaders }
+      );
+    }
+    if (!parsed.u || !parsed.tv || !parsed.exp || parsed.exp < Math.floor(Date.now() / 1000)) {
+      return Response.json(
+        { authenticated: false, canUnlockUnclad: false, error: 'Expired TV grant token.' },
+        { status: 401, headers: corsHeaders }
+      );
+    }
+
+    const sessionPayload = {
+      u: parsed.u,
+      exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SEC
+    };
+    const sB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(sessionPayload)));
+    const sSig = await signPayload(sB64, secret);
+    const sessionToken = `${sB64}.${sSig}`;
+    const secureFlag = url.protocol === 'https:' ? '; Secure' : '';
+    const cookie = `${SESSION_COOKIE_NAME}=${encodeURIComponent(sessionToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_TTL_SEC}${secureFlag}`;
+
+    return Response.json(
+      { authenticated: true, username: parsed.u, canUnlockUnclad: true },
       {
         headers: {
           ...corsHeaders,

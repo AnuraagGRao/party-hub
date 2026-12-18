@@ -25,6 +25,7 @@ export interface ControllerGameViewProps<
   alarmAt: number | null;
   dispatch: (action: TAction) => void;
   sendStrokePreview?: (points: { x: number; y: number }[]) => void;
+  onSyncTvArt?: () => Promise<boolean>;
   onReturnToLobby: () => void;
 }
 

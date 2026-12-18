@@ -1,6 +1,7 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { Crown, LogOut, RotateCcw, SkipForward, SlidersHorizontal } from 'lucide-react';
 import { getOrCreatePlayerIdentity, type SavedProfile } from '../../lib/storage.ts';
+import { createTvGrantToken } from '../../lib/auth.ts';
 import { requestWakeLock, triggerHaptic } from '../../lib/pwa.ts';
 import { useRoomSocket } from '../../lib/wsClient.ts';
 import { getGameUI, preloadGameUI } from '../../games/registry.ts';
@@ -246,6 +247,12 @@ export const ControllerShell: React.FC<ControllerShellProps> = ({
               sendStrokePreview={(points) =>
                 send({ type: 'STROKE_PREVIEW', points })
               }
+              onSyncTvArt={async () => {
+                const grantToken = await createTvGrantToken();
+                if (!grantToken) return false;
+                send({ type: 'SYNC_TV_ART', grantToken });
+                return true;
+              }}
               onReturnToLobby={() => send({ type: 'RETURN_TO_LOBBY' })}
             />
           </Suspense>

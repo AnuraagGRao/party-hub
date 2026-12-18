@@ -18,6 +18,7 @@ import {
 import {
   CARD_METADATA,
   getCardDisplay,
+  getThemedArtUrl,
   type CardInstance,
   type CardType,
   type DefuseDepth,
@@ -72,6 +73,7 @@ export const ExplodingBabesControllerView: React.FC<
   isVip,
   alarmAt,
   dispatch,
+  onSyncTvArt,
   onReturnToLobby
 }) => {
   const [targetModal, setTargetModal] = useState<TargetModalState>(null);
@@ -115,6 +117,19 @@ export const ExplodingBabesControllerView: React.FC<
       setAlterOrder([]);
     }
   }, [privateState?.mustAlterFutureCards]);
+
+  // Preload active theme card artwork quietly so hand/viewer opens instantaneously
+  useEffect(() => {
+    const theme = publicState?.artTheme;
+    if (!theme) return;
+    for (const meta of Object.values(CARD_METADATA)) {
+      const url = getThemedArtUrl(meta.artKey, theme, artTier);
+      if (url) {
+        const img = new Image();
+        img.src = url;
+      }
+    }
+  }, [publicState?.artTheme, artTier]);
 
   const aliveOpponents = useMemo(() => {
     if (!publicState) return [];
@@ -881,6 +896,7 @@ export const ExplodingBabesControllerView: React.FC<
         onSignIn={signIn}
         onSignOut={signOut}
         onSelectTier={setArtTier}
+        onSyncToTv={onSyncTvArt}
       />
 
       <CardArtViewerModal

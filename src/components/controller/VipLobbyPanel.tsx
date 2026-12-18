@@ -1,5 +1,5 @@
 import React from 'react';
-import { Crown, Play, Settings2, UserX } from 'lucide-react';
+import { Bot, Crown, Play, Plus, Settings2, UserX } from 'lucide-react';
 import { GAME_CATALOG } from '../../../shared/serverRegistry.ts';
 import type { ClientMessage, Player, RoomMeta } from '../../../shared/protocol.ts';
 import { triggerHaptic } from '../../lib/pwa.ts';
@@ -172,38 +172,61 @@ export const VipLobbyPanel: React.FC<VipLobbyPanelProps> = ({
         </div>
       )}
 
-      {/* Kick controls if needed */}
-      {players.length > 1 && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-          <div className="mb-2 text-sm font-medium text-slate-400">
-            Players ({connectedCount})
-          </div>
-          <div className="space-y-2">
-            {players.map((p) => (
-              <div
-                key={p.id}
-                className="flex items-center justify-between text-sm"
-              >
-                <span className="flex items-center gap-2">
-                  <span>{p.avatar}</span>
-                  <span className={p.connected ? 'text-white' : 'text-slate-500 line-through'}>
-                    {p.name}
-                  </span>
-                </span>
-                {p.id !== me.id && (
-                  <button
-                    onClick={() => send({ type: 'KICK_PLAYER', targetPlayerId: p.id })}
-                    className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-500/15 hover:text-rose-400"
-                    title={`Kick ${p.name}`}
-                  >
-                    <UserX className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
+      {/* Room seats & Lobby Bots */}
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+        <div className="mb-2.5 flex items-center justify-between">
+          <span className="text-sm font-medium text-slate-300">
+            Players ({connectedCount}/{selected.maxPlayers})
+          </span>
+          {players.length < Math.min(12, selected.maxPlayers) && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('tap');
+                send({ type: 'ADD_BOT' });
+              }}
+              className="inline-flex items-center gap-1 rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-3 py-1 font-mono text-xs font-bold text-cyan-200 hover:bg-cyan-500/25"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Bot
+            </button>
+          )}
         </div>
-      )}
+        <div className="space-y-2">
+          {players.map((p) => (
+            <div
+              key={p.id}
+              className="flex items-center justify-between text-sm"
+            >
+              <span className="flex items-center gap-2">
+                <span>{p.avatar}</span>
+                <span className={p.connected ? 'text-white' : 'text-slate-500 line-through'}>
+                  {p.name}
+                </span>
+                {p.isBot && (
+                  <span className="inline-flex items-center gap-1 rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-bold text-cyan-300">
+                    <Bot className="h-3 w-3" />
+                    BOT
+                  </span>
+                )}
+              </span>
+              {p.id !== me.id && (
+                <button
+                  onClick={() =>
+                    p.isBot
+                      ? send({ type: 'REMOVE_BOT', botId: p.id })
+                      : send({ type: 'KICK_PLAYER', targetPlayerId: p.id })
+                  }
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-500/15 hover:text-rose-400"
+                  title={p.isBot ? `Remove ${p.name}` : `Kick ${p.name}`}
+                >
+                  <UserX className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
 
       <button
         disabled={!canStart}

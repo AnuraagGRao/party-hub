@@ -54,8 +54,17 @@ describe('lobby bots', () => {
     }
   });
 
-  it('picks valid bot actions cleanly for chess, checkers, nine-mens-morris, peg-solitaire, and backgammon', () => {
-    for (const gameId of ['chess', 'checkers', 'nine-mens-morris', 'peg-solitaire', 'backgammon'] as const) {
+  it('picks valid bot actions cleanly for chess, checkers, nine-mens-morris, peg-solitaire, backgammon, travel-game, money-game, and drive-your-car', () => {
+    for (const gameId of [
+      'chess',
+      'checkers',
+      'nine-mens-morris',
+      'peg-solitaire',
+      'backgammon',
+      'travel-game',
+      'money-game',
+      'drive-your-car'
+    ] as const) {
       const rng = createSeededRng(202 + gameId.length);
       const engine = getEngine(gameId);
       const b1 = createBotPlayer([]);

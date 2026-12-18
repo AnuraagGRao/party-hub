@@ -1,5 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LogOut, Pause, RotateCcw, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
+import { HelpCircle, LogOut, Pause, RotateCcw, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
 import type { SfxCue } from '../../../shared/protocol.ts';
 import { hostAudio } from '../../lib/audio.ts';
 import { redeemTvGrantToken } from '../../lib/auth.ts';
@@ -8,6 +8,7 @@ import { useRoomSocket, type StrokePreviewPayload } from '../../lib/wsClient.ts'
 import { getGameUI, preloadGameUI } from '../../games/registry.ts';
 import { CountdownRing } from '../kit/CountdownRing.tsx';
 import { HostLobby } from './HostLobby.tsx';
+import { HowToPlayModal } from './HowToPlayModal.tsx';
 
 interface HostShellProps {
   roomCode: string;
@@ -25,6 +26,7 @@ export const HostShell: React.FC<HostShellProps> = ({
   );
   const [muted, setMuted] = useState<boolean>(() => hostAudio.isMuted());
   const [pauseMenuOpen, setPauseMenuOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [strokePreview, setStrokePreview] = useState<StrokePreviewPayload | null>(null);
   const [tvSyncBanner, setTvSyncBanner] = useState<string | null>(null);
   const pauseModalRef = useRef<HTMLDivElement | null>(null);
@@ -97,10 +99,26 @@ export const HostShell: React.FC<HostShellProps> = ({
   }, []);
 
   useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        setRulesOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, []);
+
+  useEffect(() => {
     return installTVDpadNavigation(() => {
+      if (rulesOpen) {
+        setRulesOpen(false);
+        return;
+      }
       setPauseMenuOpen((open) => !open);
     });
-  }, []);
+  }, [rulesOpen]);
 
   useEffect(() => {
     if (pauseMenuOpen) {
@@ -184,6 +202,16 @@ export const HostShell: React.FC<HostShellProps> = ({
               </button>
             </>
           )}
+
+          <button
+            data-tv-focus
+            onClick={() => setRulesOpen(true)}
+            className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 text-sm font-semibold text-cyan-200 hover:border-cyan-400 hover:bg-cyan-500/20"
+            title="How to Play (H)"
+          >
+            <HelpCircle className="h-4 w-4" />
+            <span className="hidden sm:inline">How to Play</span>
+          </button>
 
           <button
             data-tv-focus
@@ -321,6 +349,17 @@ export const HostShell: React.FC<HostShellProps> = ({
                 data-tv-focus
                 onClick={() => {
                   setPauseMenuOpen(false);
+                  setRulesOpen(true);
+                }}
+                className="tactile-btn flex items-center justify-center gap-2 rounded-2xl border border-cyan-500/40 bg-cyan-500/15 py-3 font-semibold text-cyan-200"
+              >
+                <HelpCircle className="h-4 w-4" />
+                How to Play ({gameUI.name})
+              </button>
+              <button
+                data-tv-focus
+                onClick={() => {
+                  setPauseMenuOpen(false);
                   onLeaveHost();
                 }}
                 className="tactile-btn flex items-center justify-center gap-2 rounded-2xl border border-rose-500/40 bg-rose-500/15 py-3 font-semibold text-rose-200"
@@ -332,6 +371,11 @@ export const HostShell: React.FC<HostShellProps> = ({
           </div>
         </div>
       )}
+      <HowToPlayModal
+        gameId={sync.meta.selectedGameId}
+        open={rulesOpen}
+        onClose={() => setRulesOpen(false)}
+      />
     </div>
   );
 };

@@ -15,6 +15,9 @@ import { checkersEngine } from './games/checkers/engine.ts';
 import { nineMensMorrisEngine } from './games/nine-mens-morris/engine.ts';
 import { pegSolitaireEngine } from './games/peg-solitaire/engine.ts';
 import { backgammonEngine } from './games/backgammon/engine.ts';
+import { travelGameEngine } from './games/travel-game/engine.ts';
+import { moneyGameEngine } from './games/money-game/engine.ts';
+import { driveYourCarEngine } from './games/drive-your-car/engine.ts';
 
 export const DEFAULT_GAME_ID = 'ludo';
 
@@ -33,7 +36,10 @@ export const SERVER_ENGINES: Record<string, GameEngineModule> = {
   [checkersEngine.id]: checkersEngine,
   [nineMensMorrisEngine.id]: nineMensMorrisEngine,
   [pegSolitaireEngine.id]: pegSolitaireEngine,
-  [backgammonEngine.id]: backgammonEngine
+  [backgammonEngine.id]: backgammonEngine,
+  [travelGameEngine.id]: travelGameEngine,
+  [moneyGameEngine.id]: moneyGameEngine,
+  [driveYourCarEngine.id]: driveYourCarEngine
 };
 
 export function getEngine(gameId: string): GameEngineModule {

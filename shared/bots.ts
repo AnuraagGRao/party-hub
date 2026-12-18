@@ -569,6 +569,60 @@ export function pickBotAction(
       return null;
     }
 
+    case 'travel-game': {
+      const cur = pub.currentPlayerId;
+      if (!botIds.has(cur)) return null;
+      const priv = engine.getPrivateView(state, cur, players);
+      if (priv.canClearDetour) return { playerId: cur, payload: { type: 'CLEAR_DETOUR' } };
+      if (priv.mustSkipDetour) return { playerId: cur, payload: { type: 'SKIP_DETOUR' } };
+      if (priv.canRoll) {
+        return {
+          playerId: cur,
+          payload: { type: 'ROLL_DICE', useTicket: priv.canUseTicket && rng() < 0.65 }
+        };
+      }
+      return null;
+    }
+
+    case 'money-game': {
+      const cur = pub.currentPlayerId;
+      if (!botIds.has(cur)) return null;
+      const priv = engine.getPrivateView(state, cur, players);
+      if (priv.canRoll) return { playerId: cur, payload: { type: 'ROLL_DICE' } };
+      if (priv.canBuyTile && (priv.me?.cash ?? 0) >= (priv.canBuyTile.price ?? 0) + 120) {
+        return { playerId: cur, payload: { type: 'BUY_PROPERTY' } };
+      }
+      if (pub.phase === 'BUY_OR_PASS') return { playerId: cur, payload: { type: 'SKIP_BUY' } };
+      if (priv.canUpgradeTile && rng() < 0.7) {
+        return { playerId: cur, payload: { type: 'UPGRADE_PROPERTY' } };
+      }
+      if (priv.canEndTurn) return { playerId: cur, payload: { type: 'END_TURN' } };
+      return null;
+    }
+
+    case 'drive-your-car': {
+      const cur = pub.currentPlayerId;
+      if (!botIds.has(cur)) return null;
+      const priv = engine.getPrivateView(state, cur, players);
+      const laneScores = [0, 1, 2].map((l) => {
+        const ahead = priv.aheadTiles?.[l] ?? [];
+        let s = 0;
+        for (let i = 0; i < Math.min(4, ahead.length); i++) {
+          if (ahead[i] === 'boost') s += 3;
+          else if (ahead[i] === 'fuel' || ahead[i] === 'pit') s += 2;
+          else if (ahead[i] === 'hazard') s -= 3;
+        }
+        return s;
+      });
+      const bestScore = Math.max(...laneScores);
+      const bestLanes = [0, 1, 2].filter((l) => laneScores[l] === bestScore);
+      const lane = pickRandom(bestLanes, rng);
+      return {
+        playerId: cur,
+        payload: { type: 'DRIVE_TURN', lane, turbo: priv.canTurbo && rng() < 0.55 }
+      };
+    }
+
     default:
       return null;
   }

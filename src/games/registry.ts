@@ -169,6 +169,27 @@ export const CLIENT_GAME_REGISTRY: Record<string, ClientGameEntry> = {
     'BackgammonHostView',
     () => import('./backgammon/ControllerView.tsx'),
     'BackgammonControllerView'
+  ),
+  'travel-game': makeEntry(
+    'travel-game',
+    () => import('./travel-game/HostView.tsx'),
+    'TravelGameHostView',
+    () => import('./travel-game/ControllerView.tsx'),
+    'TravelGameControllerView'
+  ),
+  'money-game': makeEntry(
+    'money-game',
+    () => import('./money-game/HostView.tsx'),
+    'MoneyGameHostView',
+    () => import('./money-game/ControllerView.tsx'),
+    'MoneyGameControllerView'
+  ),
+  'drive-your-car': makeEntry(
+    'drive-your-car',
+    () => import('./drive-your-car/HostView.tsx'),
+    'DriveYourCarHostView',
+    () => import('./drive-your-car/ControllerView.tsx'),
+    'DriveYourCarControllerView'
   )
 };
 

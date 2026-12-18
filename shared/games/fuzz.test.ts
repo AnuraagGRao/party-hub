@@ -435,12 +435,47 @@ function pickActionForGame(
         payload: { type: 'MOVE_CHECKER', from: mv.from, to: mv.to, die: mv.die }
       };
     }
+
+    case 'travel-game': {
+      const cur = pub.currentPlayerId;
+      const priv = engine.getPrivateView(state, cur, players);
+      if (priv.canClearDetour && rng() < 0.5) return { playerId: cur, payload: { type: 'CLEAR_DETOUR' } };
+      if (priv.mustSkipDetour) return { playerId: cur, payload: { type: 'SKIP_DETOUR' } };
+      if (priv.canRoll) {
+        return { playerId: cur, payload: { type: 'ROLL_DICE', useTicket: priv.canUseTicket && rng() < 0.5 } };
+      }
+      return null;
+    }
+
+    case 'money-game': {
+      const cur = pub.currentPlayerId;
+      const priv = engine.getPrivateView(state, cur, players);
+      if (priv.canRoll) return { playerId: cur, payload: { type: 'ROLL_DICE' } };
+      if (priv.canBuyTile && rng() < 0.7) return { playerId: cur, payload: { type: 'BUY_PROPERTY' } };
+      if (pub.phase === 'BUY_OR_PASS') return { playerId: cur, payload: { type: 'SKIP_BUY' } };
+      if (priv.canUpgradeTile && rng() < 0.5) return { playerId: cur, payload: { type: 'UPGRADE_PROPERTY' } };
+      if (priv.canEndTurn) return { playerId: cur, payload: { type: 'END_TURN' } };
+      return null;
+    }
+
+    case 'drive-your-car': {
+      const cur = pub.currentPlayerId;
+      const priv = engine.getPrivateView(state, cur, players);
+      return {
+        playerId: cur,
+        payload: {
+          type: 'DRIVE_TURN',
+          lane: Math.floor(rng() * 3),
+          turbo: priv.canTurbo && rng() < 0.5
+        }
+      };
+    }
   }
 
   return null;
 }
 
-describe('Property-based fuzz suite across all 15 game engines', () => {
+describe('Property-based fuzz suite across all 18 game engines', () => {
   for (const [gameId, engine] of Object.entries(SERVER_ENGINES)) {
     it(`${gameId}: survives 30 randomized multi-phase sequences without crashes, NaN, or soft-locks`, () => {
       const trials = 30;

@@ -54,39 +54,6 @@ export const COMING_SOON_GAMES: ComingSoonGameMeta[] = [
     minPlayers: 3,
     maxPlayers: 10,
     coverUrl: '/covers/sketch-clash.webp'
-  },
-  {
-    id: 'travel-game',
-    name: 'Travel Game',
-    tagline: 'Race across landmarks with bonus turns and detours',
-    description: 'Roll-and-move globe-trotting adventure with shortcut flights, ticket cards, and surprise roadblocks.',
-    category: 'board',
-    accentColor: '#0ea5e9',
-    minPlayers: 2,
-    maxPlayers: 6,
-    coverUrl: '/covers/travel-game.webp'
-  },
-  {
-    id: 'money-game',
-    name: 'Money Game',
-    tagline: 'Buy properties, collect rent, bankrupt rivals',
-    description: 'Classic board-based business tycoon game with dice laps, property deeds, rent, tax, and chance tiles.',
-    category: 'board',
-    accentColor: '#22c55e',
-    minPlayers: 2,
-    maxPlayers: 6,
-    coverUrl: '/covers/money-game.webp'
-  },
-  {
-    id: 'drive-your-car',
-    name: 'Drive Your Car',
-    tagline: 'Highway dice racer with overtakes and pit stops',
-    description: 'Pick your lane, manage fuel and speed cards, dodge road hazards, and cross the finish line first.',
-    category: 'board',
-    accentColor: '#f97316',
-    minPlayers: 2,
-    maxPlayers: 4,
-    coverUrl: '/covers/drive-your-car.webp'
   }
 ];
 

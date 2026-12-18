@@ -1,6 +1,7 @@
 import React from 'react';
-import { Bot, Crown, Play, Plus, Settings2, UserX } from 'lucide-react';
+import { Bot, Clock, Crown, Play, Plus, Settings2, UserX } from 'lucide-react';
 import { GAME_CATALOG } from '../../../shared/serverRegistry.ts';
+import { COMING_SOON_GAMES, getGameCoverUrl } from '../../../shared/comingSoon.ts';
 import type { ClientMessage, Player, RoomMeta } from '../../../shared/protocol.ts';
 import { triggerHaptic } from '../../lib/pwa.ts';
 
@@ -64,7 +65,7 @@ export const VipLobbyPanel: React.FC<VipLobbyPanelProps> = ({
         <div className="mb-2 text-sm font-medium text-slate-400">
           Choose a game
         </div>
-        <div className="grid max-h-64 grid-cols-1 gap-2 overflow-y-auto pr-1">
+        <div className="grid max-h-72 grid-cols-1 gap-2 overflow-y-auto pr-1">
           {GAME_CATALOG.map((g) => {
             const active = g.id === selected.id;
             return (
@@ -74,25 +75,62 @@ export const VipLobbyPanel: React.FC<VipLobbyPanelProps> = ({
                   triggerHaptic('tap');
                   send({ type: 'SELECT_GAME', gameId: g.id });
                 }}
-                className={`tactile-btn flex items-center justify-between rounded-2xl border p-3 text-left ${
+                className={`tactile-btn flex items-center justify-between gap-2.5 rounded-2xl border p-2 text-left ${
                   active
                     ? 'bg-slate-800/95 shadow-neon'
                     : 'border-slate-800 bg-slate-900/70'
                 }`}
                 style={{ borderColor: active ? g.accentColor : undefined }}
               >
-                <div className="min-w-0 pr-2">
-                  <div className="truncate font-display text-base font-bold text-white">
-                    {g.name}
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="h-11 w-[72px] shrink-0 overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950">
+                    <img
+                      src={getGameCoverUrl(g.id)}
+                      alt={g.name}
+                      className="h-full w-full object-cover"
+                    />
                   </div>
-                  <div className="truncate text-xs text-slate-400">{g.tagline}</div>
+                  <div className="min-w-0">
+                    <div className="truncate font-display text-sm font-bold text-white">
+                      {g.name}
+                    </div>
+                    <div className="truncate text-[11px] text-slate-400">{g.tagline}</div>
+                  </div>
                 </div>
-                <span className="shrink-0 rounded-lg bg-slate-950 px-2.5 py-1 font-mono text-xs text-slate-300">
+                <span className="shrink-0 rounded-lg bg-slate-950 px-2 py-1 font-mono text-[11px] text-slate-300">
                   {g.minPlayers}–{g.maxPlayers}P
                 </span>
               </button>
             );
           })}
+        </div>
+
+        <div className="mt-3">
+          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <Clock className="h-3 w-3 text-amber-300" />
+            Coming Soon
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {COMING_SOON_GAMES.map((g) => (
+              <div
+                key={g.id}
+                className="relative aspect-[16/9] overflow-hidden rounded-xl border border-dashed border-slate-700/80 bg-slate-950 opacity-85"
+              >
+                <img
+                  src={g.coverUrl}
+                  alt={g.name}
+                  className="h-full w-full object-cover opacity-50 saturate-75"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 to-transparent" />
+                <span className="absolute left-1.5 top-1.5 rounded bg-slate-950/85 px-1 py-0.5 font-mono text-[8px] font-bold uppercase text-amber-200">
+                  Soon
+                </span>
+                <span className="absolute inset-x-1.5 bottom-1 truncate font-display text-[11px] font-bold text-white">
+                  {g.name}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Tv, Smartphone, RotateCcw } from 'lucide-react';
+import { Tv, Smartphone, RotateCcw, Clock } from 'lucide-react';
 import { normalizeRoomCode } from '../shared/roomCode.ts';
+import { GAME_CATALOG } from '../shared/serverRegistry.ts';
+import { COMING_SOON_GAMES, getGameCoverUrl } from '../shared/comingSoon.ts';
 import {
   getActiveRoomCode,
   getSavedHostSession,
@@ -135,7 +137,7 @@ export const App: React.FC = () => {
 
   return (
     <div className="stage-bg flex min-h-screen flex-col items-center justify-center p-6">
-      <div className="w-full max-w-4xl">
+      <div className="w-full max-w-5xl">
         <div className="text-center">
           <h1 className="mt-4 font-display text-5xl font-extrabold tracking-tight text-white sm:text-6xl">
             Party<span className="text-cyan-400">Hub</span>
@@ -208,6 +210,73 @@ export const App: React.FC = () => {
         {hostErr && (
           <p className="mt-4 text-center text-sm text-rose-400">{hostErr}</p>
         )}
+
+        {/* Game Lineup Showcase */}
+        <div className="mt-12 space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-2 px-1">
+            <div>
+              <h2 className="font-display text-xl font-extrabold text-white">
+                {GAME_CATALOG.length} Games Ready to Play
+              </h2>
+              <p className="text-xs text-slate-400">
+                Plus {COMING_SOON_GAMES.length} upcoming titles in the pipeline
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+            {GAME_CATALOG.map((game) => (
+              <div
+                key={game.id}
+                className="group relative aspect-[16/10] overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 shadow-card"
+              >
+                <img
+                  src={getGameCoverUrl(game.id)}
+                  alt={game.name}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-2.5">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="truncate font-display text-xs font-extrabold text-white drop-shadow">
+                      {game.name}
+                    </span>
+                    <span className="shrink-0 font-mono text-[10px] text-slate-300">
+                      {game.minPlayers}–{game.maxPlayers}P
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {COMING_SOON_GAMES.map((game) => (
+              <div
+                key={game.id}
+                className="relative aspect-[16/9] overflow-hidden rounded-2xl border border-dashed border-slate-700/80 bg-slate-950 opacity-85"
+              >
+                <img
+                  src={game.coverUrl}
+                  alt={game.name}
+                  loading="lazy"
+                  className="h-full w-full object-cover opacity-50 saturate-75"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 to-slate-950/25" />
+                <div className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-md border border-slate-500/40 bg-slate-950/85 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-amber-200">
+                  <Clock className="h-2.5 w-2.5 text-amber-300" />
+                  Coming Soon
+                </div>
+                <div className="absolute inset-x-0 bottom-0 p-2.5">
+                  <div className="truncate font-display text-xs font-bold text-white">
+                    {game.name}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

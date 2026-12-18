@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: #070910;
+    color: #f1f5f9;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.stage-bg {
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(34, 211, 238, 0.14), transparent 60%),
+    radial-gradient(1000px 600px at 90% 110%, rgba(168, 85, 247, 0.15), transparent 60%),
+    #070910;
+}
+
+.tactile-btn {
+  transition: transform 0.1s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.15s ease;
+}
+
+.tactile-btn:active:not(:disabled) {
+  transform: translateY(2px) scale(0.98);
+}
+
+/* 10-foot Android TV D-Pad Focus Ring */
+[data-tv-focus]:focus,
+[data-tv-focus]:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px #070910,
+    0 0 0 6px #22d3ee,
+    0 0 28px rgba(34, 211, 238, 0.55);
+  transform: scale(1.03);
+}
+
+.safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}

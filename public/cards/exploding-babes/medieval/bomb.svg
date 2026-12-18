@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+  <defs>
+    <radialGradient id="mbg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#450a0a"/>
+      <stop offset="100%" stop-color="#090b12"/>
+    </radialGradient>
+    <radialGradient id="iron" cx="38%" cy="32%" r="60%">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="55%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </radialGradient>
+  </defs>
+  <rect width="360" height="480" rx="28" fill="url(#mbg)"/>
+  <path d="M40 420 L40 360 L85 360 L85 385 L130 385 L130 360 L230 360 L230 385 L275 385 L275 360 L320 360 L320 420 Z" fill="#1e293b" opacity="0.55"/>
+  <rect x="160" y="138" width="40" height="26" rx="6" fill="#94a3b8" stroke="#cbd5e1" stroke-width="2"/>
+  <path d="M180 138 C185 105 215 95 222 72" fill="none" stroke="#d97706" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="224" cy="70" r="14" fill="#fde047"/>
+  <path d="M206 52 L224 70 L244 54 M202 74 L224 70 L246 82" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="180" cy="260" r="100" fill="url(#iron)" stroke="#fb7185" stroke-width="4"/>
+  <path d="M132 232 L162 252 L138 272 M228 232 L198 252 L222 272" fill="none" stroke="#f43f5e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M148 300 Q180 282 212 300" fill="none" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+</svg>

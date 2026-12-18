@@ -1,0 +1,147 @@
+import React, { lazy } from 'react';
+import type { Player } from '../../shared/protocol.ts';
+import { SERVER_ENGINES, DEFAULT_GAME_ID } from '../../shared/serverRegistry.ts';
+
+export interface HostGameViewProps<TPublic = any> {
+  state: TPublic;
+  players: Player[];
+  winners: string[] | null;
+  alarmAt: number | null;
+  strokePreview?: { playerId: string; color: string; points: { x: number; y: number }[] } | null;
+  onExitToLobby: () => void;
+}
+
+export interface ControllerGameViewProps<
+  TPublic = any,
+  TPrivate = any,
+  TAction = any
+> {
+  publicState: TPublic;
+  privateState: TPrivate;
+  me: Player;
+  players: Player[];
+  winners: string[] | null;
+  isVip: boolean;
+  alarmAt: number | null;
+  dispatch: (action: TAction) => void;
+  sendStrokePreview?: (points: { x: number; y: number }[]) => void;
+  onReturnToLobby: () => void;
+}
+
+export interface ClientGameEntry {
+  id: string;
+  name: string;
+  accentColor: string;
+  HostView: React.LazyExoticComponent<React.FC<HostGameViewProps<any>>>;
+  ControllerView: React.LazyExoticComponent<React.FC<ControllerGameViewProps<any, any, any>>>;
+  preloadHost: () => Promise<unknown>;
+  preloadController: () => Promise<unknown>;
+}
+
+function makeEntry(
+  id: string,
+  loadHost: () => Promise<{ default?: React.FC<any>; [key: string]: any }>,
+  hostExportName: string,
+  loadController: () => Promise<{ default?: React.FC<any>; [key: string]: any }>,
+  controllerExportName: string
+): ClientGameEntry {
+  const meta = SERVER_ENGINES[id];
+  return {
+    id,
+    name: meta.name,
+    accentColor: meta.accentColor,
+    HostView: lazy(async () => {
+      const mod = await loadHost();
+      return { default: mod.default ?? mod[hostExportName] };
+    }),
+    ControllerView: lazy(async () => {
+      const mod = await loadController();
+      return { default: mod.default ?? mod[controllerExportName] };
+    }),
+    preloadHost: loadHost,
+    preloadController: loadController
+  };
+}
+
+export const CLIENT_GAME_REGISTRY: Record<string, ClientGameEntry> = {
+  ludo: makeEntry(
+    'ludo',
+    () => import('./ludo/HostView.tsx'),
+    'LudoHostView',
+    () => import('./ludo/ControllerView.tsx'),
+    'LudoControllerView'
+  ),
+  chameleon: makeEntry(
+    'chameleon',
+    () => import('./chameleon/HostView.tsx'),
+    'ChameleonHostView',
+    () => import('./chameleon/ControllerView.tsx'),
+    'ChameleonControllerView'
+  ),
+  'snakes-ladders': makeEntry(
+    'snakes-ladders',
+    () => import('./snakes-ladders/HostView.tsx'),
+    'SnakesLaddersHostView',
+    () => import('./snakes-ladders/ControllerView.tsx'),
+    'SnakesLaddersControllerView'
+  ),
+  connect4: makeEntry(
+    'connect4',
+    () => import('./connect4/HostView.tsx'),
+    'Connect4HostView',
+    () => import('./connect4/ControllerView.tsx'),
+    'Connect4ControllerView'
+  ),
+  battleship: makeEntry(
+    'battleship',
+    () => import('./battleship/HostView.tsx'),
+    'BattleshipHostView',
+    () => import('./battleship/ControllerView.tsx'),
+    'BattleshipControllerView'
+  ),
+  uno: makeEntry(
+    'uno',
+    () => import('./uno/HostView.tsx'),
+    'UnoHostView',
+    () => import('./uno/ControllerView.tsx'),
+    'UnoControllerView'
+  ),
+  'monopoly-deal': makeEntry(
+    'monopoly-deal',
+    () => import('./monopoly-deal/HostView.tsx'),
+    'MonopolyDealHostView',
+    () => import('./monopoly-deal/ControllerView.tsx'),
+    'MonopolyDealControllerView'
+  ),
+  'exploding-babes': makeEntry(
+    'exploding-babes',
+    () => import('./exploding-babes/HostView.tsx'),
+    'ExplodingBabesHostView',
+    () => import('./exploding-babes/ControllerView.tsx'),
+    'ExplodingBabesControllerView'
+  ),
+  codenames: makeEntry(
+    'codenames',
+    () => import('./codenames/HostView.tsx'),
+    'CodenamesHostView',
+    () => import('./codenames/ControllerView.tsx'),
+    'CodenamesControllerView'
+  ),
+  'fake-artist': makeEntry(
+    'fake-artist',
+    () => import('./fake-artist/HostView.tsx'),
+    'FakeArtistHostView',
+    () => import('./fake-artist/ControllerView.tsx'),
+    'FakeArtistControllerView'
+  )
+};
+
+export function getGameUI(gameId: string): ClientGameEntry {
+  return CLIENT_GAME_REGISTRY[gameId] ?? CLIENT_GAME_REGISTRY[DEFAULT_GAME_ID];
+}
+
+export function preloadGameUI(gameId: string, role: 'host' | 'controller') {
+  const entry = getGameUI(gameId);
+  if (role === 'host') entry.preloadHost().catch(() => {});
+  else entry.preloadController().catch(() => {});
+}

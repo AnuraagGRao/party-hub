@@ -1,0 +1,315 @@
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { LogOut, Pause, RotateCcw, SkipForward, Volume2, VolumeX } from 'lucide-react';
+import type { SfxCue } from '../../../shared/protocol.ts';
+import { hostAudio } from '../../lib/audio.ts';
+import { installTVDpadNavigation } from '../../lib/dpad.ts';
+import { useRoomSocket, type StrokePreviewPayload } from '../../lib/wsClient.ts';
+import { getGameUI, preloadGameUI } from '../../games/registry.ts';
+import { CountdownRing } from '../kit/CountdownRing.tsx';
+import { HostLobby } from './HostLobby.tsx';
+
+interface HostShellProps {
+  roomCode: string;
+  hostToken: string;
+  onLeaveHost: () => void;
+}
+
+export const HostShell: React.FC<HostShellProps> = ({
+  roomCode,
+  hostToken,
+  onLeaveHost
+}) => {
+  const [audioUnlocked, setAudioUnlocked] = useState<boolean>(() =>
+    hostAudio.isUnlocked()
+  );
+  const [muted, setMuted] = useState<boolean>(() => hostAudio.isMuted());
+  const [pauseMenuOpen, setPauseMenuOpen] = useState(false);
+  const [strokePreview, setStrokePreview] = useState<StrokePreviewPayload | null>(null);
+  const pauseModalRef = useRef<HTMLDivElement | null>(null);
+
+  const joinMessage = useMemo(
+    () => ({ type: 'JOIN_HOST' as const, hostToken }),
+    [hostToken]
+  );
+
+  const handleSfx = useCallback((cues: SfxCue[]) => {
+    for (const cue of cues) {
+      hostAudio.play(cue);
+    }
+  }, []);
+
+  const { status, sync, error, send, clearError } = useRoomSocket({
+    roomCode,
+    joinMessage,
+    onSfx: handleSfx,
+    onStrokePreview: (preview) => setStrokePreview(preview)
+  });
+
+  // Clear live stroke preview whenever authoritative game state sync arrives
+  useEffect(() => {
+    setStrokePreview(null);
+  }, [sync?.publicState]);
+
+  // Speculatively preload selected game's HostView chunk while in lobby
+  useEffect(() => {
+    if (sync?.meta.selectedGameId) {
+      preloadGameUI(sync.meta.selectedGameId, 'host');
+    }
+  }, [sync?.meta.selectedGameId]);
+
+  const handleUnlockAudio = useCallback(async () => {
+    const ok = await hostAudio.unlock();
+    setAudioUnlocked(ok);
+  }, []);
+
+  useEffect(() => {
+    const unlockOnAnyKey = () => {
+      hostAudio.unlock().then((ok) => {
+        if (ok) setAudioUnlocked(true);
+      });
+    };
+    window.addEventListener('pointerdown', unlockOnAnyKey, { once: true });
+    window.addEventListener('keydown', unlockOnAnyKey, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlockOnAnyKey);
+      window.removeEventListener('keydown', unlockOnAnyKey);
+    };
+  }, []);
+
+  // Intercept Android TV browser Back / popstate so remote Back doesn't kill the Host tab
+  useEffect(() => {
+    window.history.pushState({ phHostGuard: true }, '', window.location.href);
+    const handlePopState = () => {
+      window.history.pushState({ phHostGuard: true }, '', window.location.href);
+      setPauseMenuOpen((open) => !open);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    return installTVDpadNavigation(() => {
+      setPauseMenuOpen((open) => !open);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (pauseMenuOpen) {
+      const firstBtn = pauseModalRef.current?.querySelector<HTMLElement>('[data-tv-focus]');
+      firstBtn?.focus();
+    }
+  }, [pauseMenuOpen]);
+
+  if (!sync) {
+    return (
+      <div className="stage-bg flex min-h-screen flex-col items-center justify-center p-8 text-center">
+        <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-8 shadow-card">
+          <p className="font-mono text-sm uppercase tracking-widest text-cyan-300">
+            {status === 'closed' ? 'Room Closed' : 'Connecting Stage'}
+          </p>
+          <h1 className="mt-2 font-display text-4xl font-bold text-white">
+            Room {roomCode}
+          </h1>
+          {error && <p className="mt-3 text-rose-400">{error}</p>}
+          <button
+            data-tv-focus
+            onClick={onLeaveHost}
+            className="tactile-btn mt-6 rounded-2xl border border-slate-700 bg-slate-800 px-6 py-3 font-semibold text-slate-200 hover:border-cyan-400"
+          >
+            Back Home
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const gameUI = getGameUI(sync.meta.selectedGameId);
+  const HostGameView = gameUI.HostView;
+
+  return (
+    <div className="stage-bg flex min-h-screen flex-col justify-between p-6 sm:p-8">
+      {/* Top 10-foot Header (within 24-32px TV overscan safe zone) */}
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800/80 bg-slate-900/70 px-5 py-3 backdrop-blur-md">
+        <div className="flex items-center gap-4">
+          <span className="font-display text-xl font-bold tracking-tight text-white">
+            Party<span className="text-cyan-400">Hub</span>
+          </span>
+          <span className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1 font-mono text-lg font-extrabold tracking-widest text-cyan-300">
+            {sync.meta.code}
+          </span>
+          {sync.meta.status !== 'LOBBY' && (
+            <span
+              className="rounded-lg px-2.5 py-0.5 font-mono text-xs font-bold uppercase text-slate-950"
+              style={{ backgroundColor: gameUI.accentColor }}
+            >
+              {gameUI.name}
+            </span>
+          )}
+          <CountdownRing alarmAt={sync.meta.alarmAt} />
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          {status === 'reconnecting' && (
+            <span className="animate-pulse rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-300">
+              Reconnecting...
+            </span>
+          )}
+
+          {sync.meta.status === 'IN_GAME' && (
+            <>
+              <button
+                data-tv-focus
+                onClick={() => send({ type: 'SKIP_TURN' })}
+                className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2 text-sm font-semibold text-slate-200 hover:border-amber-400"
+                title="Skip stalled turn"
+              >
+                <SkipForward className="h-4 w-4 text-amber-400" />
+                Skip Turn
+              </button>
+              <button
+                data-tv-focus
+                onClick={() => send({ type: 'RETURN_TO_LOBBY' })}
+                className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2 text-sm font-semibold text-slate-200 hover:border-cyan-400"
+              >
+                <RotateCcw className="h-4 w-4 text-cyan-400" />
+                Lobby
+              </button>
+            </>
+          )}
+
+          <button
+            data-tv-focus
+            onClick={async () => {
+              await handleUnlockAudio();
+              const next = !muted;
+              hostAudio.setMuted(next);
+              setMuted(next);
+            }}
+            className="tactile-btn rounded-xl border border-slate-700 bg-slate-800/80 p-2 text-slate-200 hover:border-cyan-400"
+          >
+            {muted ? (
+              <VolumeX className="h-5 w-5 text-rose-400" />
+            ) : (
+              <Volume2 className="h-5 w-5 text-cyan-300" />
+            )}
+          </button>
+
+          <button
+            data-tv-focus
+            onClick={() => setPauseMenuOpen(true)}
+            className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-sm font-semibold text-slate-300 hover:border-cyan-400 hover:text-white"
+          >
+            <Pause className="h-4 w-4" />
+            Menu
+          </button>
+        </div>
+      </header>
+
+      {error && (
+        <div
+          onClick={clearError}
+          className="mb-3 flex items-center justify-between rounded-2xl border border-rose-500/50 bg-rose-500/15 px-5 py-3 text-sm font-medium text-rose-200"
+        >
+          <span>{error}</span>
+          <span className="text-xs text-rose-300/80">Tap to dismiss</span>
+        </div>
+      )}
+
+      {/* Main Stage */}
+      <main className="flex-1">
+        {sync.meta.status === 'LOBBY' ? (
+          <HostLobby
+            meta={sync.meta}
+            players={sync.players}
+            send={send}
+            audioUnlocked={audioUnlocked}
+            onUnlockAudio={handleUnlockAudio}
+          />
+        ) : (
+          <Suspense
+            fallback={
+              <div className="flex h-full min-h-[360px] items-center justify-center">
+                <div className="rounded-2xl border border-slate-800 bg-slate-900/80 px-6 py-4 font-mono text-sm text-cyan-300">
+                  Loading {gameUI.name}...
+                </div>
+              </div>
+            }
+          >
+            <HostGameView
+              state={sync.publicState}
+              players={sync.players}
+              winners={sync.winners}
+              alarmAt={sync.meta.alarmAt}
+              strokePreview={strokePreview}
+              onExitToLobby={() => send({ type: 'RETURN_TO_LOBBY' })}
+            />
+          </Suspense>
+        )}
+      </main>
+
+      {/* D-Pad Scoped Pause / Back Guard Modal */}
+      {pauseMenuOpen && (
+        <div
+          ref={pauseModalRef}
+          data-tv-focus-scope="active"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-6 backdrop-blur-md"
+        >
+          <div className="w-full max-w-md space-y-3 rounded-3xl border border-slate-700 bg-slate-900 p-7 text-center shadow-card">
+            <div className="font-mono text-xs uppercase tracking-widest text-cyan-300">
+              TV Stage Menu • Room {sync.meta.code}
+            </div>
+            <h2 className="font-display text-2xl font-bold text-white">
+              Game Paused
+            </h2>
+            <div className="mt-4 flex flex-col gap-3">
+              <button
+                data-tv-focus
+                onClick={() => setPauseMenuOpen(false)}
+                className="tactile-btn rounded-2xl bg-cyan-400 py-3.5 font-display text-lg font-bold text-slate-950"
+              >
+                Resume
+              </button>
+              {sync.meta.status === 'IN_GAME' && (
+                <>
+                  <button
+                    data-tv-focus
+                    onClick={() => {
+                      send({ type: 'SKIP_TURN' });
+                      setPauseMenuOpen(false);
+                    }}
+                    className="tactile-btn flex items-center justify-center gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/15 py-3 font-semibold text-amber-200"
+                  >
+                    <SkipForward className="h-4 w-4" />
+                    Skip Stalled Turn
+                  </button>
+                  <button
+                    data-tv-focus
+                    onClick={() => {
+                      send({ type: 'RETURN_TO_LOBBY' });
+                      setPauseMenuOpen(false);
+                    }}
+                    className="tactile-btn flex items-center justify-center gap-2 rounded-2xl border border-slate-700 bg-slate-800 py-3 font-semibold text-slate-200"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    Return to Lobby
+                  </button>
+                </>
+              )}
+              <button
+                data-tv-focus
+                onClick={() => {
+                  setPauseMenuOpen(false);
+                  onLeaveHost();
+                }}
+                className="tactile-btn flex items-center justify-center gap-2 rounded-2xl border border-rose-500/40 bg-rose-500/15 py-3 font-semibold text-rose-200"
+              >
+                <LogOut className="h-4 w-4" />
+                Close Host TV Room
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

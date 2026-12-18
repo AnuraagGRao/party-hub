@@ -1,5 +1,6 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
-import { Crown, LogOut, RotateCcw, SkipForward, SlidersHorizontal } from 'lucide-react';
+import { Crown, LogOut, RotateCcw, SkipForward, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
+import { phoneAudio } from '../../lib/audio.ts';
 import { getOrCreatePlayerIdentity, type SavedProfile } from '../../lib/storage.ts';
 import { createTvGrantToken } from '../../lib/auth.ts';
 import { requestWakeLock, triggerHaptic } from '../../lib/pwa.ts';
@@ -21,6 +22,7 @@ export const ControllerShell: React.FC<ControllerShellProps> = ({
 }) => {
   const identity = useMemo(() => getOrCreatePlayerIdentity(), []);
   const [vipMenuOpen, setVipMenuOpen] = useState(false);
+  const [phoneMuted, setPhoneMuted] = useState<boolean>(() => phoneAudio.isMuted());
   const [kickedMsg, setKickedMsg] = useState<string | null>(null);
 
   const joinMessage = useMemo(
@@ -154,6 +156,24 @@ export const ControllerShell: React.FC<ControllerShellProps> = ({
 
         <div className="flex items-center gap-2">
           <CountdownRing alarmAt={sync.meta.alarmAt} />
+          <button
+            type="button"
+            onClick={() => {
+              const next = !phoneMuted;
+              phoneAudio.setMuted(next);
+              setPhoneMuted(next);
+              if (!next) phoneAudio.unlock().then(() => phoneAudio.playFeedback('tap'));
+            }}
+            className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-300 hover:text-cyan-300"
+            aria-label={phoneMuted ? 'Unmute phone chimes' : 'Mute phone chimes'}
+            title={phoneMuted ? 'Unmute phone chimes' : 'Mute phone chimes'}
+          >
+            {phoneMuted ? (
+              <VolumeX className="h-4 w-4 text-rose-400" />
+            ) : (
+              <Volume2 className="h-4 w-4 text-cyan-300" />
+            )}
+          </button>
           {isVip && sync.meta.status !== 'LOBBY' && (
             <button
               onClick={() => setVipMenuOpen((v) => !v)}

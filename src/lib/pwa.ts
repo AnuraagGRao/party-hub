@@ -1,3 +1,5 @@
+import { phoneAudio } from './audio.ts';
+
 export async function requestWakeLock(): Promise<WakeLockSentinel | null> {
   try {
     if (typeof navigator !== 'undefined' && 'wakeLock' in navigator) {
@@ -12,6 +14,7 @@ export async function requestWakeLock(): Promise<WakeLockSentinel | null> {
 export type HapticPattern = 'tap' | 'turn' | 'alert' | 'win';
 
 export function triggerHaptic(pattern: HapticPattern = 'tap') {
+  phoneAudio.playFeedback(pattern);
   if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') {
     return;
   }

@@ -25,11 +25,14 @@ export const HostShell: React.FC<HostShellProps> = ({
     hostAudio.isUnlocked()
   );
   const [muted, setMuted] = useState<boolean>(() => hostAudio.isMuted());
+  const [volume, setVolume] = useState<number>(() => hostAudio.getVolume());
+  const [audioMenuOpen, setAudioMenuOpen] = useState(false);
   const [pauseMenuOpen, setPauseMenuOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [strokePreview, setStrokePreview] = useState<StrokePreviewPayload | null>(null);
   const [tvSyncBanner, setTvSyncBanner] = useState<string | null>(null);
   const pauseModalRef = useRef<HTMLDivElement | null>(null);
+  const activeGameIdRef = useRef<string | undefined>(undefined);
 
   const joinMessage = useMemo(
     () => ({ type: 'JOIN_HOST' as const, hostToken }),
@@ -38,7 +41,7 @@ export const HostShell: React.FC<HostShellProps> = ({
 
   const handleSfx = useCallback((cues: SfxCue[]) => {
     for (const cue of cues) {
-      hostAudio.play(cue);
+      hostAudio.play(cue, activeGameIdRef.current);
     }
   }, []);
 
@@ -63,6 +66,7 @@ export const HostShell: React.FC<HostShellProps> = ({
 
   // Speculatively preload selected game's HostView chunk while in lobby
   useEffect(() => {
+    activeGameIdRef.current = sync?.meta.selectedGameId;
     if (sync?.meta.selectedGameId) {
       preloadGameUI(sync.meta.selectedGameId, 'host');
     }
@@ -213,22 +217,76 @@ export const HostShell: React.FC<HostShellProps> = ({
             <span className="hidden sm:inline">How to Play</span>
           </button>
 
-          <button
-            data-tv-focus
-            onClick={async () => {
-              await handleUnlockAudio();
-              const next = !muted;
-              hostAudio.setMuted(next);
-              setMuted(next);
-            }}
-            className="tactile-btn rounded-xl border border-slate-700 bg-slate-800/80 p-2 text-slate-200 hover:border-cyan-400"
-          >
-            {muted ? (
-              <VolumeX className="h-5 w-5 text-rose-400" />
-            ) : (
-              <Volume2 className="h-5 w-5 text-cyan-300" />
+          <div className="relative">
+            <button
+              data-tv-focus
+              onClick={async () => {
+                await handleUnlockAudio();
+                setAudioMenuOpen((v) => !v);
+              }}
+              className="tactile-btn rounded-xl border border-slate-700 bg-slate-800/80 p-2 text-slate-200 hover:border-cyan-400"
+              title="Audio Controls"
+            >
+              {muted || volume === 0 ? (
+                <VolumeX className="h-5 w-5 text-rose-400" />
+              ) : (
+                <Volume2 className="h-5 w-5 text-cyan-300" />
+              )}
+            </button>
+
+            {audioMenuOpen && (
+              <div className="absolute right-0 top-12 z-40 w-60 space-y-3 rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-[0_20px_50px_rgba(0,0,0,0.8)]">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-bold uppercase text-slate-300">
+                    TV Audio ({muted ? 'Muted' : `${Math.round(volume * 100)}%`})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !muted;
+                      hostAudio.setMuted(next);
+                      setMuted(next);
+                    }}
+                    className="rounded-lg border border-slate-700 bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-cyan-300 hover:border-cyan-400"
+                  >
+                    {muted ? 'Unmute' : 'Mute'}
+                  </button>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={muted ? 0 : Math.round(volume * 100)}
+                  onChange={(e) => {
+                    const nextVol = Number(e.target.value) / 100;
+                    hostAudio.setVolume(nextVol);
+                    setVolume(nextVol);
+                    if (nextVol > 0 && muted) {
+                      hostAudio.setMuted(false);
+                      setMuted(false);
+                    }
+                  }}
+                  className="h-2 w-full cursor-pointer accent-cyan-400"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => hostAudio.testSound(sync.meta.selectedGameId)}
+                    className="tactile-btn flex-1 rounded-xl bg-cyan-400/20 border border-cyan-400/50 py-1.5 font-mono text-xs font-bold text-cyan-200 hover:bg-cyan-400/30"
+                  >
+                    Test SFX
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAudioMenuOpen(false)}
+                    className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 font-mono text-xs text-slate-300"
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
             )}
-          </button>
+          </div>
 
           <button
             data-tv-focus

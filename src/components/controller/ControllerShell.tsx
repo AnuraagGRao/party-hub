@@ -280,8 +280,12 @@ export const ControllerShell: React.FC<ControllerShellProps> = ({
         )}
       </main>
 
-      {/* Quick Rematch + Floating Emoji Reactions Bar (in-game / game-over) */}
-      {sync.meta.status !== 'LOBBY' && (
+      {/* Quick Rematch + Floating Emoji Reactions Bar (hidden mid-match on twin-stick action games for thumbstick room) */}
+      {sync.meta.status !== 'LOBBY' &&
+        (sync.meta.status === 'GAME_OVER' ||
+          !['crossfire-protocol', 'neon-drift-arena', 'bomb-tag'].includes(
+            sync.meta.selectedGameId
+          )) && (
         <div className="sticky bottom-0 z-20 mx-auto w-full max-w-md border-t border-slate-800/80 bg-slate-950/95 px-3 py-2 backdrop-blur-sm">
           {sync.meta.status === 'GAME_OVER' && isVip && (
             <button

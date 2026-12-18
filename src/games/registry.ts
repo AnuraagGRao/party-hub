@@ -218,6 +218,13 @@ export const CLIENT_GAME_REGISTRY: Record<string, ClientGameEntry> = {
     'BladeClashHostView',
     () => import('./blade-clash/ControllerView.tsx'),
     'BladeClashControllerView'
+  ),
+  'zombie-siege': makeEntry(
+    'zombie-siege',
+    () => import('./zombie-siege/HostView.tsx'),
+    'ZombieSiegeHostView',
+    () => import('./zombie-siege/ControllerView.tsx'),
+    'ZombieSiegeControllerView'
   )
 };
 

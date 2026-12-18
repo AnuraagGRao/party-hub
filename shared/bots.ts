@@ -955,6 +955,46 @@ export function pickBotAction(
       };
     }
 
+    case 'zombie-siege': {
+      if (pub.phase === 'FINISHED') return null;
+      const order: string[] = pub.playerOrder ?? [];
+      const botOrder = order.filter((id: string) => botIds.has(id));
+      if (botOrder.length === 0) return null;
+
+      if (pub.phase === 'DRAFT') {
+        for (const id of botOrder) {
+          const priv = engine.getPrivateView(state, id, players);
+          if (!priv.hasPickedPerk && priv.myDraftOptions?.length > 0) {
+            return {
+              playerId: id,
+              payload: { type: 'PICK_PERK', perkId: priv.myDraftOptions[0] }
+            };
+          }
+        }
+        return null;
+      }
+
+      if (pub.phase !== 'WAVE') return null;
+      const actorId = botOrder[(pub.wave + pub.tick + (pub.zombies?.length ?? 0)) % botOrder.length];
+      if (!actorId) return null;
+      const priv = engine.getPrivateView(state, actorId, players);
+      if (!priv.me) return null;
+      if ((priv.me.ammo ?? 0) <= 0) {
+        return { playerId: actorId, payload: { type: 'RELOAD' } };
+      }
+      const zombies: any[] = pub.zombies ?? [];
+      if (zombies.length === 0) return null;
+      const target = [...zombies].sort((a, b) => a.dist - b.dist)[0];
+      const aim =
+        (target.kind === 'skitter' || target.kind === 'lope') && !target.crippled && rng() < 0.45
+          ? 'legs'
+          : 'head';
+      return {
+        playerId: actorId,
+        payload: { type: 'SHOOT', zombieId: target.id, aim }
+      };
+    }
+
     default:
       return null;
   }

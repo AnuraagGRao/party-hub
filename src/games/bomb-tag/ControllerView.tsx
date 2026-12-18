@@ -383,7 +383,7 @@ export const BombTagControllerView: React.FC<
           onPointerDown={(e) => {
             if (!alive) return;
             e.preventDefault();
-            e.currentTarget.setPointerCapture(e.pointerId);
+            try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
             activePointerRef.current = e.pointerId;
             setDragging(true);
             updateDrag(e.clientX, e.clientY);
@@ -395,6 +395,7 @@ export const BombTagControllerView: React.FC<
           onPointerUp={(e) => endDrag(e.pointerId)}
           onPointerCancel={(e) => endDrag(e.pointerId)}
           onLostPointerCapture={(e) => endDrag(e.pointerId)}
+          onContextMenu={(e) => e.preventDefault()}
           className={`relative h-40 w-40 touch-none select-none rounded-full border-2 transition-colors ${padTone} ${
             !alive ? 'pointer-events-none opacity-50' : ''
           } ${keyActive ? 'ring-2 ring-white/55' : ''}`}

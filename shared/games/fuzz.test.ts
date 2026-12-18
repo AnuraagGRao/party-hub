@@ -556,12 +556,56 @@ function pickActionForGame(
         }
       };
     }
+
+    case 'zombie-siege': {
+      if (pub.phase === 'FINISHED') return null;
+      const order: string[] = pub.playerOrder ?? [];
+      if (order.length === 0) return null;
+      if (pub.phase === 'DRAFT') {
+        const pid = order.find((id: string) => !pub.draftPicks?.[id]);
+        if (!pid) return null;
+        const priv = engine.getPrivateView(state, pid, players);
+        const opts: string[] = priv.myDraftOptions ?? [];
+        if (opts.length === 0) return null;
+        return {
+          playerId: pid,
+          payload: {
+            type: 'PICK_PERK',
+            perkId: opts[Math.floor(rng() * opts.length)]
+          }
+        };
+      }
+      if (pub.phase !== 'WAVE') return null;
+      const pid = order[Math.floor(rng() * order.length)];
+      const priv = engine.getPrivateView(state, pid, players);
+      if (priv.me && priv.me.ammo <= 0) {
+        return { playerId: pid, payload: { type: 'RELOAD' } };
+      }
+      const roll = rng();
+      if (roll < 0.08) return { playerId: pid, payload: { type: 'REPAIR_BARRICADE' } };
+      if (roll < 0.15) return { playerId: pid, payload: { type: 'ASCEND_GUN' } };
+      if (roll < 0.22) return { playerId: pid, payload: { type: 'MYSTERY_BOX' } };
+      if (roll < 0.3) return { playerId: pid, payload: { type: 'TICK_WAVE' } };
+      const zombies: any[] = pub.zombies ?? [];
+      if (zombies.length === 0) {
+        return { playerId: pid, payload: { type: 'TICK_WAVE' } };
+      }
+      const z = zombies[Math.floor(rng() * zombies.length)];
+      return {
+        playerId: pid,
+        payload: {
+          type: 'SHOOT',
+          zombieId: z.id,
+          aim: rng() < 0.5 ? 'head' : 'legs'
+        }
+      };
+    }
   }
 
   return null;
 }
 
-describe('Property-based fuzz suite across all 22 game engines', () => {
+describe('Property-based fuzz suite across all 23 game engines', () => {
   for (const [gameId, engine] of Object.entries(SERVER_ENGINES)) {
     it(`${gameId}: survives 30 randomized multi-phase sequences without crashes, NaN, or soft-locks`, () => {
       const trials = 30;

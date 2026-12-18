@@ -89,12 +89,13 @@ describe('lobby bots', () => {
     }
   });
 
-  it('picks valid bot actions cleanly for crossfire-protocol, neon-drift-arena, bomb-tag, and blade-clash', () => {
+  it('picks valid bot actions cleanly for crossfire-protocol, neon-drift-arena, bomb-tag, blade-clash, and zombie-siege', () => {
     for (const gameId of [
       'crossfire-protocol',
       'neon-drift-arena',
       'bomb-tag',
-      'blade-clash'
+      'blade-clash',
+      'zombie-siege'
     ] as const) {
       const rng = createSeededRng(505 + gameId.length);
       const engine = getEngine(gameId);

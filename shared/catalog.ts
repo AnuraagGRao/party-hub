@@ -626,6 +626,28 @@ export const GAME_CATALOG: GameCatalogMeta[] = [
         "max": 150
       }
     ]
+  },
+  {
+    "id": "zombie-siege",
+    "name": "Zombie Siege",
+    "tagline": "Brutalist co-op wave survival with roguelite drafts",
+    "description": "Hold the barricade against escalating lanes of Shamblers, Skitters, Lopes, and Juggernauts. Shoot for headshots or cripple legs, reload, repair the wall, ascend your weapon at the Altar, roll the Mystery Box, and draft roguelite perks between waves.",
+    "category": "party",
+    "accentColor": "#84cc16",
+    "minPlayers": 1,
+    "maxPlayers": 6,
+    "defaultSettings": {
+      "startBarricade": 100
+    },
+    "settingsSchema": [
+      {
+        "key": "startBarricade",
+        "label": "Starting Barricade",
+        "type": "number",
+        "min": 80,
+        "max": 150
+      }
+    ]
   }
 ];
 

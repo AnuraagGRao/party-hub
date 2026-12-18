@@ -1428,7 +1428,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
     const live = liveRef.current;
     if (live.phase !== 'PLAYING' || !live.alive) return;
     e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     activeMovePointerRef.current = e.pointerId;
     updateMoveFromPointer(e.clientX, e.clientY);
   };
@@ -1464,7 +1464,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
     const live = liveRef.current;
     if (live.phase !== 'PLAYING' || !live.alive) return;
     e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     activeLookPointerRef.current = e.pointerId;
     updateLookFromPointer(e.clientX);
   };
@@ -1490,7 +1490,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
     const target = e.target as HTMLElement | null;
     if (target && target.closest('button')) return;
     e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     activeCanvasLookRef.current = { id: e.pointerId, startX: e.clientX };
   };
   const onViewportMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -1513,7 +1513,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
     firingRef.current = true;
     setFiring(true);
     try {
-      e.currentTarget.setPointerCapture(e.pointerId);
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     } catch {
       // pointer capture may be unavailable in some embedded webviews
     }

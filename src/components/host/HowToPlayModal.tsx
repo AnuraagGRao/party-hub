@@ -192,6 +192,15 @@ const GAME_GUIDES: Record<string, HowToPlayGuide> = {
       'Winner stays on while the loser rotates to the back of the queue — first to 3 KOs wins.'
     ],
     tips: 'Watch your stamina: LIGHT costs 15 and HEAVY costs 30, while PARRY and DASH restore stamina.'
+  },
+  'zombie-siege': {
+    goal: 'Hold the barricade through endless escalating zombie waves and rack up the highest squad score.',
+    steps: [
+      'During a wave, tap a zombie card or lane button to aim, pick HEAD (1.45× damage) or LEGS (0.9× damage, cripples and halves zombie speed), then hit FIRE.',
+      'Kill zombies for points: spend 25 pts to repair +18 barricade HP (broke survivors get a free +12 patch), 100 pts on the Mystery Box for a stronger weapon, or 120 × level at the Ascension Altar (max Lv.4, +35% damage and bigger mags).',
+      'Clear the wave to open the 3-card roguelite perk draft — each survivor drafts one perk before the next wave spawns. Watch for Juggernauts from Wave 3!'
+    ],
+    tips: 'Lope zombies switch lanes, Skitters sprint, and crippling a zombie with LEGS shots buys your squad precious barricade time.'
   }
 };
 

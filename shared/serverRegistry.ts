@@ -22,6 +22,7 @@ import { crossfireProtocolEngine } from './games/crossfire-protocol/engine.ts';
 import { neonDriftArenaEngine } from './games/neon-drift-arena/engine.ts';
 import { bombTagEngine } from './games/bomb-tag/engine.ts';
 import { bladeClashEngine } from './games/blade-clash/engine.ts';
+import { zombieSiegeEngine } from './games/zombie-siege/engine.ts';
 
 export const DEFAULT_GAME_ID = 'ludo';
 
@@ -47,7 +48,8 @@ export const SERVER_ENGINES: Record<string, GameEngineModule> = {
   [crossfireProtocolEngine.id]: crossfireProtocolEngine,
   [neonDriftArenaEngine.id]: neonDriftArenaEngine,
   [bombTagEngine.id]: bombTagEngine,
-  [bladeClashEngine.id]: bladeClashEngine
+  [bladeClashEngine.id]: bladeClashEngine,
+  [zombieSiegeEngine.id]: zombieSiegeEngine
 };
 
 export function getEngine(gameId: string): GameEngineModule {

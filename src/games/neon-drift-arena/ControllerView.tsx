@@ -90,9 +90,8 @@ function ArenaRadar({
         r={radius}
         fill="none"
         stroke={danger ? '#fb7185' : '#f43f5e'}
-        strokeOpacity="0.35"
+        strokeOpacity="0.32"
         strokeWidth="6"
-        className="animate-pulse"
       />
       <circle
         cx="0"
@@ -152,13 +151,19 @@ function ArenaRadar({
 export const NeonDriftArenaControllerView: React.FC<
   ControllerGameViewProps<NeonDriftPublicView, NeonDriftPrivateView, NeonDriftAction>
 > = ({ publicState, privateState, me, players, winners, isVip, dispatch, onReturnToLobby }) => {
-  const [stick, setStick] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const [keyActive, setKeyActive] = useState(false);
 
   const padRef = useRef<HTMLDivElement | null>(null);
+  const knobRef = useRef<HTMLDivElement | null>(null);
   const activePointerRef = useRef<number | null>(null);
   const dragDirRef = useRef({ x: 0, y: 0 });
+  const setKnobPos = useCallback((x: number, y: number, instant: boolean) => {
+    const el = knobRef.current;
+    if (!el) return;
+    el.style.transition = instant ? 'none' : 'transform 100ms ease-out';
+    el.style.transform = `translate3d(calc(-50% + ${x * 30}px), calc(-50% + ${y * 30}px), 0)`;
+  }, []);
   const keysRef = useRef<Set<string>>(new Set());
   const lastDirRef = useRef({ x: 0, y: 0 });
   const lastSentAtRef = useRef(0);
@@ -266,7 +271,7 @@ export const NeonDriftArenaControllerView: React.FC<
       setKeyActive(false);
       activePointerRef.current = null;
       dragDirRef.current = { x: 0, y: 0 };
-      setStick({ x: 0, y: 0 });
+      setKnobPos(0, 0, false);
       setDragging(false);
     };
 
@@ -360,7 +365,7 @@ export const NeonDriftArenaControllerView: React.FC<
     const active = rawMag >= STICK_DEADZONE;
 
     dragDirRef.current = active ? visual : { x: 0, y: 0 };
-    setStick(visual);
+    setKnobPos(visual.x, visual.y, true);
     if (active) flushSteer(false);
   };
 
@@ -387,7 +392,7 @@ export const NeonDriftArenaControllerView: React.FC<
     if (activePointerRef.current !== e.pointerId) return;
     activePointerRef.current = null;
     dragDirRef.current = { x: 0, y: 0 };
-    setStick({ x: 0, y: 0 });
+    setKnobPos(0, 0, false);
     setDragging(false);
   };
 
@@ -409,10 +414,7 @@ export const NeonDriftArenaControllerView: React.FC<
     >
       {/* Fullscreen live ArenaRadar stage */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-2 sm:p-4">
-        <div
-          className="flex h-full w-full max-h-[96%] max-w-[96%] items-center justify-center"
-          style={{ filter: `drop-shadow(0 0 28px ${meColor}22)` }}
-        >
+        <div className="flex h-full w-full max-h-[96%] max-w-[96%] items-center justify-center">
           <ArenaRadar state={publicState} meId={me.id} />
         </div>
       </div>
@@ -420,7 +422,7 @@ export const NeonDriftArenaControllerView: React.FC<
       {/* Subtle centered status overlay when eliminated or between rounds */}
       {!interactive && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-6">
-          <div className="flex flex-col items-center gap-1 rounded-3xl border border-white/20 bg-slate-950/55 px-6 py-4 text-center backdrop-blur-md">
+          <div className="flex flex-col items-center gap-1 rounded-3xl border border-white/20 bg-slate-950/80 px-6 py-4 text-center">
             {phase === 'ROUND_OVER' ? (
               <Trophy className="h-7 w-7 text-amber-300" />
             ) : phase === 'FINISHED' ? (
@@ -448,7 +450,7 @@ export const NeonDriftArenaControllerView: React.FC<
 
       {/* Top-left minimal floating HUD pill (leaves clearance on top-right for ControllerShell menu pill) */}
       <div className="safe-top-left pointer-events-none absolute z-20 flex max-w-[calc(100%-7.5rem)] flex-col items-start gap-1.5">
-        <div className="flex flex-wrap items-center gap-2 rounded-full border border-white/20 bg-slate-950/40 px-2.5 py-1.5 shadow-[0_6px_24px_rgba(2,6,23,0.45)] backdrop-blur-sm">
+        <div className="flex flex-wrap items-center gap-2 rounded-full border border-white/20 bg-slate-950/70 px-2.5 py-1.5 shadow-[0_6px_24px_rgba(2,6,23,0.45)]">
           <div
             className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs"
             style={{
@@ -500,10 +502,10 @@ export const NeonDriftArenaControllerView: React.FC<
               <span
                 key={pid}
                 title={`${player?.name ?? pid}: ${p.roundsWon} round win${p.roundsWon === 1 ? '' : 's'}`}
-                className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 font-mono text-[9px] font-black backdrop-blur-sm ${
+                className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 font-mono text-[9px] font-black ${
                   isMePid
-                    ? 'border-white/55 bg-slate-950/55 text-white'
-                    : 'border-white/15 bg-slate-950/35 text-slate-300'
+                    ? 'border-white/55 bg-slate-950/75 text-white'
+                    : 'border-white/15 bg-slate-950/60 text-slate-300'
                 } ${p.alive ? '' : 'opacity-45'}`}
               >
                 <span
@@ -518,7 +520,7 @@ export const NeonDriftArenaControllerView: React.FC<
             );
           })}
           {publicState.lastEventText && (
-            <span className="max-w-[14rem] truncate rounded-full border border-white/15 bg-slate-950/35 px-2 py-0.5 text-[10px] font-semibold text-slate-200/90 backdrop-blur-sm sm:max-w-[20rem]">
+            <span className="max-w-[14rem] truncate rounded-full border border-white/15 bg-slate-950/65 px-2 py-0.5 text-[10px] font-semibold text-slate-200/90 sm:max-w-[20rem]">
               {publicState.lastEventText}
             </span>
           )}
@@ -535,7 +537,7 @@ export const NeonDriftArenaControllerView: React.FC<
           onPointerCancel={handlePadUp}
           onLostPointerCapture={handlePadUp}
           onContextMenu={(e) => e.preventDefault()}
-          className={`relative h-[clamp(7rem,30vmin,11.5rem)] w-[clamp(7rem,30vmin,11.5rem)] touch-none select-none rounded-full border-2 bg-slate-950/35 backdrop-blur-sm transition-[border-color,box-shadow,opacity] duration-150 ${
+          className={`relative h-[clamp(7rem,30vmin,11.5rem)] w-[clamp(7rem,30vmin,11.5rem)] touch-none select-none rounded-full border-2 bg-slate-950/45 transition-[border-color,opacity] duration-150 ${
             !interactive
               ? 'border-white/15 opacity-55'
               : padActive
@@ -567,16 +569,14 @@ export const NeonDriftArenaControllerView: React.FC<
             ▶
           </span>
 
-          {/* Knob */}
+          {/* Knob (GPU-composited direct ref transform — zero React re-renders on drag) */}
           <div
-            className="pointer-events-none absolute flex h-[34%] w-[34%] min-h-[2.75rem] min-w-[2.75rem] items-center justify-center rounded-full border-2 border-white/85"
+            ref={knobRef}
+            className="pointer-events-none absolute left-1/2 top-1/2 flex h-[34%] w-[34%] min-h-[2.75rem] min-w-[2.75rem] items-center justify-center rounded-full border-2 border-white/85 will-change-transform"
             style={{
-              left: `calc(50% + ${stick.x * 30}%)`,
-              top: `calc(50% + ${stick.y * 30}%)`,
-              transform: 'translate(-50%, -50%)',
-              transition: dragging ? 'none' : 'left 100ms ease-out, top 100ms ease-out',
+              transform: 'translate3d(-50%, -50%, 0)',
               background: `radial-gradient(circle at 34% 28%, #ffffff 0%, ${meColor} 46%, #0f172a 100%)`,
-              boxShadow: `0 0 22px ${meColor}aa, 0 6px 14px rgba(0, 0, 0, 0.55)`
+              boxShadow: `0 0 18px ${meColor}88, 0 4px 10px rgba(0, 0, 0, 0.45)`
             }}
           >
             <Crosshair className="h-4 w-4 text-slate-950/80 sm:h-5 sm:w-5" />
@@ -586,7 +586,7 @@ export const NeonDriftArenaControllerView: React.FC<
 
       {/* Bottom-right translucent boost gauge + BOOST action button */}
       <div className="safe-bottom-right pointer-events-auto absolute z-20 flex flex-col items-end gap-2">
-        <div className="w-[clamp(7.5rem,26vmin,10.5rem)] rounded-2xl border border-white/25 bg-slate-950/35 px-2.5 py-1.5 backdrop-blur-sm">
+        <div className="w-[clamp(7.5rem,26vmin,10.5rem)] rounded-2xl border border-white/25 bg-slate-950/60 px-2.5 py-1.5">
           <div className="flex items-center justify-between font-mono text-[9px] font-black uppercase tracking-widest">
             <span className="inline-flex items-center gap-1 text-cyan-200">
               <Zap className="h-3 w-3" /> Energy
@@ -621,7 +621,7 @@ export const NeonDriftArenaControllerView: React.FC<
               triggerHaptic('tap');
               dispatch({ type: 'NEXT_ROUND' });
             }}
-            className="tactile-btn relative flex h-[clamp(5.75rem,24vmin,8.75rem)] w-[clamp(5.75rem,24vmin,8.75rem)] touch-none select-none flex-col items-center justify-center gap-1 overflow-hidden rounded-full border-2 border-amber-200/80 bg-gradient-to-br from-amber-400/90 via-orange-400/90 to-rose-400/90 font-display text-sm font-black tracking-wide text-slate-950 shadow-[0_0_28px_rgba(251,191,36,0.35)] backdrop-blur-sm"
+            className="tactile-btn relative flex h-[clamp(5.75rem,24vmin,8.75rem)] w-[clamp(5.75rem,24vmin,8.75rem)] touch-none select-none flex-col items-center justify-center gap-1 overflow-hidden rounded-full border-2 border-amber-200/80 bg-gradient-to-br from-amber-400/90 via-orange-400/90 to-rose-400/90 font-display text-sm font-black tracking-wide text-slate-950 shadow-[0_0_24px_rgba(251,191,36,0.3)]"
           >
             <span
               className="pointer-events-none absolute inset-x-0 bottom-0 bg-white/25 transition-all duration-100"
@@ -634,7 +634,7 @@ export const NeonDriftArenaControllerView: React.FC<
             </span>
           </button>
         ) : phase === 'FINISHED' ? (
-          <div className="flex h-[clamp(5.75rem,24vmin,8.75rem)] w-[clamp(5.75rem,24vmin,8.75rem)] items-center justify-center rounded-full border-2 border-white/25 bg-slate-950/35 text-center font-display text-xs font-black uppercase tracking-wide text-slate-300 backdrop-blur-sm">
+          <div className="flex h-[clamp(5.75rem,24vmin,8.75rem)] w-[clamp(5.75rem,24vmin,8.75rem)] items-center justify-center rounded-full border-2 border-white/25 bg-slate-950/60 text-center font-display text-xs font-black uppercase tracking-wide text-slate-300">
             Match
             <br />
             Over
@@ -649,21 +649,21 @@ export const NeonDriftArenaControllerView: React.FC<
               flushSteer(true);
             }}
             whileTap={canBoost ? { scale: 0.94 } : undefined}
-            className={`tactile-btn flex h-[clamp(6rem,26vmin,9.25rem)] w-[clamp(6rem,26vmin,9.25rem)] touch-none select-none flex-col items-center justify-center gap-0.5 rounded-full border-2 font-display text-base font-black tracking-wide backdrop-blur-sm ${
+            className={`tactile-btn flex h-[clamp(6rem,26vmin,9.25rem)] w-[clamp(6rem,26vmin,9.25rem)] touch-none select-none flex-col items-center justify-center gap-0.5 rounded-full border-2 font-display text-base font-black tracking-wide ${
               canBoost
                 ? 'border-cyan-100/90 text-slate-950'
-                : 'cursor-not-allowed border-white/25 bg-slate-950/35 text-slate-300/60'
+                : 'cursor-not-allowed border-white/25 bg-slate-950/55 text-slate-300/60'
             }`}
             style={
               canBoost
                 ? {
                     background: `linear-gradient(135deg, ${meColor}, #f0abfc)`,
-                    boxShadow: `0 0 32px ${meColor}66, inset 0 1px 0 rgba(255, 255, 255, 0.55)`
+                    boxShadow: `0 0 24px ${meColor}55, inset 0 1px 0 rgba(255, 255, 255, 0.55)`
                   }
                 : undefined
             }
           >
-            <Zap className={`h-6 w-6 ${canBoost ? 'animate-pulse' : ''}`} />
+            <Zap className="h-6 w-6" />
             <span>BOOST</span>
             <span
               className={`font-mono text-[10px] font-bold ${
@@ -677,7 +677,7 @@ export const NeonDriftArenaControllerView: React.FC<
       </div>
 
       {/* Subtle desktop keyboard legend */}
-      <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 hidden -translate-x-1/2 rounded-full border border-white/15 bg-slate-950/35 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-300/80 backdrop-blur-sm md:block">
+      <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 hidden -translate-x-1/2 rounded-full border border-white/15 bg-slate-950/60 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-300/80 md:block">
         WASD / Arrows steer • Space boost
       </div>
     </div>

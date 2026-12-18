@@ -63,45 +63,148 @@ export const LOADOUT_ORDER: LoadoutId[] = ['assault', 'shotgun', 'smg', 'sniper'
 
 export const MAP_SIZE = 16;
 
-/**
- * Classic tactical deathmatch arena.
- * 0 = open floor, 1 = solid wall, 2 = crate / cover, 3 = open spawn / pickup zone.
- * Layout: outer spawn corners, flanking corridors, cover blocks and a central courtyard.
- */
-const MAP_ROWS = [
-  '1111111111111111',
-  '1300000000000031',
-  '1000200000020001',
-  '1000000000000001',
-  '1000011001100001',
-  '1020010000100201',
-  '1000000000000001',
-  '1300000220000031',
-  '1300000220000031',
-  '1000000000000001',
-  '1020010000100201',
-  '1000011001100001',
-  '1000000000000001',
-  '1000200000020001',
-  '1300000000000031',
-  '1111111111111111'
-];
-
-export const MAP: number[][] = MAP_ROWS.map((row) => row.split('').map((ch) => Number(ch)));
+export interface CrossfireMapDef {
+  id: string;
+  name: string;
+  rows: string[];
+  grid: number[][];
+  spawns: Point2D[];
+}
 
 export interface Point2D {
   x: number;
   y: number;
 }
 
-export const SPAWN_POINTS: Point2D[] = [];
-
-for (let y = 0; y < MAP.length; y++) {
-  for (let x = 0; x < MAP[y].length; x++) {
-    if (MAP[y][x] === 3) {
-      SPAWN_POINTS.push({ x: x + 0.5, y: y + 0.5 });
+function buildMapDef(id: string, name: string, rows: string[]): CrossfireMapDef {
+  const grid = rows.map((row) => row.split('').map((ch) => Number(ch)));
+  const spawns: Point2D[] = [];
+  for (let y = 0; y < grid.length; y++) {
+    for (let x = 0; x < grid[y].length; x++) {
+      if (grid[y][x] === 3) {
+        spawns.push({ x: x + 0.5, y: y + 0.5 });
+      }
     }
   }
+  return { id, name, rows, grid, spawns };
+}
+
+/**
+ * Classic tactical deathmatch arenas (16x16).
+ * 0 = open floor, 1 = solid wall, 2 = crate / cover, 3 = open spawn / pickup zone.
+ */
+export const CROSSFIRE_MAPS: CrossfireMapDef[] = [
+  buildMapDef('courtyard', 'Courtyard', [
+    '1111111111111111',
+    '1300000000000031',
+    '1000200000020001',
+    '1000000000000001',
+    '1000011001100001',
+    '1020010000100201',
+    '1000000000000001',
+    '1300000220000031',
+    '1300000220000031',
+    '1000000000000001',
+    '1020010000100201',
+    '1000011001100001',
+    '1000000000000001',
+    '1000200000020001',
+    '1300000000000031',
+    '1111111111111111'
+  ]),
+  buildMapDef('cross-alley', 'Cross Alley', [
+    '1111111111111111',
+    '1300001001000031',
+    '1020001001000201',
+    '1000000000000001',
+    '1000110000110001',
+    '1000100220010001',
+    '1100000000000011',
+    '1300020000200031',
+    '1300020000200031',
+    '1100000000000011',
+    '1000100220010001',
+    '1000110000110001',
+    '1000000000000001',
+    '1020001001000201',
+    '1300001001000031',
+    '1111111111111111'
+  ]),
+  buildMapDef('bunker-grid', 'Bunker Grid', [
+    '1111111111111111',
+    '1300000330000031',
+    '1000000000000001',
+    '1001110000111001',
+    '1001000220001001',
+    '1001000000001001',
+    '1000002002000001',
+    '1000000000000001',
+    '1000000000000001',
+    '1000002002000001',
+    '1001000000001001',
+    '1001000220001001',
+    '1001110000111001',
+    '1000000000000001',
+    '1300000330000031',
+    '1111111111111111'
+  ]),
+  buildMapDef('reactor-ring', 'Reactor Ring', [
+    '1111111111111111',
+    '1300000000000031',
+    '1002000110002001',
+    '1020000000000201',
+    '1000011001100001',
+    '1000100000010001',
+    '1000100000010001',
+    '1300000220000031',
+    '1300000220000031',
+    '1000100000010001',
+    '1000100000010001',
+    '1000011001100001',
+    '1020000000000201',
+    '1002000110002001',
+    '1300000000000031',
+    '1111111111111111'
+  ]),
+  buildMapDef('twin-towers', 'Twin Towers', [
+    '1111111111111111',
+    '1300000000000031',
+    '1011000220001101',
+    '1010000000000101',
+    '1000000110000001',
+    '1002000000002001',
+    '1000000000000001',
+    '1300110220110031',
+    '1300110220110031',
+    '1000000000000001',
+    '1002000000002001',
+    '1000000110000001',
+    '1010000000000101',
+    '1011000220001101',
+    '1300000000000031',
+    '1111111111111111'
+  ])
+];
+
+export const MAP: number[][] = CROSSFIRE_MAPS[0].grid;
+export const SPAWN_POINTS: Point2D[] = CROSSFIRE_MAPS[0].spawns;
+
+export function getMapById(id: string | undefined): CrossfireMapDef {
+  return CROSSFIRE_MAPS.find((m) => m.id === id) ?? CROSSFIRE_MAPS[0];
+}
+
+export function getMapSpawns(map: number[][]): Point2D[] {
+  const spawns: Point2D[] = [];
+  for (let y = 0; y < map.length; y++) {
+    const row = map[y];
+    if (!row) continue;
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] === 3) {
+        spawns.push({ x: x + 0.5, y: y + 0.5 });
+      }
+    }
+  }
+  return spawns.length > 0 ? spawns : SPAWN_POINTS;
 }
 
 export function isSolidTile(tile: number): boolean {
@@ -135,6 +238,7 @@ export interface CrossfirePlayerState {
 
 export interface CrossfireSettings {
   scoreLimit: number;
+  mapRotateKills?: number;
 }
 
 export type CrossfirePhase = 'PLAYING' | 'FINISHED';
@@ -142,7 +246,11 @@ export type CrossfirePhase = 'PLAYING' | 'FINISHED';
 export interface CrossfireState {
   settings: CrossfireSettings;
   phase: CrossfirePhase;
+  mapId: string;
+  mapName: string;
   map: number[][];
+  mapRotationKills: number;
+  nextMapRotateAt: number;
   players: Record<string, CrossfirePlayerState>;
   playerOrder: string[];
   killFeed: string[];
@@ -155,7 +263,11 @@ export interface CrossfireState {
 
 export interface CrossfirePublicView {
   phase: CrossfirePhase;
+  mapId: string;
+  mapName: string;
   map: number[][];
+  mapRotationKills: number;
+  nextMapRotateAt: number;
   players: Record<string, CrossfirePlayerState>;
   playerOrder: string[];
   killFeed: string[];

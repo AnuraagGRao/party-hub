@@ -1,6 +1,8 @@
 import type { GameEngineModule } from '../../engine.ts';
 import type { Player, SfxCue } from '../../protocol.ts';
 import {
+  CROSSFIRE_MAPS,
+  getMapSpawns,
   isSolidTile,
   LOADOUTS,
   LOADOUT_ORDER,
@@ -8,6 +10,7 @@ import {
   MAP_SIZE,
   SPAWN_POINTS,
   type CrossfireAction,
+  type CrossfireMapDef,
   type CrossfirePlayerState,
   type CrossfirePrivateView,
   type CrossfirePublicView,
@@ -18,7 +21,15 @@ import {
   type Point2D
 } from './types.ts';
 
-export { MAP, LOADOUTS, LOADOUT_ORDER, MAP_SIZE, SPAWN_POINTS } from './types.ts';
+export { CROSSFIRE_MAPS, getMapSpawns, MAP, LOADOUTS, LOADOUT_ORDER, MAP_SIZE, SPAWN_POINTS } from './types.ts';
+
+const DEFAULT_MAP_ROTATE_KILLS = 10;
+
+function pickRandomMap(rng: () => number, excludeId?: string): CrossfireMapDef {
+  const pool = excludeId ? CROSSFIRE_MAPS.filter((m) => m.id !== excludeId) : CROSSFIRE_MAPS;
+  const list = pool.length > 0 ? pool : CROSSFIRE_MAPS;
+  return list[Math.floor(rng() * list.length)] ?? list[0];
+}
 
 const PLAYER_RADIUS = 0.26;
 const RESPAWN_DELAY_TICKS = 14;
@@ -89,11 +100,12 @@ function pickSpawn(
   forPlayerId: string,
   rng: () => number
 ): Point2D {
-  const fallback = SPAWN_POINTS[0] ?? { x: 1.5, y: 1.5 };
+  const mapSpawns = getMapSpawns(map);
+  const fallback = mapSpawns[0] ?? SPAWN_POINTS[0] ?? { x: 1.5, y: 1.5 };
   const enemies = Object.values(players).filter((p) => p.playerId !== forPlayerId && p.alive);
   const candidates: { x: number; y: number; score: number }[] = [];
 
-  for (const sp of SPAWN_POINTS) {
+  for (const sp of mapSpawns) {
     if (!isWalkablePoint(map, sp.x, sp.y)) continue;
     let minEnemyDist = 999;
     for (const enemy of enemies) {
@@ -293,7 +305,8 @@ export const crossfireProtocolEngine: GameEngineModule<
   minPlayers: 2,
   maxPlayers: 6,
   defaultSettings: {
-    scoreLimit: 10
+    scoreLimit: 10,
+    mapRotateKills: DEFAULT_MAP_ROTATE_KILLS
   },
   settingsSchema: [
     {
@@ -302,6 +315,13 @@ export const crossfireProtocolEngine: GameEngineModule<
       type: 'number',
       min: 3,
       max: 30
+    },
+    {
+      key: 'mapRotateKills',
+      label: 'Map Rotate (Kills)',
+      type: 'number',
+      min: 0,
+      max: 30
     }
   ],
 
@@ -309,11 +329,15 @@ export const crossfireProtocolEngine: GameEngineModule<
     const order = players.map((p) => p.id);
     const rawLimit = Number(settings?.scoreLimit ?? 10);
     const scoreLimit = Number.isFinite(rawLimit) ? Math.max(1, Math.round(rawLimit)) : 10;
+    const rawRotate = Number(settings?.mapRotateKills ?? DEFAULT_MAP_ROTATE_KILLS);
+    const mapRotationKills = Number.isFinite(rawRotate) ? Math.max(0, Math.round(rawRotate)) : DEFAULT_MAP_ROTATE_KILLS;
+    const chosenMap = pickRandomMap(rng);
+    const mapSpawns = chosenMap.spawns;
     const combatants: Record<string, CrossfirePlayerState> = {};
 
     order.forEach((id, i) => {
       const player = players[i];
-      const sp = SPAWN_POINTS[i % Math.max(1, SPAWN_POINTS.length)] ?? { x: 1.5, y: 1.5 };
+      const sp = mapSpawns[i % Math.max(1, mapSpawns.length)] ?? { x: 1.5, y: 1.5 };
       const spec = LOADOUTS.assault;
       combatants[id] = {
         playerId: id,
@@ -334,16 +358,20 @@ export const crossfireProtocolEngine: GameEngineModule<
 
     return {
       state: {
-        settings: { scoreLimit },
+        settings: { scoreLimit, mapRotateKills: mapRotationKills },
         phase: 'PLAYING',
-        map: MAP.map((row) => [...row]),
+        mapId: chosenMap.id,
+        mapName: chosenMap.name,
+        map: chosenMap.grid.map((row) => [...row]),
+        mapRotationKills,
+        nextMapRotateAt: mapRotationKills,
         players: combatants,
         playerOrder: order,
         killFeed: [],
         tracers: [],
         scoreLimit,
         tick: 0,
-        lastEventText: 'Match live — secure the courtyard!',
+        lastEventText: `${chosenMap.name} live — first to ${scoreLimit}!`,
         winners: null
       },
       sfx: ['start'],
@@ -625,6 +653,33 @@ export const crossfireProtocolEngine: GameEngineModule<
             next.scoreLimit
           }!`;
           sfx.push('win');
+        } else if (next.mapRotationKills > 0) {
+          let totalKills = 0;
+          for (const pl of Object.values(next.players)) totalKills += pl.kills;
+          if (totalKills >= next.nextMapRotateAt) {
+            const nextMap = pickRandomMap(rng, next.mapId);
+            next.mapId = nextMap.id;
+            next.mapName = nextMap.name;
+            next.map = nextMap.grid.map((row) => [...row]);
+            next.nextMapRotateAt = totalKills + next.mapRotationKills;
+            next.tracers = [];
+            const spawns = nextMap.spawns;
+            next.playerOrder.forEach((id, idx) => {
+              const p = next.players[id];
+              if (!p) return;
+              const sp = spawns[idx % Math.max(1, spawns.length)] ?? { x: 1.5, y: 1.5 };
+              const load = LOADOUTS[p.loadout];
+              p.x = sp.x;
+              p.y = sp.y;
+              p.angle = normalizeAngle(Math.atan2(MAP_SIZE / 2 - sp.y, MAP_SIZE / 2 - sp.x));
+              p.hp = 100;
+              p.ammo = load.mag;
+              p.alive = true;
+              p.respawnAt = 0;
+            });
+            next.lastEventText = `MAP ROTATED -> ${nextMap.name}!`;
+            sfx.push('start');
+          }
         }
       } else {
         sfx.push('capture');
@@ -680,7 +735,11 @@ export const crossfireProtocolEngine: GameEngineModule<
   getPublicView(state): CrossfirePublicView {
     return {
       phase: state.phase,
+      mapId: state.mapId,
+      mapName: state.mapName,
       map: state.map,
+      mapRotationKills: state.mapRotationKills,
+      nextMapRotateAt: state.nextMapRotateAt,
       players: state.players,
       playerOrder: state.playerOrder,
       killFeed: state.killFeed,

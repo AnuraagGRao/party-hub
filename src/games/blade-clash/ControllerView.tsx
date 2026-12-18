@@ -107,7 +107,7 @@ export const BladeClashControllerView: React.FC<
     return (
       <div className="flex h-full w-full safe-immersive flex-col justify-between gap-2.5 overflow-y-auto bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.16),transparent_60%),#070910] p-3 sm:p-4">
         <div className="pr-12">
-          <div className="rounded-3xl border-2 border-fuchsia-400/60 bg-gradient-to-b from-fuchsia-500/25 to-slate-950/90 p-4 text-center shadow-[0_0_36px_rgba(168,85,247,0.35)] backdrop-blur-md landscape:p-3">
+          <div className="rounded-3xl border-2 border-fuchsia-400/60 bg-gradient-to-b from-fuchsia-500/25 to-slate-950/95 p-4 text-center shadow-[0_0_28px_rgba(168,85,247,0.3)] landscape:p-3">
             <div className="inline-flex items-center gap-2 rounded-full bg-fuchsia-400 px-3 py-1 font-mono text-[11px] font-black uppercase tracking-widest text-slate-950">
               <Crown className="h-3.5 w-3.5" />
               {pos === 0 ? 'ON DECK — UP NEXT' : pos !== null ? `QUEUE #${pos + 1}` : 'STANDING BY'}
@@ -138,7 +138,7 @@ export const BladeClashControllerView: React.FC<
           </div>
         </div>
 
-        <div className="rounded-3xl border border-white/10 bg-slate-950/75 p-3 backdrop-blur-md">
+        <div className="rounded-3xl border border-white/10 bg-slate-950/88 p-3">
           <div className="mb-2 text-center font-mono text-[10px] font-bold uppercase tracking-widest text-slate-400">
             Matchup Cheatsheet
           </div>
@@ -146,7 +146,7 @@ export const BladeClashControllerView: React.FC<
             {BUTTONS.map((b) => {
               const info = STANCE_INFO[b.stance];
               return (
-                <div key={b.stance} className={`rounded-2xl border px-3 py-2 backdrop-blur-sm ${b.classes}`}>
+                <div key={b.stance} className={`rounded-2xl border px-3 py-2 ${b.classes}`}>
                   <div className="font-display text-sm font-black uppercase">{info.label}</div>
                   <div className="font-mono text-[10px] font-bold uppercase opacity-80">
                     {b.hint}
@@ -191,7 +191,7 @@ export const BladeClashControllerView: React.FC<
     <div className="relative flex h-full w-full safe-immersive flex-col justify-between gap-2.5 overflow-hidden bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.16),transparent_58%),radial-gradient(ellipse_at_bottom,rgba(15,23,42,0.85),#070910)] p-3 sm:p-3.5 landscape:gap-2 landscape:p-2.5">
       {/* Compact fighter vitals / HP / stamina / stance header (clears top-right menu pill) */}
       <div className="shrink-0 space-y-2 pr-12">
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-purple-500/35 bg-slate-900/75 px-3 py-2 font-mono text-[11px] backdrop-blur-md sm:text-xs">
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-purple-500/35 bg-slate-900/90 px-3 py-2 font-mono text-[11px] sm:text-xs">
           <span className="inline-flex items-center gap-1 font-black text-white">
             <Heart className="h-3.5 w-3.5 shrink-0 text-rose-400" /> {hp}/{publicState.settings.startHp}
             <span className="hidden text-slate-400 sm:inline">HP</span>
@@ -231,7 +231,7 @@ export const BladeClashControllerView: React.FC<
 
         {/* Duel status banner */}
         <div
-          className={`flex items-center justify-between gap-2 rounded-2xl border px-3 py-1.5 font-mono text-[11px] font-bold backdrop-blur-md ${
+          className={`flex items-center justify-between gap-2 rounded-2xl border px-3 py-1.5 font-mono text-[11px] font-bold ${
             locked
               ? 'border-fuchsia-400/60 bg-fuchsia-500/15 text-fuchsia-100'
               : winded
@@ -277,7 +277,7 @@ export const BladeClashControllerView: React.FC<
               whileTap={disabled ? undefined : { scale: 0.94 }}
               disabled={disabled}
               onClick={() => pick(b.stance)}
-              className={`tactile-btn relative flex min-h-0 touch-manipulation select-none flex-col items-center justify-center gap-1.5 rounded-3xl border-2 px-2 py-3 text-center backdrop-blur-md transition ${b.classes} ${
+              className={`tactile-btn relative flex min-h-0 touch-manipulation select-none flex-col items-center justify-center gap-1.5 rounded-3xl border-2 px-2 py-3 text-center transition ${b.classes} ${
                 b.glow
               } ${isLockedPick ? 'brightness-125 ring-4 ring-fuchsia-300/80' : ''} ${
                 disabled ? 'opacity-35 saturate-50' : ''
@@ -306,7 +306,7 @@ export const BladeClashControllerView: React.FC<
       {/* Footer */}
       <div className="flex shrink-0 items-center justify-between gap-2">
         <span
-          className={`shrink-0 rounded-full border px-2.5 py-1 font-mono text-[10px] font-black uppercase backdrop-blur-sm ${
+          className={`shrink-0 rounded-full border px-2.5 py-1 font-mono text-[10px] font-black uppercase ${
             (my?.combo ?? 0) > 0
               ? 'border-fuchsia-400/70 bg-fuchsia-500/20 text-fuchsia-200'
               : 'border-white/10 bg-slate-900/70 text-slate-400'

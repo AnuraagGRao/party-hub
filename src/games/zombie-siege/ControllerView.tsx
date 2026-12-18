@@ -419,7 +419,7 @@ export const ZombieSiegeControllerView: React.FC<
                       style={{
                         borderColor: `${info.color}aa`,
                         backgroundColor: `${info.color}1f`,
-                        filter: z.crippled ? 'grayscale(0.5)' : undefined
+                        opacity: z.crippled ? 0.65 : 1
                       }}
                     >
                       {info.emoji}

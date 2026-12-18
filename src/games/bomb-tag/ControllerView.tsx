@@ -45,11 +45,19 @@ function directionFromKeys(keys: Set<string>): { x: number; y: number } {
 export const BombTagControllerView: React.FC<
   ControllerGameViewProps<BombTagPublicView, BombTagPrivateView, BombTagAction>
 > = ({ publicState, privateState, players, winners, isVip, dispatch, onReturnToLobby }) => {
-  const [stick, setStick] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const [keyActive, setKeyActive] = useState(false);
 
   const padRef = useRef<HTMLDivElement | null>(null);
+  const knobRef = useRef<HTMLDivElement | null>(null);
+  const setKnobPos = useCallback((x: number, y: number, active: boolean) => {
+    const el = knobRef.current;
+    if (!el) return;
+    el.style.transition = active ? 'none' : 'transform 100ms ease-out';
+    el.style.transform = `translate3d(calc(-50% + ${x * STICK_TRAVEL_PX}px), calc(-50% + ${
+      y * STICK_TRAVEL_PX
+    }px), 0) scale(${active ? 1.06 : 1})`;
+  }, []);
   const activePointerRef = useRef<number | null>(null);
   const dragDirRef = useRef({ x: 0, y: 0 });
   const wasDragActiveRef = useRef(false);
@@ -230,7 +238,7 @@ export const BombTagControllerView: React.FC<
     const active = rawMag >= STICK_DEADZONE;
 
     dragDirRef.current = active ? visual : { x: 0, y: 0 };
-    setStick(visual);
+    setKnobPos(visual.x, visual.y, true);
 
     if (active && !wasDragActiveRef.current) {
       flushMove(false);
@@ -243,15 +251,15 @@ export const BombTagControllerView: React.FC<
     activePointerRef.current = null;
     dragDirRef.current = { x: 0, y: 0 };
     wasDragActiveRef.current = false;
-    setStick({ x: 0, y: 0 });
+    setKnobPos(0, 0, false);
     setDragging(false);
   };
 
   const padTone = !alive
-    ? 'border-slate-600/50 bg-slate-950/55 backdrop-blur-md'
+    ? 'border-slate-600/50 bg-slate-950/75'
     : hasBomb
-      ? 'border-rose-300/80 bg-[radial-gradient(circle,rgba(244,63,94,0.32),rgba(15,23,42,0.72)_72%)] shadow-[0_0_40px_rgba(244,63,94,0.35)] backdrop-blur-md'
-      : 'border-cyan-300/65 bg-[radial-gradient(circle,rgba(34,211,238,0.22),rgba(15,23,42,0.72)_72%)] shadow-[0_0_36px_rgba(34,211,238,0.25)] backdrop-blur-md';
+      ? 'border-rose-300/80 bg-[radial-gradient(circle,rgba(244,63,94,0.32),rgba(15,23,42,0.82)_72%)] shadow-[0_0_28px_rgba(244,63,94,0.3)]'
+      : 'border-cyan-300/65 bg-[radial-gradient(circle,rgba(34,211,238,0.22),rgba(15,23,42,0.82)_72%)] shadow-[0_0_24px_rgba(34,211,238,0.22)]';
 
   const statusPillTone = !alive
     ? 'border-slate-600/50 bg-slate-950/70 text-slate-200'
@@ -305,7 +313,7 @@ export const BombTagControllerView: React.FC<
       {/* Center atmospheric status + live event ticker (keeps both thumb zones clear) */}
       <div className="pointer-events-none absolute inset-x-0 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center justify-center px-4 text-center">
         {!alive ? (
-          <div className="rounded-3xl border border-slate-700/70 bg-slate-950/65 px-5 py-3.5 backdrop-blur-md">
+          <div className="rounded-3xl border border-slate-700/70 bg-slate-950/82 px-5 py-3.5">
             <div className="flex items-center justify-center gap-2 text-rose-300">
               <Skull className="h-5 w-5" />
               <span className="font-display text-lg font-black uppercase tracking-wider">
@@ -333,7 +341,7 @@ export const BombTagControllerView: React.FC<
                 : `${holder?.avatar ?? ''} ${holderName} has the core`}
             </div>
             {publicState.lastEventText && (
-              <div className="mt-2 inline-block max-w-full truncate rounded-full border border-white/10 bg-slate-950/50 px-3 py-1 text-[10px] font-medium text-slate-300/85 backdrop-blur-sm">
+              <div className="mt-2 inline-block max-w-full truncate rounded-full border border-white/10 bg-slate-950/75 px-3 py-1 text-[10px] font-medium text-slate-300/90">
                 {publicState.lastEventText}
               </div>
             )}
@@ -347,7 +355,7 @@ export const BombTagControllerView: React.FC<
       {/* Compact floating status pills — top-left (leaves top-right clear for floating menu pill) */}
       <div className="pointer-events-none absolute safe-top-left z-20 flex max-w-[calc(100%-5.5rem)] flex-wrap items-center gap-1.5">
         <div
-          className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 backdrop-blur-md transition-colors ${statusPillTone}`}
+          className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 transition-colors ${statusPillTone}`}
         >
           {!alive ? (
             <Skull className="h-3.5 w-3.5 text-rose-300" />
@@ -368,7 +376,7 @@ export const BombTagControllerView: React.FC<
               ? { duration: 0.45, repeat: Infinity, ease: 'easeInOut' }
               : { duration: 0.2 }
           }
-          className={`flex items-center gap-2 rounded-full border px-2.5 py-1.5 backdrop-blur-md ${
+          className={`flex items-center gap-2 rounded-full border px-2.5 py-1.5 ${
             !alive
               ? 'border-slate-600/50 bg-slate-950/65 text-slate-300'
               : lowFuse
@@ -397,7 +405,7 @@ export const BombTagControllerView: React.FC<
           </div>
         </motion.div>
 
-        <div className="hidden items-center gap-1 rounded-full border border-white/15 bg-slate-950/60 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-200/90 backdrop-blur-md sm:flex">
+        <div className="hidden items-center gap-1 rounded-full border border-white/15 bg-slate-950/75 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-200/90 sm:flex">
           <span>{survivors} alive</span>
         </div>
       </div>
@@ -434,15 +442,14 @@ export const BombTagControllerView: React.FC<
           </span>
 
           <div
-            className={`pointer-events-none absolute left-1/2 top-1/2 flex h-14 w-14 items-center justify-center rounded-full border-2 shadow-[0_10px_24px_rgba(0,0,0,0.55)] transition-transform duration-75 sm:h-16 sm:w-16 ${
+            ref={knobRef}
+            className={`pointer-events-none absolute left-1/2 top-1/2 flex h-14 w-14 items-center justify-center rounded-full border-2 shadow-[0_8px_20px_rgba(0,0,0,0.5)] will-change-transform sm:h-16 sm:w-16 ${
               hasBomb
                 ? 'border-rose-100 bg-gradient-to-br from-rose-400 to-amber-400'
                 : 'border-cyan-100 bg-gradient-to-br from-cyan-300 to-sky-500'
             }`}
             style={{
-              transform: `translate(calc(-50% + ${stick.x * STICK_TRAVEL_PX}px), calc(-50% + ${
-                stick.y * STICK_TRAVEL_PX
-              }px)) scale(${dragging ? 1.06 : 1})`
+              transform: 'translate3d(-50%, -50%, 0) scale(1)'
             }}
           >
             <Move
@@ -471,7 +478,7 @@ export const BombTagControllerView: React.FC<
             e.preventDefault();
             flushMove(true);
           }}
-          className={`tactile-btn flex h-28 w-28 touch-none select-none flex-col items-center justify-center gap-1 rounded-full border-2 backdrop-blur-md transition-all sm:h-32 sm:w-32 ${dashButtonTone}`}
+          className={`tactile-btn flex h-28 w-28 touch-none select-none flex-col items-center justify-center gap-1 rounded-full border-2 transition-colors sm:h-32 sm:w-32 ${dashButtonTone}`}
         >
           <Zap className={`h-7 w-7 sm:h-8 sm:w-8 ${canDash ? 'fill-current' : ''}`} />
           <span className="font-display text-lg font-black uppercase leading-none tracking-wider sm:text-xl">

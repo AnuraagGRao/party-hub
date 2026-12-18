@@ -201,14 +201,14 @@ function drawOperative(
   ctx.ellipse(cx, s.bottom, W * 0.42, Math.max(2, H * 0.035), 0, 0, TAU);
   ctx.fill();
 
-  // Colored shoulder glow
-  ctx.save();
-  ctx.shadowColor = color;
-  ctx.shadowBlur = Math.max(3, 22 - s.depth * 2);
+  // Colored shoulder glow (layered alpha — zero shadowBlur for mobile FPS)
   ctx.fillStyle = color;
+  roundRectPath(ctx, cx - W * 0.5, y0 + H * 0.25, W, H * 0.2, H * 0.08);
+  ctx.globalAlpha = fogAlpha * 0.35;
+  ctx.fill();
+  ctx.globalAlpha = fogAlpha;
   roundRectPath(ctx, cx - W * 0.46, y0 + H * 0.28, W * 0.92, H * 0.14, H * 0.06);
   ctx.fill();
-  ctx.restore();
 
   // Legs
   ctx.fillStyle = '#0b1220';
@@ -270,14 +270,10 @@ function drawOperative(
   ctx.strokeStyle = color;
   ctx.lineWidth = Math.max(1.5, W * 0.035);
   ctx.stroke();
-  // Glowing visor
-  ctx.save();
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 10;
+  // Glowing visor (zero shadowBlur)
   ctx.fillStyle = '#e2f3ff';
   roundRectPath(ctx, cx - W * 0.13, y0 + H * 0.135, W * 0.26, H * 0.032, H * 0.016);
   ctx.fill();
-  ctx.restore();
   // Antenna
   ctx.strokeStyle = 'rgba(148,163,184,0.7)';
   ctx.lineWidth = Math.max(1, W * 0.02);
@@ -583,6 +579,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
   const prevHpRef = useRef(privateState.hp);
   const prevAliveFeedbackRef = useRef(privateState.alive);
   const prevAlivePoseRef = useRef(privateState.alive);
+  const prevMapIdRef = useRef(publicState.mapId);
   const prevKillsRef = useRef(privateState.me?.kills ?? 0);
 
   const lastShotAtRef = useRef(0);
@@ -681,8 +678,10 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
     const sy = Number.isFinite(meState.y) ? meState.y : local.y || 1.5;
     const sa = Number.isFinite(meState.angle) ? meState.angle : 0;
     const dist = Math.hypot(sx - local.x, sy - local.y);
+    const mapChanged = publicState.mapId !== prevMapIdRef.current;
     const shouldSnap =
       !hasPoseRef.current ||
+      mapChanged ||
       (isAlive && !wasAlive) ||
       (isAlive && dist > 3.5) ||
       (!isAlive && dist > 0.75);
@@ -691,6 +690,14 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
       lastSentPoseRef.current = { x: sx, y: sy, angle: sa };
       hasPoseRef.current = true;
     }
+    if (mapChanged && hasPoseRef.current) {
+      killBannerRef.current = {
+        text: `MAP → ${(publicState.mapName || 'NEW ARENA').toUpperCase()}`,
+        until: performance.now() + 2000
+      };
+      triggerHaptic('turn');
+    }
+    prevMapIdRef.current = publicState.mapId;
     if (isAlive && !wasAlive) {
       firingRef.current = false;
       setFiring(false);
@@ -699,7 +706,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
       recoilRef.current = 0;
     }
     prevAlivePoseRef.current = isAlive;
-  }, [privateState.me, privateState.alive]);
+  }, [privateState.me, privateState.alive, publicState.mapId, publicState.mapName]);
 
   // Damage, death, and elimination feedback.
   useEffect(() => {
@@ -1026,7 +1033,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
       const live = liveRef.current;
       if (size.w < 2 || size.h < 2) return;
 
-      const nextDpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+      const nextDpr = Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
       const bw = Math.max(1, Math.round(size.w * nextDpr));
       const bh = Math.max(1, Math.round(size.h * nextDpr));
       if (canvas.width !== bw || canvas.height !== bh || dpr !== nextDpr) {
@@ -1034,7 +1041,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
         canvas.height = bh;
         dpr = nextDpr;
       }
-      const nextCols = Math.max(180, Math.min(420, Math.round(size.w * 0.55)));
+      const nextCols = Math.max(160, Math.min(340, Math.round(size.w * 0.45)));
       if (cols !== nextCols) {
         cols = nextCols;
         zbuf = new Float32Array(cols);
@@ -1566,7 +1573,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
 
         {/* Top-Left Translucent HP + K/D HUD (safe-area anchored) */}
         <div className="safe-top-left pointer-events-none fixed z-10 flex items-center gap-1.5">
-          <div className="rounded-xl border border-white/15 bg-slate-950/35 px-2.5 py-1.5 backdrop-blur-[3px]">
+          <div className="rounded-xl border border-white/15 bg-slate-950/55 px-2.5 py-1.5">
             <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-slate-200">
               <Heart className="h-3 w-3 text-rose-400" />
               <span className={hpPct <= 30 ? 'text-rose-300' : 'text-emerald-300'}>
@@ -1583,7 +1590,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/15 bg-slate-950/35 px-2.5 py-1.5 text-center backdrop-blur-[3px]">
+          <div className="rounded-xl border border-white/15 bg-slate-950/55 px-2.5 py-1.5 text-center">
             <div className="flex items-center justify-center gap-1.5 font-mono text-[11px] font-black leading-none">
               <span className="text-white">K {kills}</span>
               <span className="text-white/30">/</span>
@@ -1595,7 +1602,9 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
                   <Flame className="h-2.5 w-2.5" /> {streak}
                 </span>
               ) : (
-                <span className="text-slate-300/75">FT {publicState.scoreLimit}</span>
+                <span className="text-slate-300/75">
+                  {publicState.mapName || 'ARENA'} · FT {publicState.scoreLimit}
+                </span>
               )}
             </div>
           </div>
@@ -1610,10 +1619,10 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
           }}
         >
           <div
-            className={`rounded-xl border px-2.5 py-1.5 text-right backdrop-blur-[3px] ${
+            className={`rounded-xl border px-2.5 py-1.5 text-right ${
               ammoLow
-                ? 'border-rose-400/60 bg-rose-950/45'
-                : 'border-white/15 bg-slate-950/35'
+                ? 'border-rose-400/60 bg-rose-950/65'
+                : 'border-white/15 bg-slate-950/55'
             }`}
           >
             <div
@@ -1647,7 +1656,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
               onPointerCancel={endMovePad}
               onLostPointerCapture={endMovePad}
               onContextMenu={(e) => e.preventDefault()}
-              className="relative aspect-square w-[clamp(104px,26vmin,148px)] touch-none select-none rounded-full border border-cyan-200/35 bg-slate-950/20 backdrop-blur-[2px]"
+              className="relative aspect-square w-[clamp(104px,26vmin,148px)] touch-none select-none rounded-full border border-cyan-200/35 bg-slate-950/30"
             >
               <div className="pointer-events-none absolute inset-3 rounded-full border border-dashed border-white/15" />
               <span className="pointer-events-none absolute left-1/2 top-1.5 -translate-x-1/2 font-mono text-[8px] font-bold text-white/45">
@@ -1665,7 +1674,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
               <div
                 ref={moveKnobRef}
                 style={{ transform: 'translate(-50%, -50%)' }}
-                className="pointer-events-none absolute left-1/2 top-1/2 flex h-[40%] w-[40%] items-center justify-center rounded-full border border-white/60 bg-cyan-300/35 shadow-[0_4px_16px_rgba(0,0,0,0.4)] backdrop-blur-[2px]"
+                className="pointer-events-none absolute left-1/2 top-1/2 flex h-[40%] w-[40%] items-center justify-center rounded-full border border-white/60 bg-cyan-300/40 shadow-[0_4px_12px_rgba(0,0,0,0.35)]"
               >
                 <Crosshair className="h-4 w-4 text-white/90" />
               </div>
@@ -1677,7 +1686,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
         {alive && (
           <div
             data-fps-control
-            className="fixed left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/15 bg-slate-950/35 p-1 backdrop-blur-[3px]"
+            className="fixed left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/15 bg-slate-950/55 p-1"
             style={{ bottom: 'max(0.65rem, env(safe-area-inset-bottom))' }}
           >
             {LOADOUT_ORDER.map((id) => {
@@ -1716,10 +1725,10 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
                   triggerHaptic('tap');
                   setAds((v) => !v);
                 }}
-                className={`flex h-11 w-11 touch-none select-none items-center justify-center rounded-full border backdrop-blur-[2px] transition active:scale-95 ${
+                className={`flex h-11 w-11 touch-none select-none items-center justify-center rounded-full border transition active:scale-95 ${
                   ads
-                    ? 'border-cyan-300 bg-cyan-400/35 text-white shadow-[0_0_18px_rgba(34,211,238,0.45)]'
-                    : 'border-white/25 bg-slate-950/30 text-white/85'
+                    ? 'border-cyan-300 bg-cyan-400/40 text-white shadow-[0_0_16px_rgba(34,211,238,0.4)]'
+                    : 'border-white/25 bg-slate-950/45 text-white/85'
                 }`}
                 aria-label={ads ? 'Exit ADS scope' : 'Enter ADS scope'}
               >
@@ -1729,10 +1738,10 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
                 type="button"
                 disabled={!canReload}
                 onClick={tryReload}
-                className={`flex h-11 w-11 touch-none select-none items-center justify-center rounded-full border backdrop-blur-[2px] transition active:scale-95 ${
+                className={`flex h-11 w-11 touch-none select-none items-center justify-center rounded-full border transition active:scale-95 ${
                   canReload
-                    ? 'border-amber-300/60 bg-amber-500/25 text-amber-100'
-                    : 'border-white/15 bg-slate-950/20 text-white/30'
+                    ? 'border-amber-300/60 bg-amber-500/35 text-amber-100'
+                    : 'border-white/15 bg-slate-950/30 text-white/30'
                 }`}
                 aria-label="Reload"
               >
@@ -1747,10 +1756,10 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
               onPointerCancel={stopFire}
               onLostPointerCapture={stopFire}
               onContextMenu={(e) => e.preventDefault()}
-              className={`relative flex aspect-square w-[clamp(86px,22vmin,122px)] touch-none select-none flex-col items-center justify-center gap-0.5 rounded-full border-2 font-display font-black uppercase tracking-wider backdrop-blur-[2px] transition ${
+              className={`relative flex aspect-square w-[clamp(86px,22vmin,122px)] touch-none select-none flex-col items-center justify-center gap-0.5 rounded-full border-2 font-display font-black uppercase tracking-wider transition ${
                 firing
-                  ? 'scale-95 border-amber-200 bg-red-500/60 text-white shadow-[0_0_32px_rgba(239,68,68,0.7)]'
-                  : 'border-red-300/55 bg-red-500/30 text-white/95 shadow-[0_0_18px_rgba(239,68,68,0.3)]'
+                  ? 'scale-95 border-amber-200 bg-red-500/65 text-white shadow-[0_0_24px_rgba(239,68,68,0.6)]'
+                  : 'border-red-300/55 bg-red-500/38 text-white/95 shadow-[0_0_14px_rgba(239,68,68,0.28)]'
               }`}
               aria-label="Fire weapon"
             >
@@ -1762,7 +1771,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
 
         {/* Eliminated / respawn overlay */}
         {!alive && (
-          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2.5 bg-slate-950/75 p-4 text-center backdrop-blur-[3px]">
+          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2.5 bg-slate-950/88 p-4 text-center">
             <Skull className="h-8 w-8 text-rose-400" />
             <div>
               <div className="font-display text-xl font-black tracking-wide text-white">
@@ -1816,7 +1825,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
 
         {/* Hidden keyboard indicator on desktop */}
         {keysActive && (
-          <div className="pointer-events-none fixed left-1/2 top-2 z-10 -translate-x-1/2 rounded-full border border-cyan-400/30 bg-slate-950/45 px-2.5 py-0.5 font-mono text-[9px] font-bold text-cyan-200 backdrop-blur-[2px]">
+          <div className="pointer-events-none fixed left-1/2 top-2 z-10 -translate-x-1/2 rounded-full border border-cyan-400/30 bg-slate-950/70 px-2.5 py-0.5 font-mono text-[9px] font-bold text-cyan-200">
             WASD · ←→ AIM · SPACE FIRE · R RELOAD
           </div>
         )}

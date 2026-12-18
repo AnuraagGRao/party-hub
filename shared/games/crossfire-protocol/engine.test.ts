@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createSeededRng } from '../../engine.ts';
 import type { Player } from '../../protocol.ts';
-import { crossfireProtocolEngine, hasLineOfSight, MAP, SPAWN_POINTS } from './engine.ts';
+import { CROSSFIRE_MAPS, crossfireProtocolEngine, hasLineOfSight, MAP, SPAWN_POINTS } from './engine.ts';
 import { isSolidTile, LOADOUTS, MAP_SIZE } from './types.ts';
 
 const P: Player[] = [
@@ -63,7 +63,11 @@ describe('crossfireProtocolEngine', () => {
     expect(LOADOUTS.sniper.damage).toBe(75);
 
     const pub = crossfireProtocolEngine.getPublicView(s, P);
-    expect(pub.map).toEqual(MAP);
+    expect(CROSSFIRE_MAPS.some((m) => m.id === pub.mapId)).toBe(true);
+    expect(pub.map).toHaveLength(MAP_SIZE);
+    for (const row of pub.map) expect(row).toHaveLength(MAP_SIZE);
+    expect(pub.mapRotationKills).toBe(10);
+    expect(pub.nextMapRotateAt).toBe(10);
     expect(pub.scoreLimit).toBe(10);
     expect(pub.tracers).toEqual([]);
     expect(pub.killFeed).toEqual([]);
@@ -78,7 +82,7 @@ describe('crossfireProtocolEngine', () => {
       expect(p.deaths).toBe(0);
       expect(p.streak).toBe(0);
       expect(p.respawnAt).toBe(0);
-      const tile = MAP[Math.floor(p.y)][Math.floor(p.x)];
+      const tile = pub.map[Math.floor(p.y)][Math.floor(p.x)];
       expect(tile).toBe(3);
       expect(isSolidTile(tile)).toBe(false);
     }
@@ -123,14 +127,14 @@ describe('crossfireProtocolEngine', () => {
     expect(p.x).toBeLessThan(MAP_SIZE);
     expect(p.y).toBeGreaterThan(0);
     expect(p.y).toBeLessThan(MAP_SIZE);
-    expect(isSolidTile(MAP[Math.floor(p.y)][Math.floor(p.x)])).toBe(false);
+    expect(isSolidTile(h.state.map[Math.floor(p.y)][Math.floor(p.x)])).toBe(false);
     expect(Number.isFinite(p.angle)).toBe(true);
     expect(p.angle).toBeGreaterThanOrEqual(0);
     expect(p.angle).toBeLessThan(Math.PI * 2);
 
     // Attempt to walk straight into the central crate cluster at (7,7).
     h.move('p1', 7.5, 7.5, 0);
-    expect(isSolidTile(MAP[Math.floor(h.state.players.p1.y)][Math.floor(h.state.players.p1.x)])).toBe(false);
+    expect(isSolidTile(h.state.map[Math.floor(h.state.players.p1.y)][Math.floor(h.state.players.p1.x)])).toBe(false);
 
     const before = h.state;
     expect(() =>
@@ -145,12 +149,26 @@ describe('crossfireProtocolEngine', () => {
   });
 
   it('raycasts fire damage, kills, kill feed, reload/respawn, and respects walls', () => {
-    const h = setup({ scoreLimit: 10 });
+    const h = setup({ scoreLimit: 10 }, 11);
+    // Force Courtyard map for deterministic LOS coordinates in this unit test.
+    h.setState({
+      ...h.state,
+      mapId: CROSSFIRE_MAPS[0].id,
+      mapName: CROSSFIRE_MAPS[0].name,
+      map: MAP.map((r) => [...r])
+    });
     h.move('p1', 3.5, 6.5, 0);
     h.move('p2', 5.5, 6.5, Math.PI);
     expect(hasLineOfSight(MAP, 3.5, 6.5, 5.5, 6.5)).toBe(true);
 
     // Sniper: 75 dmg, 5-round magazine.
+    // Force Courtyard map for deterministic LOS coordinates.
+    h.setState({
+      ...h.state,
+      mapId: CROSSFIRE_MAPS[0].id,
+      mapName: CROSSFIRE_MAPS[0].name,
+      map: MAP.map((r) => [...r])
+    });
     h.setState(h.act('p1', { type: 'SELECT_LOADOUT', loadout: 'sniper' }));
 
     // Shot through crate cover must miss.
@@ -225,6 +243,13 @@ describe('crossfireProtocolEngine', () => {
 
   it('ends the match at scoreLimit and supports BOT_TICK auto-respawn', () => {
     const h = setup({ scoreLimit: 1 });
+    // Force Courtyard map for deterministic LOS coordinates.
+    h.setState({
+      ...h.state,
+      mapId: CROSSFIRE_MAPS[0].id,
+      mapName: CROSSFIRE_MAPS[0].name,
+      map: MAP.map((r) => [...r])
+    });
     h.setState(h.act('p1', { type: 'SELECT_LOADOUT', loadout: 'sniper' }));
     h.move('p1', 3.5, 6.5, 0);
     h.move('p2', 5.5, 6.5, Math.PI);
@@ -240,6 +265,12 @@ describe('crossfireProtocolEngine', () => {
 
     // BOT_TICK advances dead players back into play after their delay and never NaNs.
     const h2 = setup({ scoreLimit: 10 });
+    h2.setState({
+      ...h2.state,
+      mapId: CROSSFIRE_MAPS[0].id,
+      mapName: CROSSFIRE_MAPS[0].name,
+      map: MAP.map((r) => [...r])
+    });
     h2.setState(h2.act('p1', { type: 'SELECT_LOADOUT', loadout: 'sniper' }));
     h2.move('p1', 3.5, 6.5, 0);
     h2.move('p2', 5.5, 6.5, Math.PI);
@@ -259,5 +290,44 @@ describe('crossfireProtocolEngine', () => {
     expect(tickState.players.p2.hp).toBe(100);
     assertNoNaN(tickState);
     assertNoNaN(crossfireProtocolEngine.getPublicView(tickState, P));
+  });
+
+  it('validates all 5 maps and rotates to a different map on kill milestone', () => {
+    expect(CROSSFIRE_MAPS.length).toBeGreaterThanOrEqual(5);
+    for (const m of CROSSFIRE_MAPS) {
+      expect(m.grid).toHaveLength(MAP_SIZE);
+      for (const row of m.grid) expect(row).toHaveLength(MAP_SIZE);
+      expect(m.spawns.length).toBeGreaterThanOrEqual(6);
+      for (const sp of m.spawns) {
+        expect(isSolidTile(m.grid[Math.floor(sp.y)][Math.floor(sp.x)])).toBe(false);
+      }
+    }
+
+    const h = setup({ scoreLimit: 15, mapRotateKills: 1 }, 7);
+    const startMapId = h.state.mapId;
+    h.setState({
+      ...h.state,
+      mapId: CROSSFIRE_MAPS[0].id,
+      mapName: CROSSFIRE_MAPS[0].name,
+      map: MAP.map((r) => [...r])
+    });
+    expect(startMapId).toBeTruthy();
+    h.setState(h.act('p1', { type: 'SELECT_LOADOUT', loadout: 'sniper' }));
+    h.move('p1', 3.5, 6.5, 0);
+    h.move('p2', 5.5, 6.5, Math.PI);
+    h.setState(h.act('p1', { type: 'FIRE', targetX: 5.5, targetY: 6.5 }));
+    const rotated = h.act('p1', { type: 'FIRE', targetX: 5.5, targetY: 6.5 });
+    expect(rotated.phase).toBe('PLAYING');
+    expect(rotated.mapId).not.toBe(CROSSFIRE_MAPS[0].id);
+    expect(rotated.nextMapRotateAt).toBe(2);
+    expect(rotated.players.p1.alive).toBe(true);
+    expect(rotated.players.p2.alive).toBe(true);
+    expect(rotated.players.p1.hp).toBe(100);
+    expect(rotated.players.p2.hp).toBe(100);
+    for (const id of ['p1', 'p2']) {
+      const p = rotated.players[id];
+      expect(isSolidTile(rotated.map[Math.floor(p.y)][Math.floor(p.x)])).toBe(false);
+    }
+    expect(rotated.lastEventText).toContain('MAP ROTATED');
   });
 });

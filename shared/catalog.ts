@@ -549,7 +549,8 @@ export const GAME_CATALOG: GameCatalogMeta[] = [
     "minPlayers": 2,
     "maxPlayers": 6,
     "defaultSettings": {
-      "scoreLimit": 10
+      "scoreLimit": 10,
+      "mapRotateKills": 10
     },
     "settingsSchema": [
       {
@@ -557,6 +558,13 @@ export const GAME_CATALOG: GameCatalogMeta[] = [
         "label": "Kills to Win",
         "type": "number",
         "min": 3,
+        "max": 30
+      },
+      {
+        "key": "mapRotateKills",
+        "label": "Map Rotate (Kills)",
+        "type": "number",
+        "min": 0,
         "max": 30
       }
     ]

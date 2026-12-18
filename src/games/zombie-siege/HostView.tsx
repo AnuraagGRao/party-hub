@@ -75,7 +75,7 @@ const ZombieToken: React.FC<ZombieTokenProps> = ({ zombie, index }) => {
               : 'border-lime-500/80 bg-stone-900/90'
           }`}
           style={{
-            filter: zombie.crippled ? 'grayscale(0.55) brightness(0.85)' : undefined
+            opacity: zombie.crippled ? 0.65 : 1
           }}
         >
           <span>{info.emoji}</span>

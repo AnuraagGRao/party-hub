@@ -37,24 +37,35 @@ function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
 }
 
-function hexToRgba(hex: string, alpha: number): string {
+function hexToRgb(hex: string): [number, number, number] {
   const clean = (hex || '').replace('#', '').trim();
   if (clean.length === 3) {
     const r = parseInt(clean[0] + clean[0], 16);
     const g = parseInt(clean[1] + clean[1], 16);
     const b = parseInt(clean[2] + clean[2], 16);
-    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    }
+    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) return [r, g, b];
   } else if (clean.length >= 6) {
     const r = parseInt(clean.slice(0, 2), 16);
     const g = parseInt(clean.slice(2, 4), 16);
     const b = parseInt(clean.slice(4, 6), 16);
-    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    }
+    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) return [r, g, b];
   }
-  return `rgba(34, 211, 238, ${alpha})`;
+  return [34, 211, 238];
+}
+
+const RGB_CACHE = new Map<string, [number, number, number]>();
+function getRgb(hex: string): [number, number, number] {
+  let cached = RGB_CACHE.get(hex);
+  if (!cached) {
+    cached = hexToRgb(hex);
+    RGB_CACHE.set(hex, cached);
+  }
+  return cached;
+}
+
+function hexToRgba(hex: string, alpha: number): string {
+  const [r, g, b] = getRgb(hex);
+  return `rgba(${r},${g},${b},${alpha})`;
 }
 
 function roundRectPath(
@@ -110,8 +121,14 @@ function NeonArenaCanvas({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef(state);
   const playersRef = useRef(players);
+  const playerMapRef = useRef<Map<string, Player>>(new Map());
   stateRef.current = state;
-  playersRef.current = players;
+  if (playersRef.current !== players || playerMapRef.current.size === 0) {
+    playersRef.current = players;
+    const nextMap = new Map<string, Player>();
+    for (const pl of players) nextMap.set(pl.id, pl);
+    playerMapRef.current = nextMap;
+  }
 
   const displayRef = useRef<Record<string, DisplayDrifter>>({});
   const trailsRef = useRef<Record<string, TrailPoint[]>>({});
@@ -128,17 +145,60 @@ function NeonArenaCanvas({
     let viewW = 0;
     let viewH = 0;
     let dpr = 1;
+    let bgCanvas: HTMLCanvasElement | null = null;
+    let bgW = 0;
+    let bgH = 0;
+    const pillWidthCache = new Map<string, number>();
+
+    const rebuildBgCanvas = () => {
+      if (viewW <= 1 || viewH <= 1) return;
+      if (!bgCanvas) bgCanvas = document.createElement('canvas');
+      bgW = Math.max(1, Math.round(viewW * dpr));
+      bgH = Math.max(1, Math.round(viewH * dpr));
+      bgCanvas.width = bgW;
+      bgCanvas.height = bgH;
+      const bctx = bgCanvas.getContext('2d');
+      if (!bctx) return;
+      bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const bg = bctx.createRadialGradient(
+        viewW / 2,
+        viewH / 2,
+        0,
+        viewW / 2,
+        viewH / 2,
+        Math.max(viewW, viewH) * 0.72
+      );
+      bg.addColorStop(0, '#081629');
+      bg.addColorStop(0.55, '#040b19');
+      bg.addColorStop(1, '#01030a');
+      bctx.fillStyle = bg;
+      bctx.fillRect(0, 0, viewW, viewH);
+
+      bctx.fillStyle = 'rgba(191, 232, 255, 0.42)';
+      for (const star of STARS) {
+        bctx.globalAlpha = star.a;
+        bctx.beginPath();
+        bctx.arc(star.x * viewW, star.y * viewH, star.r, 0, Math.PI * 2);
+        bctx.fill();
+      }
+      bctx.globalAlpha = 1;
+    };
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rawDpr = window.devicePixelRatio || 1;
       viewW = Math.max(1, Math.round(rect.width));
       viewH = Math.max(1, Math.round(rect.height));
+      // Cap DPR on large TV/Retina surfaces so 60 FPS stays locked.
+      dpr = viewW >= 1200 ? Math.min(rawDpr, 1.35) : Math.min(rawDpr, 1.65);
       const bw = Math.max(1, Math.round(viewW * dpr));
       const bh = Math.max(1, Math.round(viewH * dpr));
       if (canvas.width !== bw || canvas.height !== bh) {
         canvas.width = bw;
         canvas.height = bh;
+      }
+      if (bgW !== bw || bgH !== bh) {
+        rebuildBgCanvas();
       }
     };
 
@@ -156,7 +216,10 @@ function NeonArenaCanvas({
       size: number
     ) => {
       const sparks = sparksRef.current;
-      if (sparks.length > 230) sparks.splice(0, sparks.length - 230);
+      if (sparks.length >= 160) {
+        sparks[0] = sparks[sparks.length - 1];
+        sparks.pop();
+      }
       sparks.push({ x, y, vx, vy, life, maxLife: life, size, color });
     };
 
@@ -168,16 +231,21 @@ function NeonArenaCanvas({
       radiusPx: number
     ) => {
       const fontSize = Math.round(Math.max(10, Math.min(16, radiusPx * 0.55)));
-      ctx.save();
+      const cacheKey = `${fontSize}:${text}`;
       ctx.font = `700 ${fontSize}px "Inter", system-ui, sans-serif`;
-      const textW = ctx.measureText(text).width;
+      let textW = pillWidthCache.get(cacheKey);
+      if (textW === undefined) {
+        textW = ctx.measureText(text).width;
+        if (pillWidthCache.size > 64) pillWidthCache.clear();
+        pillWidthCache.set(cacheKey, textW);
+      }
       const padX = 7;
       const pillH = fontSize + 7;
       const pillW = textW + padX * 2;
       const pillX = px - pillW / 2;
       const pillY = py + radiusPx + 8;
       roundRectPath(ctx, pillX, pillY, pillW, pillH, pillH / 2);
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.82)';
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
       ctx.fill();
       ctx.strokeStyle = hexToRgba(color, 0.85);
       ctx.lineWidth = 1.2;
@@ -186,7 +254,6 @@ function NeonArenaCanvas({
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(text, px, pillY + pillH / 2 + 0.5);
-      ctx.restore();
     };
 
     let raf = 0;
@@ -199,9 +266,7 @@ function NeonArenaCanvas({
       const t = now / 1000;
 
       const st = stateRef.current;
-      const playerList = playersRef.current;
-      const playerMap = new Map<string, Player>();
-      for (const pl of playerList) playerMap.set(pl.id, pl);
+      const playerMap = playerMapRef.current;
 
       // Snap / clear transient FX when the round changes.
       const roundKey = String(st.round);
@@ -343,47 +408,33 @@ function NeonArenaCanvas({
         }
       }
 
-      // Advance sparks.
+      // Advance sparks (O(1) swap-and-pop removal).
       const sparks = sparksRef.current;
       for (let i = sparks.length - 1; i >= 0; i--) {
         const s = sparks[i];
         s.life -= dt;
         if (s.life <= 0) {
-          sparks.splice(i, 1);
+          sparks[i] = sparks[sparks.length - 1];
+          sparks.pop();
           continue;
         }
         s.x += s.vx * dt;
         s.y += s.vy * dt;
-        s.vx *= Math.exp(-2.4 * dt);
-        s.vy *= Math.exp(-2.4 * dt);
+        const drag = Math.exp(-2.4 * dt);
+        s.vx *= drag;
+        s.vy *= drag;
       }
 
       if (viewW <= 1 || viewH <= 1) return;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, viewW, viewH);
 
-      // Deep-space backdrop.
-      const bg = ctx.createRadialGradient(
-        viewW / 2,
-        viewH / 2,
-        0,
-        viewW / 2,
-        viewH / 2,
-        Math.max(viewW, viewH) * 0.72
-      );
-      bg.addColorStop(0, '#081629');
-      bg.addColorStop(0.55, '#040b19');
-      bg.addColorStop(1, '#01030a');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, viewW, viewH);
-
-      for (const star of STARS) {
-        const alpha = star.a * (0.65 + 0.35 * Math.sin(t * star.tw + star.ph));
-        ctx.fillStyle = `rgba(191, 232, 255, ${alpha})`;
-        ctx.beginPath();
-        ctx.arc(star.x * viewW, star.y * viewH, star.r, 0, Math.PI * 2);
-        ctx.fill();
+      // Blit cached deep-space backdrop + static starfield.
+      if (bgCanvas) {
+        ctx.drawImage(bgCanvas, 0, 0, viewW, viewH);
+      } else {
+        ctx.fillStyle = '#040b19';
+        ctx.fillRect(0, 0, viewW, viewH);
       }
 
       const scale = Math.min(viewW, viewH) / (ARENA_RADIUS * 2 + CANVAS_PADDING_WORLD * 2);
@@ -414,18 +465,12 @@ function NeonArenaCanvas({
       ctx.stroke();
       ctx.restore();
 
-      // Halo bleed behind the plasma ring.
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const halo = ctx.createRadialGradient(cx, cy, rPx * 0.88, cx, cy, rPx * 1.2 + 20);
-      halo.addColorStop(0, `rgba(244, 63, 94, ${0.14 + shrinkDanger * 0.1 + pulse * 0.07})`);
-      halo.addColorStop(0.5, `rgba(168, 85, 247, ${0.08 + pulse * 0.04})`);
-      halo.addColorStop(1, 'rgba(2, 6, 23, 0)');
-      ctx.fillStyle = halo;
+      // Lightweight outer halo ring (no expensive per-frame full-canvas radial gradient).
+      ctx.strokeStyle = `rgba(244, 63, 94, ${0.12 + shrinkDanger * 0.08 + pulse * 0.05})`;
+      ctx.lineWidth = Math.max(14, rPx * 0.14);
       ctx.beginPath();
-      ctx.arc(cx, cy, maxRPx + 30, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      ctx.arc(cx, cy, rPx + 6, 0, Math.PI * 2);
+      ctx.stroke();
 
       // Arena floor, clipped inside the shrinking ring.
       ctx.save();
@@ -433,68 +478,49 @@ function NeonArenaCanvas({
       ctx.arc(cx, cy, rPx, 0, Math.PI * 2);
       ctx.clip();
 
-      const floor = ctx.createRadialGradient(
-        cx - maxRPx * 0.22,
-        cy - maxRPx * 0.28,
-        0,
-        cx,
-        cy,
-        rPx * 1.12
-      );
-      floor.addColorStop(0, 'rgba(25, 66, 104, 0.9)');
-      floor.addColorStop(0.52, 'rgba(9, 25, 54, 0.94)');
-      floor.addColorStop(1, 'rgba(3, 9, 24, 0.98)');
-      ctx.fillStyle = floor;
-      ctx.fillRect(cx - maxRPx - 2, cy - maxRPx - 2, maxRPx * 2 + 4, maxRPx * 2 + 4);
+      ctx.fillStyle = '#071831';
+      ctx.fillRect(cx - rPx - 2, cy - rPx - 2, rPx * 2 + 4, rPx * 2 + 4);
 
-      // Tron floor grid clipped to the ring.
-      ctx.strokeStyle = 'rgba(34, 211, 238, 0.1)';
+      // Cheap layered floor rings instead of 3 full-arena radial gradients per frame.
+      ctx.fillStyle = 'rgba(20, 56, 94, 0.45)';
+      ctx.beginPath();
+      ctx.arc(cx - rPx * 0.12, cy - rPx * 0.14, rPx * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tron floor grid clipped to the ring (single batched path).
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.11)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let g = -ARENA_RADIUS; g <= ARENA_RADIUS; g += 20) {
         const gx = sx(g);
         const gy = sy(g);
-        ctx.moveTo(gx, cy - maxRPx);
-        ctx.lineTo(gx, cy + maxRPx);
-        ctx.moveTo(cx - maxRPx, gy);
-        ctx.lineTo(cx + maxRPx, gy);
+        ctx.moveTo(gx, cy - rPx);
+        ctx.lineTo(gx, cy + rPx);
+        ctx.moveTo(cx - rPx, gy);
+        ctx.lineTo(cx + rPx, gy);
       }
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(125, 211, 252, 0.09)';
-      for (let r = 20; r <= ARENA_RADIUS; r += 20) {
-        ctx.beginPath();
-        ctx.arc(cx, cy, r * scale, 0, Math.PI * 2);
-        ctx.stroke();
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.1)';
+      ctx.beginPath();
+      for (let r = 20; r <= ringWorld; r += 20) {
+        const rr = r * scale;
+        ctx.moveTo(cx + rr, cy);
+        ctx.arc(cx, cy, rr, 0, Math.PI * 2);
       }
+      ctx.stroke();
 
-      // Soft central energy pulse.
-      const coreGlow = ctx.createRadialGradient(cx, cy, 0, cx, cy, rPx * 0.72);
-      coreGlow.addColorStop(0, `rgba(34, 211, 238, ${0.11 + 0.05 * Math.sin(t * 2.1)})`);
-      coreGlow.addColorStop(0.55, 'rgba(168, 85, 247, 0.04)');
-      coreGlow.addColorStop(1, 'rgba(34, 211, 238, 0)');
-      ctx.fillStyle = coreGlow;
-      ctx.fillRect(cx - maxRPx, cy - maxRPx, maxRPx * 2, maxRPx * 2);
+      // Soft central pulse disc + shrinking danger edge ring.
+      ctx.fillStyle = `rgba(34, 211, 238, ${0.07 + 0.04 * Math.sin(t * 2.1)})`;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rPx * 0.42, 0, Math.PI * 2);
+      ctx.fill();
 
-      // Hot danger gradient hugging the shrinking perimeter.
-      const edgeGlow = ctx.createRadialGradient(cx, cy, rPx * 0.58, cx, cy, rPx);
-      edgeGlow.addColorStop(0, 'rgba(244, 63, 94, 0)');
-      edgeGlow.addColorStop(1, `rgba(244, 63, 94, ${0.14 + shrinkDanger * 0.16 + pulse * 0.05})`);
-      ctx.fillStyle = edgeGlow;
-      ctx.fillRect(cx - maxRPx, cy - maxRPx, maxRPx * 2, maxRPx * 2);
-
-      // Diagonal plasma sheen slowly sweeping across the floor.
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(t * 0.1);
-      const sweep = ctx.createLinearGradient(-maxRPx, 0, maxRPx, 0);
-      sweep.addColorStop(0, 'rgba(34, 211, 238, 0)');
-      sweep.addColorStop(0.48, 'rgba(34, 211, 238, 0.05)');
-      sweep.addColorStop(0.52, 'rgba(244, 114, 182, 0.06)');
-      sweep.addColorStop(1, 'rgba(244, 114, 182, 0)');
-      ctx.fillStyle = sweep;
-      ctx.fillRect(-maxRPx, -maxRPx, maxRPx * 2, maxRPx * 2);
-      ctx.restore();
+      ctx.strokeStyle = `rgba(244, 63, 94, ${0.14 + shrinkDanger * 0.14 + pulse * 0.05})`;
+      ctx.lineWidth = Math.max(18, rPx * 0.22);
+      ctx.beginPath();
+      ctx.arc(cx, cy, rPx, 0, Math.PI * 2);
+      ctx.stroke();
 
       ctx.restore(); // end arena clip
 
@@ -537,20 +563,31 @@ function NeonArenaCanvas({
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Radial warning teeth.
-      for (let i = 0; i < 56; i++) {
+      // Radial warning teeth (batched into 2 draw calls instead of 56).
+      ctx.beginPath();
+      for (let i = 0; i < 56; i += 4) {
         const a = (i / 56) * Math.PI * 2 + t * 0.16;
-        const major = i % 4 === 0;
-        const inner = rPx + 3.5;
-        const outer = rPx + (major ? 12 : 7);
-        const flicker = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(t * 5 + i * 1.7));
-        ctx.strokeStyle = `rgba(251, 113, 133, ${flicker})`;
-        ctx.lineWidth = major ? 1.8 : 1.1;
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
-        ctx.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer);
-        ctx.stroke();
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        ctx.moveTo(cx + ca * (rPx + 3.5), cy + sa * (rPx + 3.5));
+        ctx.lineTo(cx + ca * (rPx + 12), cy + sa * (rPx + 12));
       }
+      ctx.strokeStyle = `rgba(251, 113, 133, ${0.42 + pulse * 0.25})`;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      ctx.beginPath();
+      for (let i = 0; i < 56; i++) {
+        if (i % 4 === 0) continue;
+        const a = (i / 56) * Math.PI * 2 + t * 0.16;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        ctx.moveTo(cx + ca * (rPx + 3.5), cy + sa * (rPx + 3.5));
+        ctx.lineTo(cx + ca * (rPx + 7), cy + sa * (rPx + 7));
+      }
+      ctx.strokeStyle = `rgba(251, 113, 133, ${0.24 + pulse * 0.16})`;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
       ctx.restore();
 
       // Neon speed trails.
@@ -651,22 +688,18 @@ function NeonArenaCanvas({
           continue;
         }
 
-        // Colored aura.
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        const auraR = radiusPx * 2.5;
-        const aura = ctx.createRadialGradient(px, py, radiusPx * 0.25, px, py, auraR);
-        aura.addColorStop(0, hexToRgba(color, 0.46));
-        aura.addColorStop(1, hexToRgba(color, 0));
-        ctx.fillStyle = aura;
+        // Colored aura (layered translucent discs instead of radial gradient + shadowBlur).
+        ctx.fillStyle = hexToRgba(color, 0.16);
         ctx.beginPath();
-        ctx.arc(px, py, auraR, 0, Math.PI * 2);
+        ctx.arc(px, py, radiusPx * 2.1, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
+        ctx.fillStyle = hexToRgba(color, 0.24);
+        ctx.beginPath();
+        ctx.arc(px, py, radiusPx * 1.48, 0, Math.PI * 2);
+        ctx.fill();
 
         // Boost energy track + arc around the bumper.
         const arcR = radiusPx + 5;
-        ctx.save();
         ctx.beginPath();
         ctx.arc(px, py, arcR, 0, Math.PI * 2);
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
@@ -681,44 +714,34 @@ function NeonArenaCanvas({
           ctx.lineCap = 'round';
           ctx.stroke();
         }
-        ctx.restore();
 
-        // Bumper body.
-        ctx.save();
-        ctx.shadowColor = color;
-        ctx.shadowBlur = 18;
-        const body = ctx.createRadialGradient(
-          px - radiusPx * 0.35,
-          py - radiusPx * 0.4,
-          radiusPx * 0.08,
-          px,
-          py,
-          radiusPx
-        );
-        body.addColorStop(0, '#ffffff');
-        body.addColorStop(0.28, color);
-        body.addColorStop(0.82, color);
-        body.addColorStop(1, '#020617');
-        ctx.fillStyle = body;
+        // Bumper body (crisp flat neon disc + specular dot — zero shadowBlur).
+        ctx.fillStyle = color;
         ctx.beginPath();
         ctx.arc(px, py, radiusPx, 0, Math.PI * 2);
         ctx.fill();
-        ctx.shadowBlur = 0;
 
-        // Inner emerald disc for avatar contrast.
-        ctx.fillStyle = 'rgba(2, 6, 23, 0.34)';
+        // Inner dark disc for avatar contrast.
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.36)';
         ctx.beginPath();
         ctx.arc(px, py, radiusPx * 0.72, 0, Math.PI * 2);
         ctx.fill();
 
+        // Subtle top-left specular highlight.
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
+        ctx.beginPath();
+        ctx.arc(px - radiusPx * 0.3, py - radiusPx * 0.32, radiusPx * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+
         // Crisp rim.
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.arc(px, py, radiusPx - 0.8, 0, Math.PI * 2);
         ctx.stroke();
 
         // Facing chevron on the rim.
+        ctx.save();
         ctx.translate(px, py);
         ctx.rotate(d.angle);
         ctx.fillStyle = '#ffffff';
@@ -731,13 +754,11 @@ function NeonArenaCanvas({
         ctx.restore();
 
         // Avatar glyph.
-        ctx.save();
         ctx.font = `${Math.round(radiusPx * 0.92)}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#ffffff';
         ctx.fillText(player?.avatar ?? '?', px, py + radiusPx * 0.05);
-        ctx.restore();
 
         drawPill(px, py, player?.name ?? id, color, radiusPx);
       }
@@ -837,26 +858,25 @@ export const NeonDriftArenaHostView: React.FC<HostGameViewProps<NeonDriftPublicV
           <NeonArenaCanvas state={state} players={players} />
 
           {/* Corner broadcast chips */}
-          <div className="pointer-events-none absolute left-4 top-4 flex items-center gap-2 rounded-full border border-cyan-400/30 bg-slate-950/75 px-3 py-1.5 font-mono text-[10px] font-black uppercase tracking-[0.2em] text-cyan-200 backdrop-blur-sm">
+          <div className="pointer-events-none absolute left-4 top-4 flex items-center gap-2 rounded-full border border-cyan-400/30 bg-slate-950/85 px-3 py-1.5 font-mono text-[10px] font-black uppercase tracking-[0.2em] text-cyan-200">
             <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-70" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
             </span>
             Live • Round {state.round}
           </div>
 
           <div
-            className={`pointer-events-none absolute right-4 top-4 flex items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-[10px] font-black uppercase tracking-[0.18em] backdrop-blur-sm ${
+            className={`pointer-events-none absolute right-4 top-4 flex items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-[10px] font-black uppercase tracking-[0.18em] ${
               ringDanger
-                ? 'border-rose-400/60 bg-rose-950/75 text-rose-200 shadow-[0_0_20px_rgba(244,63,94,0.3)]'
-                : 'border-cyan-400/30 bg-slate-950/75 text-cyan-200'
+                ? 'border-rose-400/60 bg-rose-950/85 text-rose-200 shadow-[0_0_20px_rgba(244,63,94,0.3)]'
+                : 'border-cyan-400/30 bg-slate-950/85 text-cyan-200'
             }`}
           >
             <Gauge className="h-3.5 w-3.5" />
             Ring {Math.round(state.arenaRadius)}%
           </div>
 
-          <div className="pointer-events-none absolute bottom-4 left-4 flex items-center gap-2 rounded-full border border-slate-700/70 bg-slate-950/70 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-300 backdrop-blur-sm">
+          <div className="pointer-events-none absolute bottom-4 left-4 flex items-center gap-2 rounded-full border border-slate-700/70 bg-slate-950/85 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-300">
             <Sparkles className="h-3.5 w-3.5 text-fuchsia-300" />
             Shrinks to {MIN_ARENA_RADIUS}% • Boost Ram to eject rivals
           </div>
@@ -867,7 +887,7 @@ export const NeonDriftArenaHostView: React.FC<HostGameViewProps<NeonDriftPublicV
               initial={{ opacity: 0, y: 14, scale: 0.94 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-              className="pointer-events-none absolute inset-x-4 bottom-16 mx-auto max-w-md rounded-3xl border-2 border-amber-300/70 bg-slate-950/92 px-5 py-4 text-center shadow-[0_16px_44px_rgba(0,0,0,0.8),0_0_34px_rgba(251,191,36,0.22)] backdrop-blur-sm"
+              className="pointer-events-none absolute inset-x-4 bottom-16 mx-auto max-w-md rounded-3xl border-2 border-amber-300/70 bg-slate-950/95 px-5 py-4 text-center shadow-[0_16px_44px_rgba(0,0,0,0.8),0_0_34px_rgba(251,191,36,0.22)]"
             >
               <div className="font-mono text-[10px] font-black uppercase tracking-[0.24em] text-amber-300">
                 Round {state.round} Complete

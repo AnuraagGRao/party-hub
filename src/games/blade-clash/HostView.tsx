@@ -73,7 +73,7 @@ const FighterPanel: React.FC<FighterPanelProps> = ({
 
   return (
     <div
-      className={`relative flex flex-col gap-3 rounded-3xl border-2 bg-slate-950/80 p-4 backdrop-blur ${
+      className={`relative flex flex-col gap-3 rounded-3xl border-2 bg-slate-950/90 p-4 ${
         isChampion ? 'border-amber-400' : 'border-white/10'
       }`}
       style={{ boxShadow: `0 0 42px ${color}22, inset 0 0 40px ${color}12` }}

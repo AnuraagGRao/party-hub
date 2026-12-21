@@ -88,7 +88,8 @@ interface PhysicsEvents {
 function runPhysics(
   players: Record<string, NeonPlayerState>,
   order: string[],
-  dt: number
+  dt: number,
+  regenEnergy = false
 ): PhysicsEvents {
   const step = Math.max(0, Math.min(0.25, dt));
   const events: PhysicsEvents = { collided: false, eliminated: [] };
@@ -111,7 +112,9 @@ function runPhysics(
     }
     p.x += p.vx * step;
     p.y += p.vy * step;
-    p.boostEnergy = clamp(p.boostEnergy + BOOST_REGEN_PER_SEC * step, 0, 100);
+    if (regenEnergy) {
+      p.boostEnergy = clamp(p.boostEnergy + BOOST_REGEN_PER_SEC * step, 0, 100);
+    }
     if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) {
       p.x = 0;
       p.y = 0;
@@ -496,7 +499,7 @@ export const neonDriftArenaEngine: GameEngineModule<
       )
     };
 
-    const events = runPhysics(next.players, next.playerOrder, 0.1);
+    const events = runPhysics(next.players, next.playerOrder, 0.1, true);
     const ringOuts = applyRingOuts(next, events.eliminated);
     const settled = settleRound(next);
     const sfx: SfxCue[] = [];

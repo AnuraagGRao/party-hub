@@ -109,6 +109,35 @@ describe('neonDriftArenaEngine', () => {
     assertNoNaN(s2);
   });
 
+  it('regenerates boost energy on timer ticks only, never in the input physics step', () => {
+    const rng = createSeededRng(17);
+    let state = init();
+    state = neonDriftArenaEngine.reduce(
+      state,
+      { playerId: 'p1', payload: { type: 'STEER_INPUT', dx: 1, dy: 0, boost: true } },
+      P,
+      rng
+    ).state;
+    // A boost costs 35 energy; the STEER_INPUT physics step must not refund any of it.
+    expect(state.players.p1.boostEnergy).toBe(65);
+
+    // Spamming inputs cannot farm energy because regen is skipped inside reduce.
+    let spammed = state;
+    for (let i = 0; i < 20; i++) {
+      spammed = neonDriftArenaEngine.reduce(
+        spammed,
+        { playerId: 'p1', payload: { type: 'STEER_INPUT', dx: 1, dy: 0 } },
+        P,
+        createSeededRng(18 + i)
+      ).state;
+    }
+    expect(spammed.players.p1.boostEnergy).toBe(65);
+
+    // Server timer ticks (dt = 0.1s) apply the 6.5/sec regen.
+    const ticked = neonDriftArenaEngine.onTimer!(state, P, createSeededRng(19)).state;
+    expect(ticked.players.p1.boostEnergy).toBeCloseTo(65 + 6.5 * 0.1, 5);
+  });
+
   it('eliminates ring-outs, awards rounds, advances rounds, and crowns the match winner', () => {
     const rng = createSeededRng(21);
     let state = init({ roundsToWin: 2 });

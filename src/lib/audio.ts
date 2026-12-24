@@ -279,6 +279,203 @@ class BaseAudioBus {
     this.tone(ctx, 1760.0, 'sine', start + 0.095, 0.42, vol * 0.95, 0.4);
     this.tone(ctx, 3520.0, 'sine', start + 0.095, 0.26, vol * 0.3, 0.35);
   }
+
+  /** Sharp mechanical metallic click/clack */
+  protected metalClick(ctx: AudioContext, start: number, pitch = 1.0, vol = 0.22) {
+    this.noiseBurst(ctx, start, 0.028, vol * 0.9, 'bandpass', 3400 * pitch, 1600 * pitch, 3.0, 0.12);
+    this.tone(ctx, jitter(1260 * pitch, 0.04), 'triangle', start, 0.035, vol * 0.4, 0.14);
+    this.tone(ctx, jitter(2420 * pitch, 0.05), 'sine', start, 0.02, vol * 0.25, 0.12);
+  }
+
+  /** Tiny brass casing bounce ping */
+  protected shellClink(ctx: AudioContext, start: number, pitch = 1.0, vol = 0.16) {
+    this.tone(ctx, jitter(3180 * pitch, 0.05), 'sine', start, 0.09, vol, 0.32);
+    this.tone(ctx, jitter(4720 * pitch, 0.06), 'sine', start + 0.004, 0.06, vol * 0.5, 0.28);
+    this.noiseBurst(ctx, start, 0.02, vol * 0.4, 'highpass', 5200, 5200, 1.2, 0.12);
+  }
+
+  /** Layered metallic shimmer partials */
+  protected metalRing(
+    ctx: AudioContext,
+    start: number,
+    partials: number[],
+    baseVol = 0.12,
+    decay = 0.3,
+    wet = 0.4
+  ) {
+    partials.forEach((f, i) => {
+      const vol = baseVol * (1 - i * 0.16);
+      const dur = Math.max(0.06, decay * (1 - i * 0.12));
+      this.tone(ctx, jitter(f, 0.02), i % 2 === 0 ? 'sine' : 'triangle', start + i * 0.004, dur, Math.max(0.01, vol), wet);
+    });
+  }
+
+  /** Crossfire suppressed tactical pistol crack */
+  protected suppressedShot(ctx: AudioContext, start: number, vol = 0.3) {
+    this.noiseBurst(ctx, start, 0.075, vol * 0.95, 'bandpass', 2000, 650, 0.9, 0.18);
+    this.noiseBurst(ctx, start, 0.045, vol * 0.55, 'highpass', 4200, 1600, 1.2, 0.1);
+    this.sweep(ctx, jitter(190, 0.05), 48, 'triangle', start, 0.12, vol * 0.95, 0.2, 460);
+    this.tone(ctx, jitter(110, 0.05), 'sine', start, 0.075, vol * 0.55, 0.08);
+  }
+
+  /** Heavy elimination hit-marker chime */
+  protected hitMarker(ctx: AudioContext, start: number, vol = 0.2) {
+    this.sweep(ctx, 150, 45, 'sine', start, 0.2, vol * 1.1, 0.2);
+    this.noiseBurst(ctx, start, 0.05, vol * 0.55, 'bandpass', 1700, 900, 1.4, 0.12);
+    this.tone(ctx, 1318.5, 'sine', start, 0.3, vol * 0.85, 0.36);
+    this.tone(ctx, 1975.5, 'sine', start + 0.02, 0.24, vol * 0.55, 0.34);
+    this.tone(ctx, 2637.0, 'sine', start + 0.02, 0.14, vol * 0.28, 0.3);
+  }
+
+  /** Tactical magazine reload double clack */
+  protected reloadClack(ctx: AudioContext, start: number, vol = 0.24) {
+    this.metalClick(ctx, start, 0.85, vol);
+    this.noiseBurst(ctx, start + 0.02, 0.06, vol * 0.65, 'bandpass', 1200, 600, 1.8, 0.12);
+    this.metalClick(ctx, start + 0.13, 1.15, vol * 1.05);
+    this.tone(ctx, 196, 'triangle', start + 0.13, 0.05, vol * 0.32, 0.14, 900);
+  }
+
+  /** Neon plasma hum + electric whoosh */
+  protected plasmaWhoosh(ctx: AudioContext, start: number, vol = 0.18) {
+    this.tone(ctx, 92, 'sawtooth', start, 0.3, vol * 0.4, 0.1, 520);
+    this.sweep(ctx, 180, 720, 'sawtooth', start, 0.32, vol * 0.75, 0.2, 1400);
+    this.noiseBurst(ctx, start, 0.34, vol * 0.9, 'bandpass', 600, 3200, 1.6, 0.22);
+    this.tone(ctx, 1240, 'sine', start + 0.04, 0.18, vol * 0.28, 0.26);
+  }
+
+  /** Deep metallic bumper bash + harmonic spark ring */
+  protected bumperBash(ctx: AudioContext, start: number, vol = 0.26) {
+    this.sweep(ctx, 170, 42, 'sawtooth', start, 0.22, vol * 1.15, 0.18, 520);
+    this.noiseBurst(ctx, start, 0.14, vol * 0.9, 'bandpass', 900, 280, 1.2, 0.18);
+    this.noiseBurst(ctx, start, 0.04, vol * 0.45, 'highpass', 3200, 3200, 1.2, 0.12);
+    this.metalRing(ctx, start + 0.01, [2093, 3136, 4186], vol * 0.42, 0.3, 0.36);
+  }
+
+  /** Buzzing electric ring-out zap */
+  protected plasmaZap(ctx: AudioContext, start: number, vol = 0.2) {
+    this.tone(ctx, 60, 'sawtooth', start, 0.25, vol * 0.32, 0.08, 300);
+    this.sweep(ctx, 1600, 180, 'square', start, 0.34, vol * 0.62, 0.18, 2400);
+    this.sweep(ctx, 900, 120, 'sawtooth', start, 0.3, vol * 0.42, 0.14, 1400);
+    this.noiseBurst(ctx, start, 0.3, vol * 0.72, 'bandpass', 3600, 900, 2.4, 0.2);
+  }
+
+  /** Crisp high-tech countdown synth beep */
+  protected synthBeep(ctx: AudioContext, start: number, vol = 0.14, freq = 988) {
+    this.tone(ctx, freq, 'square', start, 0.07, vol * 0.65, 0.14, 2600);
+    this.tone(ctx, freq * 2, 'sine', start, 0.05, vol * 0.24, 0.12);
+  }
+
+  /** Accelerating tense plasma core pulse */
+  protected plasmaPulse(ctx: AudioContext, start: number, vol = 0.16) {
+    this.sweep(ctx, 420, 170, 'sawtooth', start, 0.16, vol * 0.85, 0.16, 900);
+    this.sweep(ctx, 520, 200, 'sawtooth', start + 0.075, 0.12, vol * 0.65, 0.14, 1100);
+    this.tone(ctx, 70, 'sine', start, 0.2, vol * 0.65, 0.1);
+    this.tone(ctx, 620, 'square', start, 0.05, vol * 0.38, 0.1, 1600);
+  }
+
+  /** Snappy electric arc tag-transfer swipe */
+  protected electricArc(ctx: AudioContext, start: number, vol = 0.2) {
+    this.noiseBurst(ctx, start, 0.1, vol * 0.95, 'bandpass', 4200, 1100, 1.8, 0.16);
+    this.sweep(ctx, 1900, 340, 'square', start, 0.12, vol * 0.6, 0.14, 2400);
+    this.tone(ctx, 2960, 'sine', start + 0.02, 0.06, vol * 0.3, 0.16);
+    this.noiseBurst(ctx, start, 0.03, vol * 0.4, 'highpass', 5200, 5200, 1.2, 0.1);
+  }
+
+  /** Pneumatic dash air burst */
+  protected pneumaticDash(ctx: AudioContext, start: number, vol = 0.22) {
+    this.noiseBurst(ctx, start, 0.26, vol, 'bandpass', 900, 3600, 1.1, 0.24);
+    this.noiseBurst(ctx, start, 0.18, vol * 0.7, 'lowpass', 500, 120, 0.9, 0.14);
+    this.sweep(ctx, 140, 460, 'sawtooth', start, 0.2, vol * 0.55, 0.16, 1000);
+    this.metalClick(ctx, start + 0.01, 1.2, vol * 0.7);
+  }
+
+  /** Crisp katana air whoosh */
+  protected katanaWhoosh(ctx: AudioContext, start: number, vol = 0.2) {
+    this.noiseBurst(ctx, start, 0.16, vol, 'bandpass', 700, 4200, 2.2, 0.2);
+    this.noiseBurst(ctx, start, 0.1, vol * 0.45, 'highpass', 2800, 1500, 1.5, 0.14);
+    this.sweep(ctx, 620, 1900, 'sine', start, 0.12, vol * 0.25, 0.18);
+  }
+
+  /** Ringing steel-on-steel parry clang */
+  protected parryClang(ctx: AudioContext, start: number, vol = 0.2) {
+    this.noiseBurst(ctx, start, 0.05, vol, 'bandpass', 4200, 2200, 2.6, 0.2);
+    this.tone(ctx, 620, 'triangle', start, 0.16, vol * 0.5, 0.2, 2200);
+    this.metalRing(ctx, start, [1860, 2790, 3950, 5230], vol * 0.7, 0.42, 0.42);
+  }
+
+  /** Crushing guard-break anvil impact */
+  protected anvilHit(ctx: AudioContext, start: number, vol = 0.28) {
+    this.sweep(ctx, 150, 38, 'triangle', start, 0.3, vol * 1.15, 0.2, 480);
+    this.tone(ctx, 90, 'sine', start, 0.25, vol * 0.7, 0.16);
+    this.noiseBurst(ctx, start, 0.26, vol, 'lowpass', 1800, 220, 0.8, 0.24);
+    this.noiseBurst(ctx, start, 0.04, vol * 0.5, 'highpass', 3400, 3400, 1.2, 0.12);
+    this.metalRing(ctx, start, [840, 1330, 2140], vol * 0.42, 0.22, 0.38);
+  }
+
+  /** Dramatic KO gong */
+  protected koGong(ctx: AudioContext, start: number, vol = 0.22, base = 146.8) {
+    this.noiseBurst(ctx, start, 0.06, vol * 0.65, 'lowpass', 1200, 300, 0.9, 0.14);
+    const partials = [1, 1.5, 2, 3, 4];
+    partials.forEach((m, i) => {
+      const type: OscillatorType = i % 2 === 0 ? 'sine' : 'triangle';
+      this.tone(ctx, base * m, type, start + i * 0.006, 1.0 - i * 0.13, vol * (0.85 - i * 0.14), 0.44 - i * 0.03);
+    });
+  }
+
+  /** Punchy zombie-siege shotgun/rifle boom */
+  protected shotgunBoom(ctx: AudioContext, start: number, vol = 0.32) {
+    this.noiseBurst(ctx, start, 0.42, vol * 1.05, 'lowpass', 2400, 180, 0.8, 0.4);
+    this.noiseBurst(ctx, start, 0.06, vol * 0.7, 'highpass', 3000, 1200, 1.2, 0.16);
+    this.sweep(ctx, 160, 36, 'sawtooth', start, 0.4, vol, 0.3, 520);
+    this.sweep(ctx, 110, 40, 'sine', start, 0.28, vol * 0.75, 0.2);
+  }
+
+  /** Crisp headshot crunch + bell ping */
+  protected headshotCrunch(ctx: AudioContext, start: number, vol = 0.24) {
+    this.noiseBurst(ctx, start, 0.1, vol, 'bandpass', 1600, 420, 0.9, 0.16);
+    this.noiseBurst(ctx, start, 0.03, vol * 0.5, 'highpass', 4200, 4200, 1.2, 0.1);
+    this.sweep(ctx, 240, 80, 'triangle', start, 0.08, vol * 0.75, 0.12);
+    this.tone(ctx, 1568, 'sine', start, 0.32, vol * 0.55, 0.34);
+    this.tone(ctx, 2349, 'sine', start + 0.02, 0.24, vol * 0.25, 0.32);
+    this.tone(ctx, 3136, 'sine', start, 0.22, vol * 0.22, 0.3);
+  }
+
+  /** Low guttural zombie groan */
+  protected zombieGroan(ctx: AudioContext, start: number, vol = 0.18) {
+    this.sweep(ctx, 118, 74, 'sawtooth', start, 0.55, vol, 0.28, 480);
+    this.sweep(ctx, 92, 58, 'sawtooth', start + 0.16, 0.5, vol * 0.85, 0.26, 380);
+    this.tone(ctx, 64, 'triangle', start, 0.5, vol * 0.7, 0.2, 260);
+    this.noiseBurst(ctx, start, 0.5, vol * 0.55, 'lowpass', 420, 180, 1.1, 0.2);
+  }
+
+  /** Dull barricade impact thud */
+  protected barrierThud(ctx: AudioContext, start: number, vol = 0.24) {
+    this.sweep(ctx, 130, 42, 'sine', start, 0.26, vol, 0.16);
+    this.noiseBurst(ctx, start, 0.2, vol * 0.95, 'lowpass', 900, 160, 0.8, 0.18);
+    this.woodClack(ctx, start, 0.6, vol * 0.8);
+  }
+
+  /** Hammer strike + weld sizzle for barricade repair */
+  protected repairHammer(ctx: AudioContext, start: number, vol = 0.22) {
+    this.metalClick(ctx, start, 0.9, vol * 1.1);
+    this.noiseBurst(ctx, start, 0.05, vol * 0.8, 'bandpass', 1800, 700, 1.6, 0.14);
+    this.tone(ctx, 540, 'triangle', start, 0.08, vol * 0.5, 0.16, 1400);
+    const weldStart = start + 0.11;
+    this.noiseBurst(ctx, weldStart, 0.34, vol * 0.42, 'highpass', 5200, 3200, 1.4, 0.16);
+    for (let i = 0; i < 3; i++) {
+      this.noiseBurst(ctx, weldStart + i * 0.09, 0.025, vol * 0.22, 'highpass', 6400, 6400, 1.0, 0.1);
+    }
+  }
+
+  /** Mystical Ascension Altar chord */
+  protected altarChord(ctx: AudioContext, start: number, vol = 0.16) {
+    [293.66, 440, 587.33, 880, 1174.66].forEach((f, i) => {
+      this.tone(ctx, f, i % 2 === 0 ? 'sine' : 'triangle', start + i * 0.055, 0.72 - i * 0.06, vol, 0.52);
+    });
+    this.tone(ctx, 73.42, 'sine', start, 0.62, vol * 0.65, 0.32);
+    this.tone(ctx, 2349.32, 'sine', start + 0.16, 0.5, vol * 0.26, 0.58);
+    this.noiseBurst(ctx, start, 0.42, vol * 0.28, 'highpass', 1200, 1200, 1.0, 0.5);
+  }
 }
 
 class HostAudioEngine extends BaseAudioBus {
@@ -295,6 +492,21 @@ class HostAudioEngine extends BaseAudioBus {
       } else if (gameId === 'drive-your-car') {
         this.play('dice', gameId);
         window.setTimeout(() => this.play('ladder', gameId), 220);
+      } else if (gameId === 'crossfire-protocol') {
+        this.play('hop', gameId);
+        window.setTimeout(() => this.play('capture', gameId), 230);
+      } else if (gameId === 'neon-drift-arena') {
+        this.play('dice', gameId);
+        window.setTimeout(() => this.play('capture', gameId), 230);
+      } else if (gameId === 'bomb-tag') {
+        this.play('capture', gameId);
+        window.setTimeout(() => this.play('explosion', gameId), 240);
+      } else if (gameId === 'blade-clash') {
+        this.play('card_play', gameId);
+        window.setTimeout(() => this.play('defuse', gameId), 210);
+      } else if (gameId === 'zombie-siege') {
+        this.play('hop', gameId);
+        window.setTimeout(() => this.play('capture', gameId), 240);
       } else if (CARD_GAMES.has(gameId ?? '')) {
         this.play('card_play', gameId);
         window.setTimeout(() => this.play('defuse', gameId), 160);
@@ -334,7 +546,13 @@ class HostAudioEngine extends BaseAudioBus {
         break;
 
       case 'dice':
-        if (gid === 'drive-your-car') {
+        if (gid === 'crossfire-protocol') {
+          // Suppressed tactical pistol shot + casing tinkle
+          this.suppressedShot(ctx, now, 0.3);
+          this.shellClink(ctx, now + 0.09, 1.0, 0.14);
+        } else if (gid === 'neon-drift-arena') {
+          this.plasmaWhoosh(ctx, now, 0.18);
+        } else if (gid === 'drive-your-car') {
           // Punchy engine rev chirp
           this.sweep(ctx, 95, 290, 'sawtooth', now, 0.24, 0.16, 0.1, 680);
           this.noiseBurst(ctx, now, 0.22, 0.12, 'bandpass', 420, 1200, 1.4, 0.1);
@@ -344,7 +562,18 @@ class HostAudioEngine extends BaseAudioBus {
         break;
 
       case 'hop':
-        if (WOOD_GAMES.has(gid)) {
+        if (gid === 'crossfire-protocol') {
+          // Suppressed tactical shot + crisp shell casing clink
+          this.suppressedShot(ctx, now, 0.3);
+          this.shellClink(ctx, now + 0.09, 1.0, 0.16);
+          this.shellClink(ctx, now + 0.15, 1.14, 0.09);
+        } else if (gid === 'bomb-tag') {
+          this.electricArc(ctx, now, 0.2);
+        } else if (gid === 'blade-clash') {
+          this.katanaWhoosh(ctx, now, 0.2);
+        } else if (gid === 'zombie-siege') {
+          this.shotgunBoom(ctx, now, 0.3);
+        } else if (WOOD_GAMES.has(gid)) {
           this.woodClack(ctx, now, 0.96, 0.26);
         } else if (gid === 'connect4') {
           // Hollow plastic disc drop with 3 tiny settling bounces
@@ -365,7 +594,17 @@ class HostAudioEngine extends BaseAudioBus {
         break;
 
       case 'capture':
-        if (WOOD_GAMES.has(gid)) {
+        if (gid === 'crossfire-protocol') {
+          this.hitMarker(ctx, now, 0.2);
+        } else if (gid === 'neon-drift-arena') {
+          this.bumperBash(ctx, now, 0.26);
+        } else if (gid === 'bomb-tag') {
+          this.electricArc(ctx, now, 0.22);
+        } else if (gid === 'blade-clash') {
+          this.anvilHit(ctx, now, 0.28);
+        } else if (gid === 'zombie-siege') {
+          this.headshotCrunch(ctx, now, 0.24);
+        } else if (WOOD_GAMES.has(gid)) {
           this.woodClack(ctx, now, 0.85, 0.28);
           this.woodClack(ctx, now + 0.055, 1.2, 0.22);
           this.tone(ctx, 520, 'triangle', now + 0.04, 0.12, 0.1, 0.2);
@@ -384,7 +623,13 @@ class HostAudioEngine extends BaseAudioBus {
         break;
 
       case 'ladder':
-        if (gid === 'drive-your-car') {
+        if (gid === 'neon-drift-arena') {
+          this.plasmaWhoosh(ctx, now, 0.19);
+        } else if (gid === 'bomb-tag') {
+          this.pneumaticDash(ctx, now, 0.22);
+        } else if (gid === 'zombie-siege') {
+          this.altarChord(ctx, now, 0.16);
+        } else if (gid === 'drive-your-car') {
           // Turbo whoosh
           this.noiseBurst(ctx, now, 0.38, 0.22, 'bandpass', 480, 2800, 1.2, 0.28);
           this.sweep(ctx, 180, 680, 'sawtooth', now, 0.32, 0.16, 0.2, 1100);
@@ -402,7 +647,13 @@ class HostAudioEngine extends BaseAudioBus {
         break;
 
       case 'chute':
-        if (gid === 'snakes-ladders') {
+        if (gid === 'neon-drift-arena') {
+          this.plasmaZap(ctx, now, 0.2);
+        } else if (gid === 'blade-clash') {
+          this.koGong(ctx, now, 0.2, 116.54);
+        } else if (gid === 'zombie-siege') {
+          this.zombieGroan(ctx, now, 0.18);
+        } else if (gid === 'snakes-ladders') {
           // Sibilant snake hiss + slide
           this.noiseBurst(ctx, now, 0.36, 0.18, 'bandpass', 4600, 1400, 2.6, 0.22);
           this.sweep(ctx, 640, 150, 'triangle', now, 0.34, 0.14, 0.2, 1100);
@@ -416,9 +667,18 @@ class HostAudioEngine extends BaseAudioBus {
         break;
 
       case 'card_play':
-        this.cardSnap(ctx, now, 0.22);
-        if (CARD_GAMES.has(gid)) {
-          this.sweep(ctx, jitter(360, 0.05), 540, 'triangle', now + 0.01, 0.06, 0.08, 0.14);
+        if (gid === 'crossfire-protocol') {
+          this.suppressedShot(ctx, now, 0.3);
+          this.shellClink(ctx, now + 0.1, 1.0, 0.14);
+        } else if (gid === 'blade-clash') {
+          this.katanaWhoosh(ctx, now, 0.22);
+        } else if (gid === 'zombie-siege') {
+          this.shotgunBoom(ctx, now, 0.3);
+        } else {
+          this.cardSnap(ctx, now, 0.22);
+          if (CARD_GAMES.has(gid)) {
+            this.sweep(ctx, jitter(360, 0.05), 540, 'triangle', now + 0.01, 0.06, 0.08, 0.14);
+          }
         }
         break;
 
@@ -439,7 +699,18 @@ class HostAudioEngine extends BaseAudioBus {
         break;
 
       case 'bomb_tick':
-        if (gid === 'chess') {
+        if (gid === 'crossfire-protocol') {
+          // Crisp countdown ping
+          this.tone(ctx, 1480, 'sine', now, 0.16, 0.14, 0.3);
+          this.tone(ctx, 2960, 'sine', now, 0.09, 0.05, 0.26);
+          this.noiseBurst(ctx, now, 0.02, 0.05, 'highpass', 4500, 4500, 1.0, 0.1);
+        } else if (gid === 'neon-drift-arena') {
+          this.synthBeep(ctx, now, 0.14, 988);
+        } else if (gid === 'bomb-tag') {
+          this.plasmaPulse(ctx, now, 0.16);
+        } else if (gid === 'zombie-siege') {
+          this.barrierThud(ctx, now, 0.24);
+        } else if (gid === 'chess') {
           // Sharp check bell ping
           this.tone(ctx, 1046.5, 'triangle', now, 0.22, 0.15, 0.32);
           this.tone(ctx, 1567.98, 'sine', now + 0.04, 0.18, 0.09, 0.3);
@@ -451,32 +722,83 @@ class HostAudioEngine extends BaseAudioBus {
         break;
 
       case 'explosion':
-        // Layered sub-bass boom + filtered rumble + crackle + reverb tail
-        this.sweep(ctx, 140, 28, 'sine', now, 0.58, 0.34, 0.35);
-        this.sweep(ctx, 190, 42, 'sawtooth', now, 0.48, 0.2, 0.3, 460);
-        this.noiseBurst(ctx, now, 0.62, 0.34, 'lowpass', 2200, 180, 0.7, 0.45);
-        this.noiseBurst(ctx, now, 0.09, 0.28, 'highpass', 1800, 900, 1.2, 0.18);
+        if (gid === 'crossfire-protocol') {
+          // Grenade / killstreak blast with debris crackle
+          this.sweep(ctx, 150, 24, 'sine', now, 0.72, 0.4, 0.4);
+          this.sweep(ctx, 210, 36, 'sawtooth', now, 0.5, 0.24, 0.32, 500);
+          this.noiseBurst(ctx, now, 0.7, 0.38, 'lowpass', 2800, 160, 0.7, 0.5);
+          this.noiseBurst(ctx, now, 0.08, 0.3, 'highpass', 2400, 900, 1.2, 0.18);
+          this.noiseBurst(ctx, now + 0.18, 0.06, 0.12, 'bandpass', 1800, 900, 1.4, 0.2);
+          this.noiseBurst(ctx, now + 0.27, 0.05, 0.09, 'bandpass', 2200, 1200, 1.6, 0.2);
+          this.noiseBurst(ctx, now + 0.37, 0.05, 0.07, 'bandpass', 1500, 800, 1.6, 0.2);
+        } else if (gid === 'neon-drift-arena') {
+          this.plasmaZap(ctx, now, 0.22);
+        } else if (gid === 'bomb-tag') {
+          // Massive plasma detonation
+          this.sweep(ctx, 190, 22, 'sine', now, 0.85, 0.42, 0.42);
+          this.sweep(ctx, 260, 40, 'sawtooth', now, 0.65, 0.24, 0.34, 480);
+          this.noiseBurst(ctx, now, 0.85, 0.4, 'lowpass', 3400, 140, 0.7, 0.5);
+          this.noiseBurst(ctx, now, 0.3, 0.16, 'bandpass', 1800, 5200, 2.2, 0.28);
+          this.tone(ctx, 1568, 'sine', now + 0.05, 0.4, 0.05, 0.4);
+        } else if (gid === 'blade-clash') {
+          this.anvilHit(ctx, now, 0.32);
+        } else if (gid === 'zombie-siege') {
+          // Heavy brute slam
+          this.sweep(ctx, 120, 26, 'sine', now, 0.8, 0.42, 0.4);
+          this.sweep(ctx, 170, 32, 'sawtooth', now, 0.6, 0.28, 0.32, 440);
+          this.noiseBurst(ctx, now, 0.65, 0.38, 'lowpass', 1600, 130, 0.7, 0.45);
+          this.tone(ctx, 58, 'triangle', now, 0.55, 0.2, 0.25, 300);
+          this.noiseBurst(ctx, now + 0.04, 0.2, 0.16, 'bandpass', 600, 200, 1.0, 0.22);
+        } else {
+          // Layered sub-bass boom + filtered rumble + crackle + reverb tail
+          this.sweep(ctx, 140, 28, 'sine', now, 0.58, 0.34, 0.35);
+          this.sweep(ctx, 190, 42, 'sawtooth', now, 0.48, 0.2, 0.3, 460);
+          this.noiseBurst(ctx, now, 0.62, 0.34, 'lowpass', 2200, 180, 0.7, 0.45);
+          this.noiseBurst(ctx, now, 0.09, 0.28, 'highpass', 1800, 900, 1.2, 0.18);
+        }
         break;
 
       case 'defuse':
-        // Shimmering heroic shield disarm chord
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) =>
-          this.tone(ctx, f, 'sine', now + idx * 0.045, 0.36, 0.13, 0.38)
-        );
+        if (gid === 'crossfire-protocol') {
+          this.reloadClack(ctx, now, 0.24);
+        } else if (gid === 'blade-clash') {
+          this.parryClang(ctx, now, 0.2);
+        } else if (gid === 'zombie-siege') {
+          this.repairHammer(ctx, now, 0.22);
+        } else {
+          // Shimmering heroic shield disarm chord
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) =>
+            this.tone(ctx, f, 'sine', now + idx * 0.045, 0.36, 0.13, 0.38)
+          );
+        }
         break;
 
       case 'cash':
-        this.cashChing(ctx, now, 0.2);
+        if (gid === 'zombie-siege') {
+          this.altarChord(ctx, now, 0.16);
+        } else {
+          this.cashChing(ctx, now, 0.2);
+        }
         break;
 
       case 'turn':
-        this.tone(ctx, 523.25, 'sine', now, 0.12, 0.1, 0.25);
-        this.tone(ctx, 783.99, 'sine', now + 0.04, 0.14, 0.07, 0.28);
+        if (gid === 'crossfire-protocol') {
+          this.reloadClack(ctx, now, 0.2);
+        } else if (gid === 'blade-clash') {
+          // Low dodge swoosh
+          this.noiseBurst(ctx, now, 0.18, 0.16, 'bandpass', 280, 900, 1.1, 0.16);
+          this.sweep(ctx, 130, 70, 'sine', now, 0.16, 0.08, 0.1);
+        } else {
+          this.tone(ctx, 523.25, 'sine', now, 0.12, 0.1, 0.25);
+          this.tone(ctx, 783.99, 'sine', now + 0.04, 0.14, 0.07, 0.28);
+        }
         break;
 
       case 'reveal':
         if (gid === 'battleship') {
           this.tone(ctx, 1180, 'sine', now, 0.38, 0.12, 0.45);
+        } else if (gid === 'zombie-siege') {
+          this.repairHammer(ctx, now, 0.22);
         } else {
           this.tone(ctx, 392, 'triangle', now, 0.18, 0.14, 0.28, 1800);
           this.tone(ctx, 587.33, 'sine', now + 0.08, 0.26, 0.14, 0.34);
@@ -489,15 +811,25 @@ class HostAudioEngine extends BaseAudioBus {
         break;
 
       case 'tick':
-        this.tone(ctx, 880, 'sine', now, 0.028, 0.07, 0.06);
+        if (gid === 'neon-drift-arena') {
+          this.synthBeep(ctx, now, 0.12, 1175);
+        } else if (gid === 'bomb-tag') {
+          this.plasmaPulse(ctx, now, 0.14);
+        } else {
+          this.tone(ctx, 880, 'sine', now, 0.028, 0.07, 0.06);
+        }
         break;
 
       case 'win':
-        // Rich triumphant fanfare chord arpeggio
-        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
-          this.tone(ctx, f, 'triangle', now + idx * 0.085, 0.42, 0.16, 0.36, 3600);
-          this.tone(ctx, f * 1.5, 'sine', now + idx * 0.085 + 0.02, 0.28, 0.06, 0.4);
-        });
+        if (gid === 'blade-clash') {
+          this.koGong(ctx, now, 0.22, 146.8);
+        } else {
+          // Rich triumphant fanfare chord arpeggio
+          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+            this.tone(ctx, f, 'triangle', now + idx * 0.085, 0.42, 0.16, 0.36, 3600);
+            this.tone(ctx, f * 1.5, 'sine', now + idx * 0.085 + 0.02, 0.28, 0.06, 0.4);
+          });
+        }
         break;
     }
   }

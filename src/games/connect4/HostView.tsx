@@ -40,7 +40,7 @@ export const Connect4HostView: React.FC<HostGameViewProps<Connect4PublicView>> =
 
   if (winners && winners.length > 0) {
     return (
-      <div className="flex h-full items-center justify-center py-8">
+      <div className="flex h-full min-h-0 min-w-0 items-center justify-center overflow-hidden py-8">
         <ResultPodium
           winners={winners}
           players={players}
@@ -62,10 +62,10 @@ export const Connect4HostView: React.FC<HostGameViewProps<Connect4PublicView>> =
   );
 
   return (
-    <div className="grid h-full grid-cols-1 items-center gap-6 lg:grid-cols-12">
+    <div className="grid h-full min-h-0 min-w-0 grid-cols-1 items-center gap-6 lg:grid-cols-12">
       {/* Left: 7x6 Glowing Connect 4 Board */}
-      <div className="flex flex-col items-center justify-center lg:col-span-8">
-        <div className="w-full max-w-[min(78vh,680px)]">
+      <div className="flex min-h-0 min-w-0 flex-col items-center justify-center lg:col-span-8">
+        <div className="w-full min-w-0 max-w-[min(78vh,680px)]">
           {/* Column Number Headers (1..7) */}
           <div className="mb-2.5 grid grid-cols-7 gap-2.5 px-3.5 sm:gap-3.5 sm:px-5">
             {Array.from({ length: CONNECT4_COLS }, (_, col) => {
@@ -146,14 +146,14 @@ export const Connect4HostView: React.FC<HostGameViewProps<Connect4PublicView>> =
       </div>
 
       {/* Right: TurnBanner, Round Banner & Series Scoreboard */}
-      <div className="flex flex-col justify-center gap-4 lg:col-span-4">
+      <div className="flex min-h-0 min-w-0 flex-col justify-center gap-4 overflow-hidden lg:col-span-4">
         {state.phase === 'PLAYING' ? (
           <TurnBanner player={currentPlayer} subtitle={state.lastEventText} />
         ) : (
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="rounded-3xl border-2 border-amber-400/55 bg-amber-400/10 p-5 shadow-card"
+            className="shrink-0 rounded-3xl border-2 border-amber-400/55 bg-amber-400/10 p-5 shadow-card"
           >
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-400/20 text-amber-300">
@@ -182,16 +182,16 @@ export const Connect4HostView: React.FC<HostGameViewProps<Connect4PublicView>> =
 
         {/* Series Scoreboard */}
         <div className="rounded-3xl border border-slate-800 bg-slate-900/90 p-5 shadow-card">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <span className="font-mono text-xs font-bold uppercase tracking-widest text-amber-300">
                 Series Scoreboard
               </span>
-              <h3 className="font-display text-xl font-bold text-white">
+              <h3 className="truncate font-display text-xl font-bold text-white">
                 {state.bestOf === 1 ? 'Single Game' : `Best of ${state.bestOf}`}
               </h3>
             </div>
-            <span className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-xs font-bold text-slate-300">
+            <span className="shrink-0 whitespace-nowrap rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-xs font-bold text-slate-300">
               Round {state.roundNumber} • First to {state.winsNeeded}
             </span>
           </div>
@@ -253,7 +253,7 @@ export const Connect4HostView: React.FC<HostGameViewProps<Connect4PublicView>> =
                     </div>
                   </div>
 
-                  <div className="pl-3 text-right">
+                  <div className="shrink-0 pl-3 text-right">
                     <span className="font-mono text-3xl font-extrabold text-white">
                       {wins}
                     </span>
@@ -265,9 +265,9 @@ export const Connect4HostView: React.FC<HostGameViewProps<Connect4PublicView>> =
         </div>
 
         {/* Live Action Feed */}
-        <div className="flex items-center gap-2.5 rounded-2xl border border-slate-800 bg-slate-900/75 px-4 py-3 text-sm text-slate-300">
+        <div className="flex min-h-0 min-w-0 shrink-0 items-center gap-2.5 rounded-2xl border border-slate-800 bg-slate-900/75 px-4 py-3 text-sm text-slate-300">
           <Sparkles className="h-4 w-4 shrink-0 text-amber-400" />
-          <span className="truncate">{state.lastEventText}</span>
+          <span className="min-w-0 truncate">{state.lastEventText}</span>
         </div>
       </div>
     </div>

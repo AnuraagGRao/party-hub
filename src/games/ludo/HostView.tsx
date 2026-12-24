@@ -48,7 +48,7 @@ export const LudoHostView: React.FC<HostGameViewProps<LudoPublicView>> = ({
 
   if (state.phase === 'FINISHED' && winners && winners.length > 0) {
     return (
-      <div className="flex h-full items-center justify-center py-8">
+      <div className="flex h-full min-h-0 min-w-0 items-center justify-center overflow-hidden py-8">
         <ResultPodium
           winners={winners}
           players={players}
@@ -104,9 +104,9 @@ export const LudoHostView: React.FC<HostGameViewProps<LudoPublicView>> = ({
   }
 
   return (
-    <div className="grid h-full grid-cols-1 items-center gap-6 lg:grid-cols-12">
+    <div className="grid h-full min-h-0 min-w-0 grid-cols-1 items-center gap-6 lg:grid-cols-12">
       {/* 15x15 Ludo Board */}
-      <div className="flex items-center justify-center lg:col-span-7">
+      <div className="flex min-h-0 min-w-0 items-center justify-center lg:col-span-7">
         <div className="relative aspect-square w-full max-w-[min(80vh,680px)] overflow-hidden rounded-[2rem] border-2 border-slate-600/80 bg-slate-950 p-2.5 shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
           {/* Subtle generated felt tabletop backdrop */}
           <img
@@ -304,15 +304,15 @@ export const LudoHostView: React.FC<HostGameViewProps<LudoPublicView>> = ({
       </div>
 
       {/* Right Side HUD */}
-      <div className="flex flex-col gap-5 lg:col-span-5">
+      <div className="flex min-h-0 min-w-0 flex-col gap-5 overflow-hidden lg:col-span-5">
         <TurnBanner player={currentPlayer} subtitle={state.lastEventText} />
 
-        <div className="flex items-center justify-between rounded-3xl border border-slate-800 bg-slate-900/80 p-6 shadow-card">
-          <div>
+        <div className="flex shrink-0 items-center justify-between gap-4 rounded-3xl border border-slate-800 bg-slate-900/80 p-6 shadow-card">
+          <div className="min-w-0">
             <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
               Active Roll
             </div>
-            <div className="mt-1 font-display text-2xl font-bold text-white">
+            <div className="mt-1 truncate font-display text-2xl font-bold text-white">
               {state.phase === 'ROLL'
                 ? 'Waiting for Roll...'
                 : state.phase === 'MOVE'
@@ -325,14 +325,16 @@ export const LudoHostView: React.FC<HostGameViewProps<LudoPublicView>> = ({
               </div>
             )}
           </div>
-          <DiceWidget
-            value={state.lastRoll}
-            accentColor={currentPlayer?.color ?? '#22d3ee'}
-          />
+          <div className="shrink-0">
+            <DiceWidget
+              value={state.lastRoll}
+              accentColor={currentPlayer?.color ?? '#22d3ee'}
+            />
+          </div>
         </div>
 
         {/* Player Progress Cards */}
-        <div className="space-y-2.5 rounded-3xl border border-slate-800 bg-slate-900/70 p-5">
+        <div className="min-h-0 space-y-2.5 overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/70 p-5">
           <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             Race Progress
           </div>
@@ -345,16 +347,16 @@ export const LudoHostView: React.FC<HostGameViewProps<LudoPublicView>> = ({
             return (
               <div
                 key={lp.playerId}
-                className={`flex items-center justify-between rounded-2xl border px-4 py-3 ${
+                className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 ${
                   active ? 'bg-slate-800/90' : 'border-slate-800/80 bg-slate-950/50'
                 }`}
                 style={{ borderColor: active ? p.color : undefined }}
               >
-                <div className="flex items-center gap-3">
-                  <span className="text-xl">{p.avatar}</span>
-                  <span className="font-display font-bold text-white">{p.name}</span>
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="shrink-0 text-xl">{p.avatar}</span>
+                  <span className="truncate font-display font-bold text-white">{p.name}</span>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-1.5">
                   {lp.tokens.map((t) => (
                     <span
                       key={t.id}

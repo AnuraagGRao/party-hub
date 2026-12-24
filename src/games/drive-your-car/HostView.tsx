@@ -52,12 +52,12 @@ export const DriveYourCarHostView: React.FC<HostGameViewProps<DrivePublicView>> 
   const cols = TRACK_LENGTH + 1;
 
   return (
-    <div className="flex h-full flex-col justify-between gap-5">
-      <div className="grid grid-cols-1 items-center gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-6">
+    <div className="flex h-full min-h-0 min-w-0 flex-col justify-between gap-5">
+      <div className="grid shrink-0 grid-cols-1 items-center gap-4 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-6">
           <TurnBanner player={currentPlayer} subtitle={state.lastEventText} />
         </div>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:col-span-6">
+        <div className="grid min-w-0 grid-cols-2 gap-2.5 sm:grid-cols-4 lg:col-span-6">
           {[...state.playerOrder]
             .sort((a, b) => (state.cars[b]?.pos ?? 0) - (state.cars[a]?.pos ?? 0))
             .map((pid, rank) => {
@@ -67,22 +67,22 @@ export const DriveYourCarHostView: React.FC<HostGameViewProps<DrivePublicView>> 
               return (
                 <div
                   key={pid}
-                  className={`rounded-2xl border p-3 ${
+                  className={`min-w-0 overflow-hidden rounded-2xl border p-3 ${
                     pid === state.currentPlayerId
                       ? 'border-orange-400 bg-slate-800/95'
                       : 'border-slate-800 bg-slate-900/80'
                   }`}
                 >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-mono font-bold text-orange-300">P{rank + 1}</span>
-                    <span className="inline-flex items-center gap-0.5 font-mono text-[11px] text-emerald-300">
+                  <div className="flex items-center justify-between gap-1 text-xs">
+                    <span className="shrink-0 font-mono font-bold text-orange-300">P{rank + 1}</span>
+                    <span className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[11px] text-emerald-300">
                       <Fuel className="h-3 w-3" /> {car.fuel}
                     </span>
                   </div>
                   <div className="mt-1 truncate font-display text-sm font-bold text-white">
                     {p?.avatar} {p?.name}
                   </div>
-                  <div className="font-mono text-[10px] text-slate-400">
+                  <div className="font-mono text-[10px] text-slate-300">
                     {car.pos}/{TRACK_LENGTH} km
                   </div>
                 </div>
@@ -92,19 +92,19 @@ export const DriveYourCarHostView: React.FC<HostGameViewProps<DrivePublicView>> 
       </div>
 
       {/* 3-Lane Highway Asphalt Track */}
-      <div className="relative flex-1 overflow-hidden rounded-[2rem] border-4 border-slate-700 bg-slate-950 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.85)]">
+      <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-[2rem] border-4 border-slate-700 bg-slate-950 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.85)]">
         <img
           src="/covers/drive-your-car.webp"
           alt=""
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-15"
         />
-        <div className="relative flex h-full flex-col justify-center">
-          <div className="relative flex flex-col overflow-hidden rounded-2xl border-y-4 border-amber-400/70 bg-slate-900/90">
+        <div className="relative flex h-full min-h-0 min-w-0 flex-col justify-center">
+          <div className="relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border-y-4 border-amber-400/70 bg-slate-900/90">
             {Array.from({ length: LANE_COUNT }).map((_, laneIdx) => (
               <div
                 key={laneIdx}
-                className={`relative grid h-24 items-center ${
+                className={`relative grid h-24 min-w-0 items-center ${
                   laneIdx < LANE_COUNT - 1 ? 'border-b-2 border-dashed border-slate-500/70' : ''
                 }`}
                 style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
@@ -116,7 +116,7 @@ export const DriveYourCarHostView: React.FC<HostGameViewProps<DrivePublicView>> 
                   return (
                     <div
                       key={pos}
-                      className={`relative flex h-full items-center justify-center ${
+                      className={`relative flex h-full min-w-0 items-center justify-center overflow-hidden ${
                         isFinish
                           ? 'bg-[repeating-conic-gradient(#ffffff_0%_25%,#0f172a_0%_50%)] bg-[length:16px_16px]'
                           : isStart
@@ -188,7 +188,7 @@ export const DriveYourCarHostView: React.FC<HostGameViewProps<DrivePublicView>> 
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-4 font-mono text-xs text-slate-300">
+      <div className="flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 font-mono text-xs text-slate-300">
         <span>⛽ Fuel +2</span>
         <span>⚡ Boost +3</span>
         <span>🔧 Pit Stop +3 Fuel</span>

@@ -64,9 +64,9 @@ export const MorrisHostView: React.FC<HostGameViewProps<MorrisPublicView>> = ({
       : 'Slide along a line';
 
   return (
-    <div className="grid h-full grid-cols-1 items-center gap-6 lg:grid-cols-12">
+    <div className="grid h-full min-h-0 min-w-0 grid-cols-1 items-center gap-6 lg:grid-cols-12">
       {/* Concentric Squares SVG Board */}
-      <div className="flex items-center justify-center lg:col-span-8">
+      <div className="flex min-h-0 min-w-0 items-center justify-center lg:col-span-8">
         <div className="relative aspect-square w-full max-w-[min(80vh,660px)] overflow-hidden rounded-[2rem] border-4 border-slate-600/80 bg-slate-950 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.82)]">
           <img
             src="/boards/connect4-bg.webp"
@@ -188,7 +188,7 @@ export const MorrisHostView: React.FC<HostGameViewProps<MorrisPublicView>> = ({
       </div>
 
       {/* Side HUD */}
-      <div className="flex flex-col gap-4 lg:col-span-4">
+      <div className="flex min-h-0 min-w-0 flex-col gap-4 lg:col-span-4">
         <TurnBanner
           player={currentPlayer}
           subtitle={`${phaseLabel} • ${state.lastEventText}`}
@@ -220,15 +220,15 @@ export const MorrisHostView: React.FC<HostGameViewProps<MorrisPublicView>> = ({
               }`}
             >
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <span className={`h-5 w-5 rounded-full border-2 ${side.swatch}`} />
-                  <span className="text-xl">{side.player?.avatar ?? '●'}</span>
-                  <span className="font-display font-bold text-white">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className={`h-5 w-5 shrink-0 rounded-full border-2 ${side.swatch}`} />
+                  <span className="shrink-0 text-xl">{side.player?.avatar ?? '●'}</span>
+                  <span className="truncate font-display font-bold text-white">
                     {side.player?.name ?? side.label}
                   </span>
                 </div>
                 {state.canFly[side.color] && (
-                  <span className="rounded-full bg-amber-400/20 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-300">
+                  <span className="shrink-0 rounded-full bg-amber-400/20 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-300">
                     Fly
                   </span>
                 )}
@@ -251,7 +251,7 @@ export const MorrisHostView: React.FC<HostGameViewProps<MorrisPublicView>> = ({
           ))}
         </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-slate-950/75 px-4 py-3 text-xs text-slate-400">
+        <div className="shrink-0 rounded-2xl border border-slate-800 bg-slate-950/75 px-4 py-3 text-xs text-slate-300">
           Form <span className="font-bold text-white">3 in a row</span> (a mill) to capture an opponent stone. Reduce them to 2 stones or trap them to win.
         </div>
       </div>

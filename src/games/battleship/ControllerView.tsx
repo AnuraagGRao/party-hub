@@ -85,7 +85,7 @@ export const BattleshipControllerView: React.FC<
 
   if (publicState.phase === 'FINISHED' && winners) {
     return (
-      <div className="flex flex-1 flex-col justify-center">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-center">
         <ResultPodium
           winners={winners}
           players={players}
@@ -159,10 +159,10 @@ export const BattleshipControllerView: React.FC<
     };
 
     return (
-      <div className="flex flex-1 flex-col justify-between gap-3">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-between gap-3 landscape:grid landscape:grid-cols-2 landscape:items-center landscape:gap-x-3 landscape:gap-y-2">
         {/* Header */}
         <div
-          className="rounded-2xl border px-4 py-3 text-center"
+          className="shrink-0 rounded-2xl border px-4 py-3 text-center landscape:col-span-2 landscape:px-3 landscape:py-2"
           style={{
             borderColor: privateState.myReady ? '#34d39988' : '#38bdf866',
             backgroundColor: privateState.myReady
@@ -185,7 +185,7 @@ export const BattleshipControllerView: React.FC<
 
         {/* Ship Selector Pills */}
         {!privateState.myReady && (
-          <div className="flex flex-wrap justify-center gap-1.5">
+          <div className="flex min-w-0 flex-wrap justify-center gap-1.5 landscape:col-start-1 landscape:row-start-2 landscape:self-end">
             {SHIPS.map((ship) => {
               const isPlaced = placedIds.has(ship.id);
               const isSelected = selectedShipId === ship.id;
@@ -219,7 +219,7 @@ export const BattleshipControllerView: React.FC<
 
         {/* Controls: Rotate, Auto-Place, Clear */}
         {!privateState.myReady && (
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid min-w-0 grid-cols-3 gap-2 landscape:col-start-1 landscape:row-start-3 landscape:self-start">
             <button
               type="button"
               onClick={() => {
@@ -227,7 +227,7 @@ export const BattleshipControllerView: React.FC<
                 setOrientation((prev) => (prev === 'H' ? 'V' : 'H'));
                 setPlacementHint(null);
               }}
-              className="tactile-btn touch-manipulation flex items-center justify-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-800 py-3 text-xs font-bold text-white"
+              className="tactile-btn touch-manipulation flex min-w-0 items-center justify-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-800 py-3 text-xs font-bold text-white landscape:py-2"
             >
               <RotateCw className="h-4 w-4 text-sky-400" />
               {orientation === 'H' ? 'Horiz →' : 'Vert ↓'}
@@ -240,7 +240,7 @@ export const BattleshipControllerView: React.FC<
                 setPlacementHint(null);
                 dispatch({ type: 'AUTO_PLACE' });
               }}
-              className="tactile-btn touch-manipulation flex items-center justify-center gap-1.5 rounded-2xl border border-sky-400/50 bg-sky-500/20 py-3 text-xs font-bold text-sky-200"
+              className="tactile-btn touch-manipulation flex min-w-0 items-center justify-center gap-1.5 rounded-2xl border border-sky-400/50 bg-sky-500/20 py-3 text-xs font-bold text-sky-200 landscape:py-2"
             >
               <Shuffle className="h-4 w-4 text-sky-300" />
               Auto-Place
@@ -253,7 +253,7 @@ export const BattleshipControllerView: React.FC<
                 setPlacementHint(null);
                 dispatch({ type: 'CLEAR_FLEET' });
               }}
-              className="tactile-btn touch-manipulation flex items-center justify-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-900 py-3 text-xs font-bold text-slate-300"
+              className="tactile-btn touch-manipulation flex min-w-0 items-center justify-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-900 py-3 text-xs font-bold text-slate-300 landscape:py-2"
             >
               <Trash2 className="h-4 w-4 text-rose-400" />
               Clear
@@ -262,8 +262,8 @@ export const BattleshipControllerView: React.FC<
         )}
 
         {/* 10x10 Placement Grid */}
-        <div className="mx-auto w-full max-w-[360px]">
-          <div className="mb-1 grid grid-cols-[20px_repeat(10,1fr)] gap-1 text-center text-[10px] font-bold text-slate-500">
+        <div className="mx-auto w-full min-w-0 max-w-[360px] landscape:col-start-2 landscape:row-start-2 landscape:row-span-2 landscape:max-w-[220px]">
+          <div className="mb-1 grid grid-cols-[20px_repeat(10,1fr)] gap-1 text-center text-[10px] font-bold text-slate-400">
             <div />
             {COL_LABELS.map((c) => (
               <div key={c}>{c}</div>
@@ -275,7 +275,7 @@ export const BattleshipControllerView: React.FC<
                 key={r}
                 className="grid grid-cols-[20px_repeat(10,1fr)] items-center gap-1"
               >
-                <div className="pr-1 text-right text-[10px] font-bold text-slate-500">
+                <div className="pr-1 text-right text-[10px] font-bold text-slate-400">
                   {r + 1}
                 </div>
                 {Array.from({ length: GRID_SIZE }, (_, c) => {
@@ -294,7 +294,7 @@ export const BattleshipControllerView: React.FC<
                           ? isSelectedShip
                             ? 'border-sky-300 bg-sky-400/45 text-white'
                             : 'border-cyan-400/80 bg-cyan-500/30 text-cyan-100'
-                          : 'border-slate-800 bg-slate-950/90 text-slate-700 hover:border-slate-600'
+                          : 'border-slate-800 bg-slate-950/90 text-slate-300 hover:border-slate-500'
                       }`}
                     >
                       {ship ? ship.name[0] : ''}
@@ -315,17 +315,17 @@ export const BattleshipControllerView: React.FC<
               triggerHaptic('turn');
               dispatch({ type: 'READY_FLEET' });
             }}
-            className={`tactile-btn touch-manipulation flex w-full items-center justify-center gap-2 rounded-3xl py-4 font-display text-lg font-extrabold transition ${
+            className={`tactile-btn touch-manipulation flex w-full items-center justify-center gap-2 rounded-3xl py-4 font-display text-lg font-extrabold transition landscape:col-start-1 landscape:row-start-4 landscape:py-2.5 landscape:text-base ${
               allPlaced
                 ? 'bg-sky-400 text-slate-950 shadow-neon'
-                : 'cursor-not-allowed border border-slate-800 bg-slate-900 text-slate-500'
+                : 'cursor-not-allowed border border-slate-800 bg-slate-900 text-slate-400'
             }`}
           >
-            <Anchor className="h-5 w-5" />
+            <Anchor className="h-5 w-5 shrink-0" />
             {allPlaced ? 'Ready for battle' : `Place ${5 - privateState.myShips.length} more ships`}
           </button>
         ) : (
-          <div className="rounded-3xl border border-emerald-400/40 bg-emerald-500/15 py-4 text-center font-display text-base font-bold text-emerald-300">
+          <div className="rounded-3xl border border-emerald-400/40 bg-emerald-500/15 py-4 text-center font-display text-base font-bold text-emerald-300 landscape:col-start-1 landscape:row-start-4 landscape:py-2.5 landscape:text-sm">
             Waiting for opponent...
           </div>
         )}
@@ -343,10 +343,10 @@ export const BattleshipControllerView: React.FC<
   const oppSunkIds = new Set(privateState.opponentSunkShips.map((s) => s.id));
 
   return (
-    <div className="flex flex-1 flex-col justify-between gap-3">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-between gap-3 landscape:grid landscape:grid-cols-2 landscape:items-center landscape:gap-x-4 landscape:gap-y-2">
       {/* Turn Banner */}
       <div
-        className="rounded-2xl border px-4 py-3 text-center transition"
+        className="shrink-0 rounded-2xl border px-4 py-3 text-center transition landscape:col-span-2 landscape:px-3 landscape:py-1.5"
         style={{
           borderColor: privateState.canFire ? me.color : '#1e293b',
           backgroundColor: privateState.canFire
@@ -354,7 +354,7 @@ export const BattleshipControllerView: React.FC<
             : 'rgba(15, 23, 42, 0.85)'
         }}
       >
-        <div className="flex items-center justify-center gap-2 text-xs font-extrabold uppercase tracking-widest">
+        <div className="flex items-center justify-center gap-2 text-xs font-extrabold uppercase tracking-widest landscape:text-[11px]">
           {privateState.canFire ? (
             <span style={{ color: me.color }}>
               Your Turn — Tap Enemy Grid to Fire!
@@ -365,25 +365,25 @@ export const BattleshipControllerView: React.FC<
             </span>
           )}
         </div>
-        <p className="mt-1 text-xs text-slate-200">{publicState.lastEventText}</p>
+        <p className="mt-1 text-xs text-slate-200 landscape:mt-0.5 landscape:text-[11px]">{publicState.lastEventText}</p>
       </div>
 
       {/* Tab Switcher */}
-      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-800 bg-slate-900/90 p-1.5">
+      <div className="grid min-w-0 grid-cols-2 gap-2 rounded-2xl border border-slate-800 bg-slate-900/90 p-1.5 landscape:col-start-1 landscape:row-start-2 landscape:self-start landscape:p-1">
         <button
           type="button"
           onClick={() => {
             triggerHaptic('tap');
             setBattleTab('TARGET');
           }}
-          className={`touch-manipulation flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-extrabold transition ${
+          className={`touch-manipulation flex min-w-0 items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold transition landscape:py-2 landscape:text-[11px] ${
             battleTab === 'TARGET'
               ? 'bg-sky-400 text-slate-950 shadow-sm'
               : 'text-slate-300 hover:text-white'
           }`}
         >
-          <Crosshair className="h-4 w-4" />
-          Target Radar ({oppBoardPub?.shipsRemaining ?? 5} left)
+          <Crosshair className="h-4 w-4 shrink-0" />
+          <span className="truncate">Target Radar ({oppBoardPub?.shipsRemaining ?? 5} left)</span>
         </button>
 
         <button
@@ -392,22 +392,22 @@ export const BattleshipControllerView: React.FC<
             triggerHaptic('tap');
             setBattleTab('FLEET');
           }}
-          className={`touch-manipulation flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-extrabold transition ${
+          className={`touch-manipulation flex min-w-0 items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold transition landscape:py-2 landscape:text-[11px] ${
             battleTab === 'FLEET'
               ? 'bg-slate-700 text-white shadow-sm'
               : 'text-slate-300 hover:text-white'
           }`}
         >
-          <Shield className="h-4 w-4" />
-          My Fleet ({myBoardPub?.shipsRemaining ?? 5} afloat)
+          <Shield className="h-4 w-4 shrink-0" />
+          <span className="truncate">My Fleet ({myBoardPub?.shipsRemaining ?? 5} afloat)</span>
         </button>
       </div>
 
       {/* Active Grid View */}
       {battleTab === 'TARGET' ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3">
-          <div className="w-full max-w-[380px]">
-            <div className="mb-1 grid grid-cols-[20px_repeat(10,1fr)] gap-1 text-center text-[10px] font-bold text-slate-500">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-3 landscape:col-start-2 landscape:row-start-2 landscape:row-span-2 landscape:gap-2">
+          <div className="w-full min-w-0 max-w-[380px] landscape:max-w-[220px]">
+            <div className="mb-1 grid grid-cols-[20px_repeat(10,1fr)] gap-1 text-center text-[10px] font-bold text-slate-400">
               <div />
               {COL_LABELS.map((c) => (
                 <div key={c}>{c}</div>
@@ -419,7 +419,7 @@ export const BattleshipControllerView: React.FC<
                   key={r}
                   className="grid grid-cols-[20px_repeat(10,1fr)] items-center gap-1"
                 >
-                  <div className="pr-1 text-right text-[10px] font-bold text-slate-500">
+                  <div className="pr-1 text-right text-[10px] font-bold text-slate-400">
                     {r + 1}
                   </div>
                   {Array.from({ length: GRID_SIZE }, (_, c) => {
@@ -495,9 +495,9 @@ export const BattleshipControllerView: React.FC<
           </div>
         </div>
       ) : (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3">
-          <div className="w-full max-w-[380px]">
-            <div className="mb-1 grid grid-cols-[20px_repeat(10,1fr)] gap-1 text-center text-[10px] font-bold text-slate-500">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-3 landscape:col-start-2 landscape:row-start-2 landscape:row-span-2 landscape:gap-2">
+          <div className="w-full min-w-0 max-w-[380px] landscape:max-w-[220px]">
+            <div className="mb-1 grid grid-cols-[20px_repeat(10,1fr)] gap-1 text-center text-[10px] font-bold text-slate-400">
               <div />
               {COL_LABELS.map((c) => (
                 <div key={c}>{c}</div>
@@ -509,7 +509,7 @@ export const BattleshipControllerView: React.FC<
                   key={r}
                   className="grid grid-cols-[20px_repeat(10,1fr)] items-center gap-1"
                 >
-                  <div className="pr-1 text-right text-[10px] font-bold text-slate-500">
+                  <div className="pr-1 text-right text-[10px] font-bold text-slate-400">
                     {r + 1}
                   </div>
                   {Array.from({ length: GRID_SIZE }, (_, c) => {

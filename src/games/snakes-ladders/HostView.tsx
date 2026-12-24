@@ -100,7 +100,7 @@ export const SnakesLaddersHostView: React.FC<
 
   if (state.phase === 'FINISHED' && winners && winners.length > 0) {
     return (
-      <div className="flex h-full items-center justify-center py-8">
+      <div className="flex h-full min-h-0 min-w-0 items-center justify-center overflow-hidden py-8">
         <ResultPodium
           winners={winners}
           players={players}
@@ -147,9 +147,9 @@ export const SnakesLaddersHostView: React.FC<
   );
 
   return (
-    <div className="grid h-full grid-cols-1 items-center gap-6 lg:grid-cols-12">
+    <div className="grid h-full min-h-0 min-w-0 grid-cols-1 items-center gap-6 lg:grid-cols-12">
       {/* Classic 10x10 Snakes & Ladders Board */}
-      <div className="flex items-center justify-center lg:col-span-7">
+      <div className="flex min-h-0 min-w-0 items-center justify-center lg:col-span-7">
         <div className="relative aspect-square w-full max-w-[min(80vh,680px)] overflow-hidden rounded-[2rem] border-2 border-emerald-900/80 bg-slate-950 p-2.5 shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
           <img
             src="/boards/snakes-bg.webp"
@@ -474,11 +474,11 @@ export const SnakesLaddersHostView: React.FC<
       </div>
 
       {/* Right Side HUD */}
-      <div className="flex flex-col gap-4 lg:col-span-5">
+      <div className="flex min-h-0 min-w-0 flex-col gap-4 overflow-hidden lg:col-span-5">
         <TurnBanner player={currentPlayer} subtitle={state.lastEventText} />
 
         {/* Active Dice Card */}
-        <div className="flex items-center justify-between rounded-3xl border border-slate-800 bg-slate-900/85 p-5 shadow-card">
+        <div className="flex shrink-0 items-center justify-between gap-4 rounded-3xl border border-slate-800 bg-slate-900/85 p-5 shadow-card">
           <div className="min-w-0 pr-4">
             <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
               {state.bonusRollPending ? 'Bonus Roll Active' : 'Latest Roll'}
@@ -495,14 +495,16 @@ export const SnakesLaddersHostView: React.FC<
               </div>
             )}
           </div>
-          <DiceWidget
-            value={state.lastRoll}
-            accentColor={currentPlayer?.color ?? '#10b981'}
-          />
+          <div className="shrink-0">
+            <DiceWidget
+              value={state.lastRoll}
+              accentColor={currentPlayer?.color ?? '#10b981'}
+            />
+          </div>
         </div>
 
         {/* Standings & Progress */}
-        <div className="space-y-2 rounded-3xl border border-slate-800 bg-slate-900/75 p-4">
+        <div className="min-h-0 space-y-2 overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/75 p-4">
           <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400">
             <span className="flex items-center gap-1.5">
               <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
@@ -553,12 +555,12 @@ export const SnakesLaddersHostView: React.FC<
         </div>
 
         {/* Live Event Feed */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-4">
+        <div className="min-h-0 shrink-0 rounded-3xl border border-slate-800 bg-slate-900/70 p-4">
           <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
             Recent Events
           </div>
           {state.eventLog.length === 0 ? (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-400">
               Waiting for the first roll...
             </p>
           ) : (

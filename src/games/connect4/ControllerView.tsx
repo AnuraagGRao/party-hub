@@ -58,7 +58,7 @@ export const Connect4ControllerView: React.FC<
 
   if (winners && winners.length > 0) {
     return (
-      <div className="flex flex-1 flex-col justify-center">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-center">
         <ResultPodium
           winners={winners}
           players={players}
@@ -84,10 +84,10 @@ export const Connect4ControllerView: React.FC<
   const canStartNextRound = isVip || publicState.roundWinnerId === me.id;
 
   return (
-    <div className="flex flex-1 flex-col justify-between gap-4">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-between gap-4 landscape:gap-2">
       {/* Top Status & Series Score */}
       <div
-        className="rounded-3xl border-2 p-4 text-center transition-all"
+        className="shrink-0 rounded-3xl border-2 p-4 text-center transition-all landscape:px-3 landscape:py-2"
         style={{
           borderColor: privateState.isMyTurn ? myColor : '#1e293b',
           backgroundColor: privateState.isMyTurn
@@ -95,28 +95,28 @@ export const Connect4ControllerView: React.FC<
             : 'rgba(15, 23, 42, 0.78)'
         }}
       >
-        <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
-          <span className="inline-flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs font-semibold text-slate-300">
+          <span className="inline-flex min-w-0 items-center gap-1.5">
             <span
-              className="inline-block h-3 w-3 rounded-full"
+              className="inline-block h-3 w-3 shrink-0 rounded-full"
               style={{ backgroundColor: myColor }}
             />
             You: <strong className="font-mono text-white">{myWins}</strong>
           </span>
-          <span className="rounded-full border border-slate-700 bg-slate-950/80 px-2.5 py-0.5 font-mono text-[11px] font-bold text-amber-300">
+          <span className="shrink-0 rounded-full border border-slate-700 bg-slate-950/80 px-2.5 py-0.5 font-mono text-[11px] font-bold text-amber-300">
             R{publicState.roundNumber} • First to {publicState.winsNeeded}
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            {opponent?.name ?? 'Opp'}:{' '}
-            <strong className="font-mono text-white">{oppWins}</strong>
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <span className="truncate">{opponent?.name ?? 'Opp'}</span>:{' '}
+            <strong className="shrink-0 font-mono text-white">{oppWins}</strong>
             <span
-              className="inline-block h-3 w-3 rounded-full"
+              className="inline-block h-3 w-3 shrink-0 rounded-full"
               style={{ backgroundColor: opponentColor }}
             />
           </span>
         </div>
 
-        <div className="mt-2.5 font-display text-xl font-extrabold text-white">
+        <div className="mt-2.5 font-display text-xl font-extrabold text-white landscape:mt-1 landscape:text-lg">
           {publicState.phase === 'ROUND_END'
             ? publicState.isDraw
               ? 'Round Draw!'
@@ -127,19 +127,19 @@ export const Connect4ControllerView: React.FC<
             ? 'Your Turn — Pick a Column'
             : `${currentPlayer?.name ?? 'Opponent'}'s Turn`}
         </div>
-        <p className="mt-1 text-xs text-slate-300">{publicState.lastEventText}</p>
+        <p className="mt-1 text-xs text-slate-300 landscape:mt-0.5">{publicState.lastEventText}</p>
       </div>
 
       {/* Center Action Zone */}
       {publicState.phase === 'PLAYING' ? (
-        <div className="flex flex-1 flex-col justify-center gap-3">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-center gap-3 landscape:gap-2">
           <div className="text-center font-mono text-[11px] font-bold uppercase tracking-widest text-slate-400">
             {privateState.isMyTurn
               ? 'Tap column 1–7 to drop your disc'
               : 'Column fullness preview'}
           </div>
 
-          <div className="grid grid-cols-7 gap-1.5">
+          <div className="grid min-w-0 grid-cols-7 gap-1.5">
             {Array.from({ length: CONNECT4_COLS }, (_, col) => {
               let filledCount = 0;
               for (let r = 0; r < CONNECT4_ROWS; r++) {
@@ -159,10 +159,10 @@ export const Connect4ControllerView: React.FC<
                     dispatch({ type: 'DROP_DISC', col });
                   }}
                   aria-label={`Drop disc in column ${col + 1}${isFull ? ' (Full)' : ''}`}
-                  className={`tactile-btn flex min-h-[172px] flex-col items-center justify-between rounded-2xl border-2 px-1 py-2.5 transition-all ${
+                  className={`tactile-btn touch-manipulation flex min-h-[172px] min-w-0 flex-col items-center justify-between rounded-2xl border-2 px-1 py-2.5 transition-all landscape:min-h-[112px] landscape:py-1.5 ${
                     isPlayable
                       ? 'bg-slate-900 text-white shadow-card'
-                      : 'cursor-not-allowed border-slate-800/80 bg-slate-950/75 text-slate-500 opacity-55'
+                      : 'cursor-not-allowed border-slate-800/80 bg-slate-950/75 text-slate-400 opacity-55'
                   }`}
                   style={{
                     borderColor: isPlayable ? myColor : undefined
@@ -170,7 +170,7 @@ export const Connect4ControllerView: React.FC<
                 >
                   {/* Column Number */}
                   <span
-                    className="flex h-8 w-8 items-center justify-center rounded-xl font-mono text-base font-extrabold"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl font-mono text-base font-extrabold landscape:h-6 landscape:w-6 landscape:text-sm"
                     style={{
                       backgroundColor: isPlayable ? myColor : '#1e293b',
                       color: isPlayable ? '#020617' : '#94a3b8'
@@ -180,14 +180,14 @@ export const Connect4ControllerView: React.FC<
                   </span>
 
                   {/* 6-Slot Column Fullness Indicator */}
-                  <div className="my-2 flex flex-col gap-1">
+                  <div className="my-2 flex flex-col gap-1 landscape:my-1 landscape:gap-0.5">
                     {Array.from({ length: CONNECT4_ROWS }, (_, r) => {
                       const occupant = publicState.board[r][col];
                       const dotColor = occupant ? colorMap[occupant] : undefined;
                       return (
                         <span
                           key={r}
-                          className="h-3 w-3 rounded-full border"
+                          className="h-3 w-3 rounded-full border landscape:h-2.5 landscape:w-2.5"
                           style={{
                             borderColor: dotColor ?? '#334155',
                             backgroundColor: dotColor ?? '#020617'
@@ -198,7 +198,7 @@ export const Connect4ControllerView: React.FC<
                   </div>
 
                   {/* Fullness / Drop Indicator */}
-                  <div className="flex h-5 items-center justify-center font-mono text-[10px] font-bold uppercase tracking-wider">
+                  <div className="flex h-5 shrink-0 items-center justify-center font-mono text-[10px] font-bold uppercase tracking-wider">
                     {isFull ? (
                       <span className="text-rose-400">FULL</span>
                     ) : isPlayable ? (
@@ -214,8 +214,8 @@ export const Connect4ControllerView: React.FC<
         </div>
       ) : (
         /* ROUND_END View */
-        <div className="flex flex-1 flex-col justify-center gap-4">
-          <div className="rounded-3xl border border-amber-400/40 bg-slate-900/90 p-5 text-center shadow-card">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-center gap-4 landscape:gap-2.5">
+          <div className="rounded-3xl border border-amber-400/40 bg-slate-900/90 p-5 text-center shadow-card landscape:p-4">
             <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300">
               {publicState.isDraw ? (
                 <Equal className="h-8 w-8" />
@@ -240,7 +240,7 @@ export const Connect4ControllerView: React.FC<
                 triggerHaptic('turn');
                 dispatch({ type: 'NEXT_ROUND' });
               }}
-              className="tactile-btn flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-400 py-5 font-display text-xl font-extrabold text-slate-950 shadow-neon"
+              className="tactile-btn touch-manipulation flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-400 py-5 font-display text-xl font-extrabold text-slate-950 shadow-neon landscape:py-3.5 landscape:text-lg"
             >
               Next Round
               <ArrowRight className="h-6 w-6" />
@@ -254,7 +254,7 @@ export const Connect4ControllerView: React.FC<
       )}
 
       {/* Footer Disc Identity */}
-      <div className="flex items-center justify-center gap-2 text-xs text-slate-400">
+      <div className="flex shrink-0 items-center justify-center gap-2 text-xs text-slate-400">
         <span
           className="inline-block h-3 w-3 rounded-full"
           style={{ backgroundColor: myColor }}

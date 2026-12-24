@@ -15,7 +15,7 @@ export const CheckersHostView: React.FC<HostGameViewProps<CheckersPublicView>> =
 
   if (state.phase === 'FINISHED' && winners && winners.length > 0) {
     return (
-      <div className="flex h-full items-center justify-center py-8">
+      <div className="flex h-full min-h-0 min-w-0 items-center justify-center overflow-hidden py-8">
         <ResultPodium
           winners={winners}
           players={players}
@@ -32,8 +32,8 @@ export const CheckersHostView: React.FC<HostGameViewProps<CheckersPublicView>> =
   const blackP = players.find((p) => p.id === state.playerIds[1]);
 
   return (
-    <div className="grid h-full grid-cols-1 items-center gap-6 lg:grid-cols-12">
-      <div className="flex items-center justify-center lg:col-span-8">
+    <div className="grid h-full min-h-0 min-w-0 grid-cols-1 items-center gap-6 lg:grid-cols-12">
+      <div className="flex min-h-0 min-w-0 items-center justify-center lg:col-span-8">
         <div className="relative aspect-square w-full max-w-[min(80vh,680px)] overflow-hidden rounded-[2rem] border-4 border-slate-700 bg-slate-950 p-3 shadow-[0_24px_60px_rgba(0,0,0,0.78)]">
           <img
             src="/boards/connect4-bg.webp"
@@ -85,10 +85,10 @@ export const CheckersHostView: React.FC<HostGameViewProps<CheckersPublicView>> =
         </div>
       </div>
 
-      <div className="flex flex-col gap-4 lg:col-span-4">
+      <div className="flex min-h-0 min-w-0 flex-col gap-4 overflow-hidden lg:col-span-4">
         <TurnBanner player={currentPlayer} subtitle={state.lastEventText} />
 
-        <div className="space-y-3 rounded-3xl border border-slate-800 bg-slate-900/85 p-5 shadow-card">
+        <div className="min-h-0 shrink-0 space-y-3 overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/85 p-5 shadow-card">
           {[
             { label: 'Crimson', p: redP, caps: state.capturedByRed, active: state.turn === 'r', color: '#f43f5e' },
             { label: 'Obsidian', p: blackP, caps: state.capturedByBlack, active: state.turn === 'b', color: '#64748b' }
@@ -100,14 +100,14 @@ export const CheckersHostView: React.FC<HostGameViewProps<CheckersPublicView>> =
               }`}
               style={{ borderColor: s.active ? s.color : undefined }}
             >
-              <div className="flex items-center gap-3">
-                <span className="text-2xl">{s.p?.avatar ?? '●'}</span>
-                <div>
-                  <div className="font-display font-bold text-white">{s.p?.name ?? s.label}</div>
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="shrink-0 text-2xl">{s.p?.avatar ?? '●'}</span>
+                <div className="min-w-0">
+                  <div className="truncate font-display font-bold text-white">{s.p?.name ?? s.label}</div>
                   <div className="font-mono text-xs text-slate-400">{s.label}</div>
                 </div>
               </div>
-              <div className="text-right">
+              <div className="shrink-0 pl-3 text-right">
                 <div className="font-display text-2xl font-black text-white">{s.caps}/12</div>
                 <div className="font-mono text-[10px] uppercase text-slate-400">Captured</div>
               </div>

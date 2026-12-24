@@ -49,12 +49,12 @@ export const ChameleonControllerView: React.FC<
   }
 
   return (
-    <div className="flex flex-1 flex-col justify-between gap-4">
+    <div className="flex min-h-0 flex-1 flex-col justify-between gap-4">
       {/* Secret Role Card (Tap to hide from couch neighbors) */}
       <button
         type="button"
         onClick={() => setHidden((h) => !h)}
-        className={`rounded-3xl border-2 p-5 text-left transition-all ${
+        className={`touch-manipulation select-none rounded-3xl border-2 p-5 text-left transition-all ${
           hidden
             ? 'border-slate-700 bg-slate-900'
             : privateState.isChameleon
@@ -106,7 +106,7 @@ export const ChameleonControllerView: React.FC<
                 triggerHaptic('tap');
                 dispatch({ type: 'DONE_CLUE' });
               }}
-              className="tactile-btn flex w-full items-center justify-center gap-2 rounded-3xl bg-cyan-400 py-6 font-display text-xl font-extrabold text-slate-950 shadow-neon"
+              className="tactile-btn flex w-full touch-manipulation select-none items-center justify-center gap-2 rounded-3xl bg-cyan-400 py-6 font-display text-xl font-extrabold text-slate-950 shadow-neon"
             >
               <CheckCircle2 className="h-6 w-6" />
               I Gave My 1-Word Clue
@@ -125,7 +125,7 @@ export const ChameleonControllerView: React.FC<
           {isVip && publicState.currentSpeakerId === publicState.turnOrder[0] && (
             <button
               onClick={() => dispatch({ type: 'REROLL_TOPIC' })}
-              className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-900 py-3 text-xs font-semibold text-slate-300"
+              className="inline-flex touch-manipulation select-none items-center justify-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-900 py-3 text-xs font-semibold text-slate-300"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Reroll Topic &amp; Roles
@@ -158,7 +158,7 @@ export const ChameleonControllerView: React.FC<
               <div className="text-center font-display text-base font-bold text-rose-300">
                 You were caught! Tap the secret word to steal the round:
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid min-w-0 grid-cols-2 gap-2">
                 {privateState.words.map((w, idx) => (
                   <button
                     key={w}
@@ -166,7 +166,7 @@ export const ChameleonControllerView: React.FC<
                       triggerHaptic('tap');
                       dispatch({ type: 'GUESS_WORD', wordIndex: idx });
                     }}
-                    className="tactile-btn rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm font-bold text-white hover:border-rose-400"
+                    className="tactile-btn min-h-[48px] touch-manipulation select-none rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm font-bold text-white hover:border-rose-400"
                   >
                     {w}
                   </button>
@@ -192,7 +192,7 @@ export const ChameleonControllerView: React.FC<
                 triggerHaptic('turn');
                 dispatch({ type: 'NEXT_ROUND' });
               }}
-              className="tactile-btn flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 py-4 font-display text-lg font-bold text-slate-950 shadow-neon"
+              className="tactile-btn flex w-full touch-manipulation select-none items-center justify-center gap-2 rounded-2xl bg-emerald-400 py-4 font-display text-lg font-bold text-slate-950 shadow-neon"
             >
               Next Round
               <ArrowRight className="h-5 w-5" />

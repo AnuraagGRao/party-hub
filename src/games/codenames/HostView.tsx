@@ -58,7 +58,7 @@ const TeamRosterCard: React.FC<{
 
   return (
     <div
-      className={`rounded-2xl border bg-slate-900/85 p-4 transition-all ${borderClass}`}
+      className={`min-w-0 overflow-hidden rounded-2xl border bg-slate-900/85 p-4 transition-all ${borderClass}`}
     >
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -212,12 +212,12 @@ export const CodenamesHostView: React.FC<HostGameViewProps<CodenamesPublicView>>
   const isRedTurn = state.activeTeam === 'RED';
 
   return (
-    <div className="flex h-full flex-col gap-4">
+    <div className="flex h-full min-h-0 flex-col gap-4">
       {/* Top Scoreboard + Current Clue Banner */}
-      <div className="grid grid-cols-1 items-center gap-3 lg:grid-cols-12">
+      <div className="grid min-w-0 grid-cols-1 items-center gap-3 lg:grid-cols-12">
         {/* Red Score */}
         <div
-          className={`flex items-center justify-between rounded-2xl border px-5 py-3 lg:col-span-3 ${
+          className={`flex min-w-0 items-center justify-between rounded-2xl border px-5 py-3 lg:col-span-3 ${
             isRedTurn
               ? 'border-rose-400 bg-rose-500/15'
               : 'border-slate-800 bg-slate-900/80'
@@ -238,15 +238,15 @@ export const CodenamesHostView: React.FC<HostGameViewProps<CodenamesPublicView>>
 
         {/* Center Clue Banner */}
         <div
-          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-6 py-3 lg:col-span-6 ${
+          className={`flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border px-6 py-3 lg:col-span-6 ${
             isRedTurn
               ? 'border-rose-400/60 bg-slate-900/90'
               : 'border-sky-400/60 bg-slate-900/90'
           }`}
         >
           {state.phase === 'GUESSING' && state.currentClue ? (
-            <div className="flex w-full items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
+            <div className="flex w-full min-w-0 items-center justify-between gap-4">
+              <div className="flex min-w-0 items-center gap-3">
                 <Sparkles
                   className={`h-6 w-6 shrink-0 ${
                     isRedTurn ? 'text-rose-400' : 'text-sky-400'
@@ -266,7 +266,7 @@ export const CodenamesHostView: React.FC<HostGameViewProps<CodenamesPublicView>>
                   </div>
                 </div>
               </div>
-              <div className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-2 text-right font-mono">
+              <div className="shrink-0 rounded-xl border border-slate-700 bg-slate-950 px-4 py-2 text-right font-mono">
                 <div className="text-[10px] uppercase tracking-wider text-slate-400">
                   Guesses Used
                 </div>
@@ -277,12 +277,12 @@ export const CodenamesHostView: React.FC<HostGameViewProps<CodenamesPublicView>>
               </div>
             </div>
           ) : (
-            <div className="flex w-full items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="text-2xl">
+            <div className="flex w-full min-w-0 items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="shrink-0 text-2xl">
                   {activeSpymaster?.avatar ?? <Shield className="h-6 w-6 text-slate-400" />}
                 </span>
-                <div>
+                <div className="min-w-0">
                   <div className="font-mono text-[11px] font-bold uppercase tracking-widest text-slate-400">
                     Spymaster Encoding Clue
                   </div>
@@ -303,7 +303,7 @@ export const CodenamesHostView: React.FC<HostGameViewProps<CodenamesPublicView>>
 
         {/* Blue Score */}
         <div
-          className={`flex items-center justify-between rounded-2xl border px-5 py-3 lg:col-span-3 ${
+          className={`flex min-w-0 items-center justify-between rounded-2xl border px-5 py-3 lg:col-span-3 ${
             !isRedTurn
               ? 'border-sky-400 bg-sky-500/15'
               : 'border-slate-800 bg-slate-900/80'
@@ -324,15 +324,15 @@ export const CodenamesHostView: React.FC<HostGameViewProps<CodenamesPublicView>>
       </div>
 
       {/* Main 5x5 Board + Right Sidebar */}
-      <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="relative flex flex-col justify-between gap-3 overflow-hidden rounded-3xl border border-amber-900/50 bg-slate-900 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.7)] lg:col-span-9">
+      <div className="grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="relative flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-3xl border border-amber-900/50 bg-slate-900 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.7)] lg:col-span-9">
           <img
             src="/boards/codenames-bg.webp"
             alt=""
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
           />
-          <div className="relative z-10 grid flex-1 grid-cols-5 gap-2.5 sm:gap-3">
+          <div className="relative z-10 grid min-h-0 min-w-0 flex-1 grid-cols-5 gap-2.5 sm:gap-3">
             {state.board.map((card, idx) => {
               const revealed = card.revealed;
               return (
@@ -342,7 +342,7 @@ export const CodenamesHostView: React.FC<HostGameViewProps<CodenamesPublicView>>
                   initial={false}
                   animate={{ scale: revealed ? [1, 1.04, 1] : 1 }}
                   transition={{ duration: 0.25 }}
-                  className={`relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border-2 px-2 py-3 text-center shadow-[0_6px_14px_rgba(0,0,0,0.45)] transition-colors ${
+                  className={`relative flex min-w-0 flex-col items-center justify-center overflow-hidden rounded-2xl border-2 px-2 py-3 text-center shadow-[0_6px_14px_rgba(0,0,0,0.45)] transition-colors ${
                     revealed
                       ? getRevealedCardClasses(card.role)
                       : 'border-[#d6c7a9]/60 bg-gradient-to-br from-[#f5eedc] to-[#e4d5b7] text-slate-950 shadow-[0_6px_14px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.85)]'
@@ -387,7 +387,7 @@ export const CodenamesHostView: React.FC<HostGameViewProps<CodenamesPublicView>>
         </div>
 
         {/* Sidebar: Squads & Clue History */}
-        <div className="flex flex-col gap-3 lg:col-span-3">
+        <div className="flex min-w-0 flex-col gap-3 overflow-hidden lg:col-span-3">
           <TeamRosterCard
             team="RED"
             memberIds={state.teams.RED}
@@ -405,12 +405,12 @@ export const CodenamesHostView: React.FC<HostGameViewProps<CodenamesPublicView>>
             remaining={state.remaining.BLUE}
           />
 
-          <div className="flex-1 rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+          <div className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
             <div className="mb-2 font-mono text-xs font-bold uppercase tracking-widest text-slate-400">
               Clue Log
             </div>
             {state.clueHistory.length === 0 ? (
-              <p className="text-xs text-slate-500">No clues transmitted yet.</p>
+              <p className="text-xs text-slate-400">No clues transmitted yet.</p>
             ) : (
               <div className="space-y-1.5">
                 {[...state.clueHistory]

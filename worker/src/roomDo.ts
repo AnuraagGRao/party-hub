@@ -1,10 +1,11 @@
 import { DurableObject } from 'cloudflare:workers';
-import type {
-  ClientMessage,
-  Player,
-  RoomMeta,
-  ServerMessage,
-  SfxCue
+import {
+  pickUniqueColor,
+  type ClientMessage,
+  type Player,
+  type RoomMeta,
+  type ServerMessage,
+  type SfxCue
 } from '../../shared/protocol.ts';
 import type { EngineOutput } from '../../shared/engine.ts';
 import { createBotPlayer, getBotThinkDelayMs, pickBotAction } from '../../shared/bots.ts';
@@ -126,7 +127,8 @@ export class RoomDO extends DurableObject {
         room !== null &&
         room.initialized &&
         Date.now() < room.idleExpiresAt;
-      return Response.json({ active });
+      const takenColors = active && room ? room.players.map((p) => p.color) : [];
+      return Response.json({ active, takenColors });
     }
 
     if (url.pathname === '/internal/init' && request.method === 'POST') {
@@ -326,7 +328,10 @@ export class RoomDO extends DurableObject {
             if (current.meta.status === 'LOBBY') {
               existing.name = cleanName;
               existing.avatar = msg.avatar;
-              existing.color = msg.color;
+              const otherColors = current.players
+                .filter((p) => p.id !== existing.id)
+                .map((p) => p.color);
+              existing.color = pickUniqueColor(msg.color, otherColors);
             }
             seatIndex = existing.seatIndex;
             const currentVip = current.players.find(
@@ -367,11 +372,15 @@ export class RoomDO extends DurableObject {
               current.players.length === 0
                 ? 0
                 : Math.max(...current.players.map((p) => p.seatIndex)) + 1;
+            const uniqueColor = pickUniqueColor(
+              msg.color,
+              current.players.map((p) => p.color)
+            );
             const player: Player = {
               id: msg.playerId,
               name: cleanName,
               avatar: msg.avatar,
-              color: msg.color,
+              color: uniqueColor,
               connected: true,
               seatIndex,
               joinedAt: Date.now()
@@ -404,7 +413,21 @@ export class RoomDO extends DurableObject {
             player.name = msg.name.trim().slice(0, 18) || player.name;
           }
           if (msg.avatar !== undefined) player.avatar = msg.avatar;
-          if (msg.color !== undefined) player.color = msg.color;
+          if (msg.color !== undefined) {
+            const otherColors = new Set(
+              current.players
+                .filter((p) => p.id !== player.id)
+                .map((p) => p.color.toLowerCase())
+            );
+            if (otherColors.has(msg.color.toLowerCase())) {
+              senderError = {
+                code: 'COLOR_TAKEN',
+                message: 'That color is already taken — pick another!'
+              };
+              return;
+            }
+            player.color = msg.color;
+          }
           this.persistRoom(current);
           syncAfter = current;
           shouldBroadcast = true;

@@ -1,5 +1,5 @@
 import type { GameEngineModule } from './engine.ts';
-import type { BotDifficulty, BotPersonality, Player } from './protocol.ts';
+import { pickUniqueColor, type BotDifficulty, type BotPersonality, type Player } from './protocol.ts';
 import { getEngine } from './serverRegistry.ts';
 import { CARD_METADATA } from './games/exploding-babes/types.ts';
 import { PROPERTY_COLORS, type Card as DealCard } from './games/monopoly-deal/types.ts';
@@ -49,11 +49,16 @@ export function createBotPlayer(existingPlayers: Player[]): Player {
       ? 0
       : Math.max(...existingPlayers.map((p) => p.seatIndex)) + 1;
 
+  const uniqueColor = pickUniqueColor(
+    persona.color,
+    existingPlayers.map((p) => p.color)
+  );
+
   return {
     id: `bot_${botIdx}`,
     name: usedNames.has(persona.name) ? `${persona.name} ${botIdx}` : persona.name,
     avatar: persona.avatar,
-    color: persona.color,
+    color: uniqueColor,
     connected: true,
     seatIndex,
     joinedAt: Date.now(),

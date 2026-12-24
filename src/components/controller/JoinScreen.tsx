@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { PLAYER_AVATARS, PLAYER_COLORS } from '../../../shared/protocol.ts';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, X } from 'lucide-react';
+import { pickUniqueColor, PLAYER_AVATARS, PLAYER_COLORS } from '../../../shared/protocol.ts';
 import { isValidRoomCode, normalizeRoomCode } from '../../../shared/roomCode.ts';
 import {
   getActiveRoomCode,
@@ -30,8 +30,35 @@ export const JoinScreen: React.FC<JoinScreenProps> = ({
   const [name, setName] = useState<string>(saved.name);
   const [avatar, setAvatar] = useState<string>(saved.avatar);
   const [color, setColor] = useState<string>(saved.color);
+  const [takenColors, setTakenColors] = useState<string[]>([]);
   const [checking, setChecking] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  // Check already-taken player colors as soon as a valid 4-letter room code is typed
+  useEffect(() => {
+    const cleanCode = normalizeRoomCode(code);
+    if (!isValidRoomCode(cleanCode)) {
+      setTakenColors([]);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/rooms/${cleanCode}`)
+      .then((res) => res.json() as Promise<{ active?: boolean; takenColors?: string[] }>)
+      .then((data) => {
+        if (cancelled) return;
+        const taken = data.active && Array.isArray(data.takenColors) ? data.takenColors : [];
+        setTakenColors(taken);
+        if (taken.length > 0) {
+          setColor((prev) => pickUniqueColor(prev, taken));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setTakenColors([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [code]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,13 +79,17 @@ export const JoinScreen: React.FC<JoinScreenProps> = ({
 
     try {
       const res = await fetch(`/api/rooms/${cleanCode}`);
-      const data = (await res.json()) as { active?: boolean };
+      const data = (await res.json()) as { active?: boolean; takenColors?: string[] };
       if (!data.active) {
         setErr(`No active room found for code "${cleanCode}". Check the TV!`);
         setChecking(false);
         return;
       }
-      const profile = { name: cleanName.slice(0, 18), avatar, color };
+      const latestTaken = Array.isArray(data.takenColors) ? data.takenColors : [];
+      const finalColor = pickUniqueColor(color, latestTaken);
+      setTakenColors(latestTaken);
+      setColor(finalColor);
+      const profile = { name: cleanName.slice(0, 18), avatar, color: finalColor };
       saveProfile(profile);
       onJoin(cleanCode, profile);
     } catch {
@@ -151,25 +182,47 @@ export const JoinScreen: React.FC<JoinScreenProps> = ({
 
           {/* Color Picker */}
           <div>
-            <label className="mb-2 block text-sm font-medium text-slate-300">
-              Player Color
-            </label>
-            <div className="grid grid-cols-5 gap-2.5">
-              {PLAYER_COLORS.map((c) => (
-                <button
-                  type="button"
-                  key={c.id}
-                  onClick={() => {
-                    triggerHaptic('tap');
-                    setColor(c.hex);
-                  }}
-                  className={`flex h-10 items-center justify-center rounded-xl border-2 transition-transform ${
-                    color === c.hex ? 'scale-105 border-white' : 'border-transparent opacity-75'
-                  }`}
-                  style={{ backgroundColor: c.hex }}
-                  aria-label={c.label}
-                />
-              ))}
+            <div className="mb-2 flex items-center justify-between">
+              <label className="block text-sm font-medium text-slate-300">
+                Player Color
+              </label>
+              {takenColors.length > 0 && (
+                <span className="font-mono text-[11px] text-slate-400">
+                  {takenColors.length} taken
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-6 gap-2.5">
+              {PLAYER_COLORS.map((c) => {
+                const isTaken = takenColors.some(
+                  (t) => t.toLowerCase() === c.hex.toLowerCase()
+                );
+                const isSelected = color.toLowerCase() === c.hex.toLowerCase();
+                return (
+                  <button
+                    type="button"
+                    key={c.id}
+                    disabled={isTaken}
+                    onClick={() => {
+                      if (isTaken) return;
+                      triggerHaptic('tap');
+                      setColor(c.hex);
+                    }}
+                    className={`relative flex h-10 items-center justify-center rounded-xl border-2 transition-transform touch-manipulation ${
+                      isTaken
+                        ? 'cursor-not-allowed border-slate-700 opacity-30'
+                        : isSelected
+                        ? 'scale-105 border-white shadow-[0_0_14px_rgba(255,255,255,0.45)]'
+                        : 'border-transparent opacity-80 hover:opacity-100'
+                    }`}
+                    style={{ backgroundColor: c.hex }}
+                    aria-label={isTaken ? `${c.label} (taken)` : c.label}
+                    title={isTaken ? `${c.label} is already taken` : c.label}
+                  >
+                    {isTaken && <X className="h-4 w-4 stroke-[3] text-slate-950" />}
+                  </button>
+                );
+              })}
             </div>
           </div>
 

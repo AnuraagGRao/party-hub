@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createSeededRng } from './engine.ts';
 import { createBotPlayer, getBotThinkDelayMs, pickBotAction } from './bots.ts';
 import { pickBattleshipShot, pickConnect4Col, pickMorrisPlace } from './botHeuristics.ts';
-import type { Player } from './protocol.ts';
+import { pickUniqueColor, PLAYER_COLORS, type Player } from './protocol.ts';
 import { getEngine } from './serverRegistry.ts';
 
 describe('lobby bots', () => {
@@ -179,5 +179,28 @@ describe('lobby bots', () => {
     const d = getBotThinkDelayMs('chess', 'normal', rng);
     expect(d).toBeGreaterThanOrEqual(700);
     expect(d).toBeLessThanOrEqual(1600);
+  });
+
+  it('enforces unique player colors across all 12 seats including bots', () => {
+    expect(PLAYER_COLORS.length).toBeGreaterThanOrEqual(12);
+    const human: Player = {
+      id: 'p_1',
+      name: 'Radi',
+      avatar: '🦄',
+      color: PLAYER_COLORS[0].hex,
+      connected: true,
+      seatIndex: 0,
+      joinedAt: 0
+    };
+    const roster: Player[] = [human];
+    for (let i = 1; i < 12; i++) {
+      roster.push(createBotPlayer(roster));
+    }
+    const colors = new Set(roster.map((p) => p.color.toLowerCase()));
+    expect(colors.size).toBe(12);
+    // Requested taken color falls back to the first unused hex (case-insensitive)
+    const picked = pickUniqueColor('#22D3EE', ['#22d3ee', '#fb7185']);
+    expect(picked.toLowerCase()).not.toBe('#22d3ee');
+    expect(picked.toLowerCase()).not.toBe('#fb7185');
   });
 });

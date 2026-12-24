@@ -40,8 +40,26 @@ export const PLAYER_COLORS: PlayerColorOption[] = [
   { id: 'pink', label: 'Pink', hex: '#f472b6', glow: 'rgba(244, 114, 182, 0.4)' },
   { id: 'lime', label: 'Lime', hex: '#a3e635', glow: 'rgba(163, 230, 53, 0.4)' },
   { id: 'sky', label: 'Cobalt', hex: '#60a5fa', glow: 'rgba(96, 165, 250, 0.4)' },
-  { id: 'red', label: 'Crimson', hex: '#f87171', glow: 'rgba(248, 113, 113, 0.4)' }
+  { id: 'red', label: 'Crimson', hex: '#f87171', glow: 'rgba(248, 113, 113, 0.4)' },
+  { id: 'teal', label: 'Teal', hex: '#2dd4bf', glow: 'rgba(45, 212, 191, 0.4)' },
+  { id: 'indigo', label: 'Indigo', hex: '#818cf8', glow: 'rgba(129, 140, 248, 0.4)' }
 ];
+
+/**
+ * Returns a unique player color hex not already used by another player.
+ * Keeps requestedColor when available; otherwise selects the first unused palette entry.
+ */
+export function pickUniqueColor(
+  requestedColor: string | undefined,
+  takenColors: Iterable<string>
+): string {
+  const taken = new Set(Array.from(takenColors, (c) => c.toLowerCase()));
+  if (requestedColor && !taken.has(requestedColor.toLowerCase())) {
+    return requestedColor;
+  }
+  const free = PLAYER_COLORS.find((c) => !taken.has(c.hex.toLowerCase()));
+  return free?.hex ?? requestedColor ?? PLAYER_COLORS[0].hex;
+}
 
 export const PLAYER_AVATARS = [
   '🦊',

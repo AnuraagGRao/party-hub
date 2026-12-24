@@ -54,18 +54,18 @@ export const BackgammonControllerView: React.FC<
       : [];
 
   return (
-    <div className="flex h-full flex-col justify-between gap-3 p-3">
+    <div className="flex h-full min-h-0 min-w-0 flex-col justify-between gap-3 overflow-hidden p-3">
       {/* Turn Header + Dice */}
-      <div className="flex items-center justify-between rounded-2xl border border-amber-500/40 bg-slate-900/90 px-4 py-3">
-        <div>
-          <div className="font-display text-sm font-extrabold text-white">
+      <div className="flex shrink-0 items-center justify-between gap-2 rounded-2xl border border-amber-500/40 bg-slate-900/90 px-4 py-3">
+        <div className="min-w-0">
+          <div className="truncate font-display text-sm font-extrabold text-white">
             {privateState.isMyTurn
               ? publicState.phase === 'ROLL'
                 ? 'Your turn — Roll!'
                 : `Pick a move (${privateState.myColor === 'w' ? 'Ivory' : 'Obsidian'})`
               : "Opponent's turn"}
           </div>
-          <div className="font-mono text-[11px] text-amber-200/80">
+          <div className="truncate font-mono text-[11px] text-amber-200/90">
             {publicState.remainingDice.length > 0
               ? `Dice left: ${publicState.remainingDice.join(' • ')}`
               : privateState.myColor === 'w'
@@ -73,14 +73,14 @@ export const BackgammonControllerView: React.FC<
               : 'Move 1 → 24 → Bear Off'}
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex shrink-0 gap-2">
           <DiceWidget value={publicState.dice[0] ?? null} accentColor="#fbbf24" size="sm" />
           <DiceWidget value={publicState.dice[1] ?? null} accentColor="#fbbf24" size="sm" />
         </div>
       </div>
 
       {/* Main Action Area */}
-      <div className="flex-1 overflow-y-auto rounded-2xl border border-slate-800 bg-slate-950/75 p-3">
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto rounded-2xl border border-slate-800 bg-slate-950/75 p-3">
         {!privateState.isMyTurn ? (
           <div className="flex h-full flex-col items-center justify-center text-center text-slate-400">
             <p className="font-display text-lg font-bold text-slate-300">Watching the board…</p>
@@ -94,7 +94,7 @@ export const BackgammonControllerView: React.FC<
                 triggerHaptic('alert');
                 dispatch({ type: 'ROLL_DICE' });
               }}
-              className="tactile-btn inline-flex items-center gap-3 rounded-3xl bg-amber-400 px-10 py-6 font-display text-2xl font-black text-slate-950 shadow-[0_0_28px_rgba(251,191,36,0.45)]"
+              className="tactile-btn inline-flex touch-manipulation items-center gap-3 rounded-3xl bg-amber-400 px-10 py-5 font-display text-2xl font-black text-slate-950 shadow-[0_0_28px_rgba(251,191,36,0.45)]"
             >
               <Dices className="h-8 w-8" />
               ROLL DICE
@@ -121,7 +121,7 @@ export const BackgammonControllerView: React.FC<
                         triggerHaptic('tap');
                         setSelectedFrom(src);
                       }}
-                      className={`tactile-btn rounded-xl border px-3 py-2.5 text-center font-mono text-xs font-bold ${
+                      className={`tactile-btn min-w-0 touch-manipulation overflow-hidden rounded-xl border px-3 py-2.5 text-center font-mono text-xs font-bold ${
                         isSel
                           ? 'border-cyan-300 bg-cyan-500/25 text-white'
                           : src === 'bar'
@@ -129,8 +129,8 @@ export const BackgammonControllerView: React.FC<
                           : 'border-slate-700 bg-slate-900 text-slate-200'
                       }`}
                     >
-                      <div>{formatPt(src)}</div>
-                      <div className="text-[10px] font-normal text-slate-400">×{count}</div>
+                      <div className="truncate">{formatPt(src)}</div>
+                      <div className="text-[10px] font-normal text-slate-300">×{count}</div>
                     </button>
                   );
                 })}
@@ -157,7 +157,7 @@ export const BackgammonControllerView: React.FC<
                           die: mv.die
                         });
                       }}
-                      className={`tactile-btn rounded-xl border px-3 py-3 text-left font-mono text-xs font-bold ${
+                      className={`tactile-btn min-w-0 touch-manipulation overflow-hidden rounded-xl border px-3 py-3 text-left font-mono text-xs font-bold ${
                         mv.to === 'off'
                           ? 'border-emerald-400 bg-emerald-500/20 text-emerald-100'
                           : mv.hitsBlot
@@ -186,11 +186,11 @@ export const BackgammonControllerView: React.FC<
         )}
       </div>
 
-      <div className="flex items-center justify-between px-1 font-mono text-xs text-slate-400">
-        <span>
+      <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 px-1 font-mono text-xs text-slate-300">
+        <span className="shrink-0">
           You: {privateState.myColor === 'w' ? publicState.borneOff.w : publicState.borneOff.b}/15 off
         </span>
-        <span className="truncate pl-2">{publicState.lastEventText}</span>
+        <span className="min-w-0 truncate text-right">{publicState.lastEventText}</span>
       </div>
     </div>
   );

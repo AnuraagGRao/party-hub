@@ -76,7 +76,7 @@ function PointColumn({
         />
       </svg>
       <span
-        className={`relative z-10 font-mono text-[9px] font-bold text-amber-100/45 ${
+        className={`relative z-10 font-mono text-[9px] font-bold text-amber-100/70 ${
           isTop ? 'pt-0.5' : 'order-2 pb-0.5'
         }`}
       >
@@ -121,19 +121,19 @@ export const BackgammonHostView: React.FC<HostGameViewProps<BgPublicView>> = ({
   const botRight = [5, 4, 3, 2, 1, 0];
 
   return (
-    <div className="grid h-full grid-cols-1 items-center gap-5 lg:grid-cols-12">
+    <div className="grid h-full min-h-0 min-w-0 grid-cols-1 items-center gap-5 lg:grid-cols-12">
       {/* Main Walnut Backgammon Board */}
-      <div className="flex items-center justify-center lg:col-span-9">
-        <div className="relative aspect-[16/10] w-full max-w-[900px] overflow-hidden rounded-[2rem] border-4 border-amber-800/80 bg-slate-950 p-3 shadow-[0_24px_60px_rgba(0,0,0,0.82)]">
+      <div className="flex min-h-0 min-w-0 items-center justify-center lg:col-span-9">
+        <div className="relative aspect-[16/10] w-full max-w-[min(900px,110vh)] overflow-hidden rounded-[2rem] border-4 border-amber-800/80 bg-slate-950 p-3 shadow-[0_24px_60px_rgba(0,0,0,0.82)]">
           <img
             src="/boards/codenames-bg.webp"
             alt=""
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-60"
           />
-          <div className="relative grid h-full grid-cols-[1fr_54px_1fr_72px] gap-2 rounded-2xl border-2 border-amber-950/90 bg-slate-950/55 p-2">
+          <div className="relative grid h-full min-h-0 min-w-0 grid-cols-[1fr_54px_1fr_72px] gap-2 overflow-hidden rounded-2xl border-2 border-amber-950/90 bg-slate-950/55 p-2">
             {/* Left Half */}
-            <div className="flex flex-col justify-between gap-2 rounded-xl bg-emerald-950/55 p-1">
+            <div className="flex min-h-0 min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-xl bg-emerald-950/55 p-1">
               <div className="flex flex-1 gap-0.5">
                 {topLeft.map((idx) => (
                   <PointColumn
@@ -161,9 +161,9 @@ export const BackgammonHostView: React.FC<HostGameViewProps<BgPublicView>> = ({
             </div>
 
             {/* Center Bar */}
-            <div className="flex flex-col items-center justify-between rounded-xl border border-amber-900/70 bg-[#2b1a12]/90 py-3">
+            <div className="flex min-h-0 min-w-0 flex-col items-center justify-between overflow-hidden rounded-xl border border-amber-900/70 bg-[#2b1a12]/90 py-3">
               <div className="flex flex-col items-center gap-1">
-                <span className="font-mono text-[9px] font-bold uppercase text-amber-300/60">BAR</span>
+                <span className="font-mono text-[9px] font-bold uppercase text-amber-200/80">BAR</span>
                 {state.bar.b > 0 && (
                   <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-slate-500 bg-slate-900 font-mono text-xs font-bold text-white">
                     {state.bar.b}
@@ -176,12 +176,12 @@ export const BackgammonHostView: React.FC<HostGameViewProps<BgPublicView>> = ({
                     {state.bar.w}
                   </div>
                 )}
-                <span className="font-mono text-[9px] font-bold uppercase text-amber-300/60">BAR</span>
+                <span className="font-mono text-[9px] font-bold uppercase text-amber-200/80">BAR</span>
               </div>
             </div>
 
             {/* Right Half (White home bottom, Black home top) */}
-            <div className="flex flex-col justify-between gap-2 rounded-xl bg-emerald-950/55 p-1">
+            <div className="flex min-h-0 min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-xl bg-emerald-950/55 p-1">
               <div className="flex flex-1 gap-0.5">
                 {topRight.map((idx) => (
                   <PointColumn
@@ -209,16 +209,16 @@ export const BackgammonHostView: React.FC<HostGameViewProps<BgPublicView>> = ({
             </div>
 
             {/* Borne-Off Tray */}
-            <div className="flex flex-col justify-between gap-2">
-              <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-slate-700 bg-slate-900/85 p-1 text-center">
-                <span className="font-mono text-[9px] font-bold uppercase text-slate-400">OFF</span>
+            <div className="flex min-h-0 min-w-0 flex-col justify-between gap-2 overflow-hidden">
+              <div className="flex min-h-0 flex-1 flex-col items-center justify-center rounded-xl border border-slate-700 bg-slate-900/85 p-1 text-center">
+                <span className="font-mono text-[9px] font-bold uppercase text-slate-300">OFF</span>
                 <span className="font-display text-2xl font-black text-slate-200">{state.borneOff.b}</span>
-                <span className="font-mono text-[9px] text-slate-500">/15</span>
+                <span className="font-mono text-[9px] text-slate-400">/15</span>
               </div>
-              <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-amber-700/60 bg-slate-900/85 p-1 text-center">
+              <div className="flex min-h-0 flex-1 flex-col items-center justify-center rounded-xl border border-amber-700/60 bg-slate-900/85 p-1 text-center">
                 <span className="font-mono text-[9px] font-bold uppercase text-amber-300/80">OFF</span>
                 <span className="font-display text-2xl font-black text-amber-100">{state.borneOff.w}</span>
-                <span className="font-mono text-[9px] text-slate-500">/15</span>
+                <span className="font-mono text-[9px] text-slate-400">/15</span>
               </div>
             </div>
           </div>
@@ -226,14 +226,14 @@ export const BackgammonHostView: React.FC<HostGameViewProps<BgPublicView>> = ({
       </div>
 
       {/* Right HUD */}
-      <div className="flex flex-col gap-4 lg:col-span-3">
+      <div className="flex min-h-0 min-w-0 flex-col gap-4 lg:col-span-3">
         <TurnBanner
           player={currentPlayer}
           subtitle={`${state.turn === 'w' ? 'Ivory (→1)' : 'Obsidian (→24)'} • ${state.phase}`}
         />
 
-        <div className="flex flex-col items-center gap-3 rounded-3xl border border-slate-800 bg-slate-900/85 p-4 shadow-card">
-          <div className="flex gap-3">
+        <div className="flex shrink-0 flex-col items-center gap-3 rounded-3xl border border-slate-800 bg-slate-900/85 p-4 shadow-card">
+          <div className="flex shrink-0 gap-3">
             <DiceWidget value={state.dice[0] ?? null} accentColor="#fbbf24" size="sm" />
             <DiceWidget value={state.dice[1] ?? null} accentColor="#fbbf24" size="sm" />
           </div>
@@ -242,10 +242,10 @@ export const BackgammonHostView: React.FC<HostGameViewProps<BgPublicView>> = ({
               Left: [{state.remainingDice.join(', ')}]
             </div>
           )}
-          <div className="text-center text-xs text-slate-300">{state.lastEventText}</div>
+          <div className="min-w-0 max-w-full break-words text-center text-xs text-slate-300">{state.lastEventText}</div>
         </div>
 
-        <div className="space-y-2.5 rounded-2xl border border-slate-800 bg-slate-950/75 p-4 text-xs">
+        <div className="min-h-0 min-w-0 space-y-2.5 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/75 p-4 text-xs">
           {[
             { p: whitePlayer, label: 'Ivory (24→1)', off: state.borneOff.w, bar: state.bar.w, swatch: 'bg-amber-50' },
             { p: blackPlayer, label: 'Obsidian (1→24)', off: state.borneOff.b, bar: state.bar.b, swatch: 'bg-slate-800 border border-slate-500' }
@@ -255,7 +255,7 @@ export const BackgammonHostView: React.FC<HostGameViewProps<BgPublicView>> = ({
                 <span className={`h-3.5 w-3.5 shrink-0 rounded-full ${s.swatch}`} />
                 <span className="truncate font-semibold text-white">{s.p?.name ?? s.label}</span>
               </div>
-              <span className="shrink-0 font-mono text-slate-400">
+              <span className="shrink-0 font-mono text-slate-300">
                 {s.off}/15{s.bar > 0 ? ` • ${s.bar} bar` : ''}
               </span>
             </div>

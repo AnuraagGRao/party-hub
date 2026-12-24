@@ -1,16 +1,18 @@
-import React, { useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
+  Activity,
+  Crown,
   Crosshair,
   Flame,
   Radio,
   RotateCcw,
-  Shield,
   Skull,
   Swords,
   Target,
   Trophy,
-  Users
+  Users,
+  Zap
 } from 'lucide-react';
 import {
   LOADOUTS,
@@ -75,6 +77,55 @@ function hpFill(hp: number): string {
   return '#f87171';
 }
 
+interface ParsedKill {
+  shooter: string;
+  weapon: string;
+  victim: string;
+}
+
+function parseKillEntry(entry: string): ParsedKill | null {
+  const open = entry.indexOf('[');
+  const close = entry.indexOf(']', open + 1);
+  if (open <= 0 || close <= open) return null;
+  const shooter = entry.slice(0, open).trim();
+  const weapon = entry.slice(open + 1, close).trim();
+  const victim = entry.slice(close + 1).trim();
+  if (!shooter || !victim) return null;
+  return { shooter, weapon, victim };
+}
+
+function streakCallout(streak: number): string {
+  if (streak >= 5) return 'UNSTOPPABLE!';
+  if (streak === 4) return 'RAMPAGE!';
+  if (streak === 3) return 'TRIPLE KILL!';
+  return 'DOUBLE KILL!';
+}
+
+function drawCrownGlyph(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  color: string
+): void {
+  const s = size;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.62, s * 0.36);
+  ctx.lineTo(-s * 0.72, -s * 0.28);
+  ctx.lineTo(-s * 0.28, s * 0.02);
+  ctx.lineTo(0, -s * 0.52);
+  ctx.lineTo(s * 0.28, s * 0.02);
+  ctx.lineTo(s * 0.72, -s * 0.28);
+  ctx.lineTo(s * 0.62, s * 0.36);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillRect(-s * 0.62, s * 0.44, s * 1.24, s * 0.2);
+  ctx.restore();
+}
+
 function rankPlayerIds(state: CrossfirePublicView): string[] {
   return [...state.playerOrder].sort((a, b) => {
     const pa = state.players[a];
@@ -102,6 +153,14 @@ const TacticalMinimapCanvas: React.FC<{
   const playersRef = useRef(players);
   const playerMapRef = useRef<Map<string, Player>>(new Map());
   const tracerSeenRef = useRef<Map<string, number>>(new Map());
+  const lastFeedRef = useRef({
+    len: state.killFeed.length,
+    last: state.killFeed[state.killFeed.length - 1] ?? ''
+  });
+  const killPulsesRef = useRef<
+    { x: number; y: number; color: string; start: number }[]
+  >([]);
+  const prevMapIdRef = useRef(state.mapId);
 
   stateRef.current = state;
   if (playersRef.current !== players || playerMapRef.current.size === 0) {
@@ -312,6 +371,58 @@ const TacticalMinimapCanvas: React.FC<{
       const pMap = playerMapRef.current;
       const map = st.map;
       const elapsed = (now - start) / 1000;
+      const rankedIds = rankPlayerIds(st);
+      const leaderId =
+        rankedIds.length > 0 && (st.players[rankedIds[0]]?.kills ?? 0) > 0
+          ? rankedIds[0]
+          : null;
+
+      const mapChanged = st.mapId !== prevMapIdRef.current;
+      if (mapChanged) {
+        prevMapIdRef.current = st.mapId;
+        killPulsesRef.current = [];
+      }
+
+      // Detect fresh kill-feed entries and spawn impact ring pulses on the map.
+      const feed = st.killFeed;
+      const prevFeed = lastFeedRef.current;
+      const freshEntries: string[] = [];
+      if (feed.length > prevFeed.len) {
+        for (let i = prevFeed.len; i < feed.length; i++) {
+          const entry = feed[i];
+          if (entry) freshEntries.push(entry);
+        }
+      } else if (
+        feed.length === prevFeed.len &&
+        feed.length > 0 &&
+        feed[feed.length - 1] !== prevFeed.last &&
+        feed.length <= prevFeed.len
+      ) {
+        const last = feed[feed.length - 1];
+        if (last) freshEntries.push(last);
+      }
+      lastFeedRef.current = {
+        len: feed.length,
+        last: feed[feed.length - 1] ?? ''
+      };
+      for (const entry of mapChanged ? [] : freshEntries) {
+        const parsed = parseKillEntry(entry);
+        if (!parsed) continue;
+        for (const [pid, pl] of pMap) {
+          if (pl.name !== parsed.victim) continue;
+          const vp = st.players[pid];
+          if (!vp || !Number.isFinite(vp.x) || !Number.isFinite(vp.y)) continue;
+          killPulsesRef.current.push({
+            x: vp.x,
+            y: vp.y,
+            color: vp.color || pl.color || '#f87171',
+            start: now
+          });
+        }
+      }
+      if (killPulsesRef.current.length > 24) {
+        killPulsesRef.current = killPulsesRef.current.slice(-24);
+      }
 
       const margin = Math.max(34, Math.min(52, Math.min(cssW, cssH) * 0.075));
       const board = Math.max(64, Math.min(cssW - margin * 2, cssH - margin * 2));
@@ -406,14 +517,21 @@ const TacticalMinimapCanvas: React.FC<{
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         ctx.lineCap = 'round';
-        ctx.strokeStyle = withAlpha(color, fade * 0.4);
-        ctx.lineWidth = Math.max(4, cell * 0.2);
+        // Layered tracer glow: wide halo -> colored beam -> hot white core.
+        ctx.strokeStyle = withAlpha(color, fade * 0.22);
+        ctx.lineWidth = Math.max(6, cell * 0.34);
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
         ctx.stroke();
-        ctx.strokeStyle = `rgba(255,255,255,${(fade * 0.85).toFixed(3)})`;
-        ctx.lineWidth = Math.max(1.2, cell * 0.05);
+        ctx.strokeStyle = withAlpha(color, fade * 0.58);
+        ctx.lineWidth = Math.max(3.5, cell * 0.15);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(255,255,255,${(fade * 0.96).toFixed(3)})`;
+        ctx.lineWidth = Math.max(1.3, cell * 0.05);
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
@@ -421,17 +539,71 @@ const TacticalMinimapCanvas: React.FC<{
 
         if (age < 150) {
           const fa = 1 - age / 150;
-          ctx.fillStyle = withAlpha(color, fa * 0.7);
+          ctx.fillStyle = withAlpha(color, fa * 0.55);
           ctx.beginPath();
-          ctx.arc(x1, y1, cell * (0.22 + (1 - fa) * 0.36), 0, TAU);
+          ctx.arc(x1, y1, cell * (0.24 + (1 - fa) * 0.42), 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = `rgba(255,251,235,${(fa * 0.9).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(x1, y1, cell * (0.1 + (1 - fa) * 0.16), 0, TAU);
           ctx.fill();
         }
-        if (age < 220) {
-          const ia = 1 - age / 220;
-          ctx.fillStyle = `rgba(253,230,138,${(ia * 0.9).toFixed(3)})`;
+        if (age < 260) {
+          const ia = 1 - age / 260;
+          const ringR = cell * (0.16 + (1 - ia) * 0.5);
+          ctx.strokeStyle = `rgba(253,230,138,${(ia * 0.85).toFixed(3)})`;
+          ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.arc(x2, y2, cell * (0.1 + (1 - ia) * 0.22), 0, TAU);
+          ctx.arc(x2, y2, ringR, 0, TAU);
+          ctx.stroke();
+          ctx.fillStyle = `rgba(255,251,235,${(ia * 0.9).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(x2, y2, Math.max(1.5, cell * 0.08), 0, TAU);
           ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Kill impact pulse rings (subtle expanding shockwave at elimination point).
+      const PULSE_LIFE = 760;
+      const pulses = killPulsesRef.current;
+      if (pulses.length > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = pulses.length - 1; i >= 0; i--) {
+          const pulse = pulses[i];
+          if (!pulse) continue;
+          const age = now - pulse.start;
+          if (age > PULSE_LIFE) {
+            pulses.splice(i, 1);
+            continue;
+          }
+          const t = age / PULSE_LIFE;
+          const px = mx(pulse.x);
+          const py = my(pulse.y);
+          const ease = 1 - (1 - t) * (1 - t);
+          const ringColor = withAlpha(pulse.color, (1 - t) * 0.85);
+          const goldColor = `rgba(253,224,71,${((1 - t) * 0.75).toFixed(3)})`;
+          ctx.lineWidth = Math.max(2, 4.5 * (1 - t));
+          ctx.strokeStyle = goldColor;
+          ctx.beginPath();
+          ctx.arc(px, py, cell * (0.3 + ease * 1.75), 0, TAU);
+          ctx.stroke();
+          if (t < 0.72) {
+            const t2 = t / 0.72;
+            ctx.lineWidth = Math.max(1.2, 2.5 * (1 - t2));
+            ctx.strokeStyle = ringColor;
+            ctx.beginPath();
+            ctx.arc(px, py, cell * (0.18 + t2 * 1.05), 0, TAU);
+            ctx.stroke();
+          }
+          if (t < 0.28) {
+            const flash = 1 - t / 0.28;
+            ctx.fillStyle = `rgba(255,251,235,${(flash * 0.75).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(px, py, cell * (0.22 + (1 - flash) * 0.35), 0, TAU);
+            ctx.fill();
+          }
         }
         ctx.restore();
       }
@@ -485,9 +657,36 @@ const TacticalMinimapCanvas: React.FC<{
         const radius = cell * 0.33;
         const pulse = 0.75 + 0.25 * Math.sin(elapsed * 4 + id.length);
         const angle = Number.isFinite(p.angle) ? p.angle : 0;
+        const isLeader = id === leaderId;
+
+        // Leader crown aura: layered gold glow + rotating segmented halo.
+        if (isLeader) {
+          const goldPulse = 0.65 + 0.35 * Math.sin(elapsed * 4.2);
+          const auraR = radius + (13 + Math.sin(elapsed * 4.2) * 1.6) * scale;
+          ctx.save();
+          ctx.fillStyle = `rgba(251,191,36,${(0.12 + 0.08 * goldPulse).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(x, y, auraR + 4 * scale, 0, TAU);
+          ctx.fill();
+          ctx.strokeStyle = `rgba(253,224,71,${(0.3 + 0.2 * goldPulse).toFixed(3)})`;
+          ctx.lineWidth = 4.5 * scale;
+          ctx.beginPath();
+          ctx.arc(x, y, auraR + 2 * scale, 0, TAU);
+          ctx.stroke();
+          ctx.strokeStyle = `rgba(254,240,138,${(0.75 + 0.25 * goldPulse).toFixed(3)})`;
+          ctx.lineWidth = 2.2 * scale;
+          ctx.lineCap = 'round';
+          for (let seg = 0; seg < 3; seg++) {
+            const a0 = elapsed * 1.7 + (seg * TAU) / 3;
+            ctx.beginPath();
+            ctx.arc(x, y, auraR, a0, a0 + 0.72);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
 
         // Colored glow disc (layered alpha circle instead of shadowBlur).
-        ctx.fillStyle = withAlpha(color, p.streak >= 2 ? 0.28 : 0.18);
+        ctx.fillStyle = withAlpha(color, p.streak >= 2 || isLeader ? 0.28 : 0.18);
         ctx.beginPath();
         ctx.arc(x, y, radius + 7.5 * scale * pulse, 0, TAU);
         ctx.fill();
@@ -536,6 +735,21 @@ const TacticalMinimapCanvas: React.FC<{
           ctx.restore();
         }
 
+        // Crown badge pinned to the leader marker.
+        if (isLeader) {
+          const crownX = x + radius * 0.82;
+          const crownY = y - radius * 0.82;
+          const badgeR = Math.max(6.5, 8 * scale);
+          ctx.fillStyle = 'rgba(2,6,23,0.92)';
+          ctx.beginPath();
+          ctx.arc(crownX, crownY, badgeR, 0, TAU);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(253,224,71,0.9)';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          drawCrownGlyph(ctx, crownX, crownY + 0.4, badgeR * 0.95, '#fde047');
+        }
+
         // Name pill + HP bar above marker
         const labelFont = 11 * scale;
         const pillH = 16 * scale;
@@ -546,13 +760,13 @@ const TacticalMinimapCanvas: React.FC<{
 
         ctx.font = `700 ${labelFont.toFixed(1)}px "JetBrains Mono", ui-monospace, monospace`;
         const textW = ctx.measureText(name).width + 14 * scale;
-        ctx.fillStyle = 'rgba(2,6,23,0.85)';
+        ctx.fillStyle = isLeader ? 'rgba(30,20,4,0.92)' : 'rgba(2,6,23,0.85)';
         roundRectPath(ctx, x - textW / 2, labelY - pillH / 2, textW, pillH, 6 * scale);
         ctx.fill();
-        ctx.strokeStyle = withAlpha(color, 0.55);
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = isLeader ? 'rgba(253,224,71,0.9)' : withAlpha(color, 0.55);
+        ctx.lineWidth = isLeader ? 1.5 : 1;
         ctx.stroke();
-        ctx.fillStyle = '#f8fafc';
+        ctx.fillStyle = isLeader ? '#fef9c3' : '#f8fafc';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(name, x, labelY + 0.5);
@@ -599,13 +813,14 @@ const Leaderboard: React.FC<{ state: CrossfirePublicView; players: Player[] }> =
   const ranked = rankPlayerIds(state);
 
   return (
-    <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-3.5 shadow-card">
-      <div className="mb-2.5 flex items-center justify-between px-1">
-        <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-red-300">
-          <Trophy className="h-3.5 w-3.5" /> K/D Leaderboard
+    <div className="relative overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/80 p-3 shadow-card">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-red-400/70 to-transparent" />
+      <div className="mb-2 flex items-center justify-between px-1">
+        <div className="flex items-center gap-1.5 font-mono text-[10px] font-black uppercase tracking-[0.24em] text-red-300">
+          <Trophy className="h-3.5 w-3.5" /> Leaderboard
         </div>
-        <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-slate-500">
-          First to {state.scoreLimit}
+        <div className="rounded-md border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 font-mono text-[9px] font-black uppercase tracking-[0.16em] text-amber-200 tabular-nums">
+          FT {state.scoreLimit}
         </div>
       </div>
 
@@ -621,60 +836,86 @@ const Leaderboard: React.FC<{ state: CrossfirePublicView; players: Player[] }> =
           return (
             <div
               key={pid}
-              className={`relative flex items-center gap-2.5 overflow-hidden rounded-2xl border px-2.5 py-2 transition-colors ${
-                isLeader
-                  ? 'border-amber-400/45 bg-slate-900'
-                  : 'border-slate-800 bg-slate-950/50'
-              } ${p.alive ? '' : 'opacity-70'}`}
+              className={`relative flex items-center gap-2.5 overflow-hidden rounded-xl border px-2.5 py-1.5 transition-colors ${
+                p.alive ? '' : 'opacity-60'
+              }`}
+              style={{
+                borderColor: isLeader ? 'rgba(251,191,36,0.7)' : withAlpha(color, 0.24),
+                background: isLeader
+                  ? `linear-gradient(90deg, ${withAlpha(color, 0.28)} 0%, rgba(15,23,42,0.94) 52%, rgba(45,31,4,0.92) 100%)`
+                  : `linear-gradient(90deg, ${withAlpha(color, 0.11)} 0%, rgba(2,6,23,0.52) 55%)`,
+                boxShadow: isLeader
+                  ? `0 0 0 1px rgba(251,191,36,0.35), 0 0 22px ${withAlpha(color, 0.32)}`
+                  : undefined
+              }}
             >
+              {isLeader && (
+                <span
+                  className="pointer-events-none absolute inset-0 animate-pulse"
+                  style={{
+                    background:
+                      'radial-gradient(ellipse at 88% 50%, rgba(251,191,36,0.2), transparent 62%)'
+                  }}
+                />
+              )}
               <span
                 className="absolute inset-y-0 left-0 w-1"
                 style={{ backgroundColor: color }}
               />
-              <span
-                className={`w-5 shrink-0 text-center font-mono text-xs font-black ${
-                  rank === 0
-                    ? 'text-amber-300'
-                    : rank === 1
-                      ? 'text-slate-200'
-                      : rank === 2
-                        ? 'text-orange-300'
-                        : 'text-slate-500'
-                }`}
-              >
-                {rank + 1}
+              <span className="relative flex w-5 shrink-0 items-center justify-center">
+                {isLeader ? (
+                  <Crown
+                    className="h-4 w-4 text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.95)]"
+                    strokeWidth={2.6}
+                  />
+                ) : (
+                  <span
+                    className={`font-mono text-xs font-black tabular-nums ${
+                      rank === 1
+                        ? 'text-slate-200'
+                        : rank === 2
+                          ? 'text-orange-300'
+                          : 'text-slate-500'
+                    }`}
+                  >
+                    {rank + 1}
+                  </span>
+                )}
               </span>
 
               <div
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border text-base"
+                className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-base"
                 style={{
-                  borderColor: withAlpha(color, 0.55),
-                  backgroundColor: withAlpha(color, 0.16)
+                  borderColor: withAlpha(color, isLeader ? 0.85 : 0.55),
+                  backgroundColor: withAlpha(color, isLeader ? 0.26 : 0.16)
                 }}
               >
                 {meta?.avatar ?? '🎯'}
               </div>
 
-              <div className="min-w-0 flex-1">
+              <div className="relative min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <span className="truncate font-display text-sm font-bold text-white">
+                  <span
+                    className="truncate font-display text-sm font-bold leading-tight text-white"
+                    style={{ textShadow: isLeader ? `0 0 14px ${withAlpha(color, 0.6)}` : undefined }}
+                  >
                     {meta?.name ?? pid}
                   </span>
                   {p.streak >= 2 && (
-                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-amber-400/50 bg-amber-400/15 px-1.5 py-0.5 font-mono text-[9px] font-black text-amber-300">
+                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-amber-400/50 bg-amber-400/15 px-1.5 py-px font-mono text-[9px] font-black text-amber-300 tabular-nums">
                       <Flame className="h-2.5 w-2.5" />
                       {p.streak}
                     </span>
                   )}
                   {isLeader && (
-                    <span className="shrink-0 rounded-full bg-amber-400/15 px-1.5 py-0.5 font-mono text-[8px] font-black uppercase tracking-wider text-amber-300">
-                      LEAD
+                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-amber-300/60 bg-amber-400/20 px-1.5 py-px font-mono text-[8px] font-black uppercase tracking-wider text-amber-200">
+                      <Crown className="h-2.5 w-2.5" /> Lead
                     </span>
                   )}
                 </div>
                 <div className="mt-1 flex items-center gap-2">
                   <span
-                    className="shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[9px] font-black uppercase tracking-wide"
+                    className="shrink-0 rounded px-1.5 py-px font-mono text-[9px] font-black uppercase tracking-wide"
                     style={{
                       color: spec.accent,
                       backgroundColor: withAlpha(spec.accent, 0.14)
@@ -683,34 +924,31 @@ const Leaderboard: React.FC<{ state: CrossfirePublicView; players: Player[] }> =
                     {spec.shortName}
                   </span>
                   {p.alive ? (
-                    <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-800">
-                      <div
-                        className="h-full rounded-full transition-all duration-200"
-                        style={{ width: `${hpPct}%`, backgroundColor: hpFill(hpPct) }}
-                      />
-                    </div>
+                    <>
+                      <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-800/90">
+                        <div
+                          className="h-full rounded-full transition-all duration-200"
+                          style={{ width: `${hpPct}%`, backgroundColor: hpFill(hpPct) }}
+                        />
+                      </div>
+                      <span className="shrink-0 font-mono text-[9px] font-bold text-slate-400 tabular-nums">
+                        {hpPct}
+                      </span>
+                    </>
                   ) : (
-                    <span className="inline-flex items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-wider text-rose-300/90">
-                      <Skull className="h-3 w-3" /> Respawning
-                    </span>
-                  )}
-                  {p.alive && (
-                    <span className="shrink-0 font-mono text-[9px] font-bold text-slate-500">
-                      {hpPct} HP
+                    <span className="inline-flex items-center gap-1 font-mono text-[9px] font-black uppercase tracking-wider text-rose-300/90">
+                      <Skull className="h-3 w-3" /> Down
                     </span>
                   )}
                 </div>
               </div>
 
-              <div className="shrink-0 text-right">
-                <div className="font-mono text-sm font-black leading-none text-white">
+              <div className="relative shrink-0 text-right font-mono text-lg font-black leading-none tabular-nums">
+                <span style={{ color, textShadow: `0 0 14px ${withAlpha(color, 0.45)}` }}>
                   {p.kills}
-                  <span className="mx-0.5 text-slate-600">/</span>
-                  <span className="text-slate-400">{p.deaths}</span>
-                </div>
-                <div className="mt-1 font-mono text-[8px] font-bold uppercase tracking-[0.18em] text-slate-500">
-                  Kills / Deaths
-                </div>
+                </span>
+                <span className="mx-0.5 text-base text-slate-600">/</span>
+                <span className="text-base text-slate-400">{p.deaths}</span>
               </div>
             </div>
           );
@@ -728,78 +966,79 @@ const KillFeedPanel: React.FC<{ state: CrossfirePublicView; players: Player[] }>
   const entries = feed
     .map((text, idx) => ({ text, idx }))
     .reverse()
-    .slice(0, 8);
+    .slice(0, 6);
 
-  const nameColor = (entry: string): string => {
+  const colorForName = (entry: string, name: string): string => {
     for (const pl of players) {
-      if (entry.startsWith(`${pl.name} [`)) return pl.color || '#f87171';
+      if (pl.name === name) return pl.color || '#f87171';
     }
-    return '#f87171';
+    if (entry.startsWith(`${name} [`)) return '#f87171';
+    return '#94a3b8';
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col rounded-3xl border border-slate-800 bg-slate-900/70 p-3.5 shadow-card">
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/75 p-3 shadow-card">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent" />
       <div className="mb-2 flex items-center justify-between px-1">
-        <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-red-300">
+        <div className="flex items-center gap-1.5 font-mono text-[10px] font-black uppercase tracking-[0.24em] text-red-300">
           <Swords className="h-3.5 w-3.5" /> Kill Feed
         </div>
-        <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-slate-500">
-          Live Eliminations
+        <span className="inline-flex items-center gap-1.5 font-mono text-[9px] font-black uppercase tracking-[0.2em] text-red-400">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" /> Live
         </span>
       </div>
 
       {entries.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-800 bg-slate-950/40 py-4 text-center">
-          <Target className="h-7 w-7 text-slate-700" />
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-800 bg-slate-950/40 py-4 text-center">
+          <Target className="h-6 w-6 text-slate-700" />
           <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">
-            No eliminations yet
+            Awaiting first blood
           </p>
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-hidden">
           {entries.map(({ text, idx }) => {
             const latest = idx === feed.length - 1;
-            const accent = nameColor(text);
             const bracketIdx = text.indexOf('[');
             const closeIdx = text.indexOf(']', bracketIdx + 1);
             const shooter = bracketIdx > 0 ? text.slice(0, bracketIdx).trim() : text;
             const weapon =
-              bracketIdx >= 0 && closeIdx > bracketIdx ? text.slice(bracketIdx, closeIdx + 1) : '';
+              bracketIdx >= 0 && closeIdx > bracketIdx ? text.slice(bracketIdx + 1, closeIdx) : '';
             const victim =
               bracketIdx >= 0 && closeIdx > bracketIdx ? text.slice(closeIdx + 1).trim() : '';
+            const accent = colorForName(text, shooter);
+            const victimColor = victim ? colorForName(text, victim) : '#e2e8f0';
             return (
               <motion.div
                 key={`${idx}-${text}`}
-                initial={{ opacity: 0, x: 14 }}
-                animate={{ opacity: latest ? 1 : 0.78, x: 0 }}
-                transition={{ duration: 0.22 }}
-                className={`flex shrink-0 items-center gap-2 rounded-xl border px-2.5 py-2 text-xs ${
+                initial={{ opacity: 0, x: 16 }}
+                animate={{ opacity: latest ? 1 : 0.7, x: 0 }}
+                transition={{ duration: 0.2 }}
+                className={`flex shrink-0 items-center gap-2 rounded-lg border px-2 py-1.5 text-xs ${
                   latest
-                    ? 'border-red-400/45 bg-red-500/10 text-white'
-                    : 'border-slate-800 bg-slate-950/50 text-slate-300'
+                    ? 'border-red-400/50 bg-red-500/10 text-white'
+                    : 'border-slate-800/80 bg-slate-950/45 text-slate-300'
                 }`}
               >
                 <span
-                  className="h-6 w-1 shrink-0 rounded-full"
+                  className="h-5 w-1 shrink-0 rounded-full"
                   style={{ backgroundColor: accent }}
                 />
                 <Crosshair
                   className={`h-3.5 w-3.5 shrink-0 ${latest ? 'text-red-300' : 'text-slate-500'}`}
                 />
-                <div className="min-w-0 flex-1 truncate">
+                <div className="min-w-0 flex-1 truncate font-mono text-[11px] font-bold">
                   {victim ? (
                     <>
-                      <span className="font-bold" style={{ color: accent }}>
-                        {shooter}
-                      </span>
-                      <span className="mx-1.5 rounded bg-slate-800/80 px-1.5 py-0.5 font-mono text-[9px] font-black text-amber-300">
+                      <span style={{ color: accent }}>{shooter}</span>
+                      <span className="mx-1.5 rounded bg-slate-800/90 px-1.5 py-px text-[9px] font-black tracking-wide text-amber-300">
                         {weapon}
                       </span>
-                      <Skull className="mr-1 inline h-3 w-3 text-rose-400" />
-                      <span className="font-semibold text-slate-200">{victim}</span>
+                      <Skull className="mr-0.5 inline h-3 w-3 text-rose-400" />
+                      <span style={{ color: victimColor }}>{victim}</span>
                     </>
                   ) : (
-                    <span className="font-semibold">{text}</span>
+                    <span>{text}</span>
                   )}
                 </div>
               </motion.div>
@@ -807,6 +1046,364 @@ const KillFeedPanel: React.FC<{ state: CrossfirePublicView; players: Player[] }>
           })}
         </div>
       )}
+    </div>
+  );
+};
+
+type CalloutTone = 'red' | 'gold' | 'cyan';
+
+interface BroadcastCallout {
+  id: number;
+  title: string;
+  sub: string;
+  accent: string;
+  tone: CalloutTone;
+}
+
+const CALLOUT_LIFE_MS = 2350;
+
+const TONE_STYLES: Record<CalloutTone, { text: string; glow: string; back: string }> = {
+  red: {
+    text: '#fff1f2',
+    glow: 'rgba(239,68,68,0.95)',
+    back: 'linear-gradient(90deg, transparent, rgba(239,68,68,0.24), transparent)'
+  },
+  gold: {
+    text: '#fef08a',
+    glow: 'rgba(251,191,36,0.95)',
+    back: 'linear-gradient(90deg, transparent, rgba(251,191,36,0.24), transparent)'
+  },
+  cyan: {
+    text: '#e0f2fe',
+    glow: 'rgba(56,189,248,0.95)',
+    back: 'linear-gradient(90deg, transparent, rgba(56,189,248,0.24), transparent)'
+  }
+};
+
+const LiveBroadcast: React.FC<{ state: CrossfirePublicView; players: Player[] }> = ({
+  state,
+  players
+}) => {
+  const ranked = rankPlayerIds(state);
+  const topId = ranked[0] ?? null;
+  const topPlayer = topId ? state.players[topId] : null;
+  const topMeta = topId ? players.find((pl) => pl.id === topId) : undefined;
+  const topColor = topPlayer?.color || topMeta?.color || '#fbbf24';
+  const totalKills = state.playerOrder.reduce(
+    (sum, id) => sum + (state.players[id]?.kills ?? 0),
+    0
+  );
+  const aliveCount = state.playerOrder.filter((id) => state.players[id]?.alive).length;
+
+  const [callout, setCallout] = useState<BroadcastCallout | null>(null);
+  const calloutIdRef = useRef(0);
+  const calloutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const initializedRef = useRef(false);
+  const prevMapIdRef = useRef(state.mapId);
+  const prevTopIdRef = useRef<string | null>(topId);
+  const prevFeedRef = useRef({
+    len: state.killFeed.length,
+    last: state.killFeed[state.killFeed.length - 1] ?? ''
+  });
+  const paceRef = useRef({ startAt: Date.now(), startKills: totalKills });
+
+  useEffect(() => {
+    return () => {
+      if (calloutTimerRef.current) clearTimeout(calloutTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    const now = Date.now();
+    const rankedNow = rankPlayerIds(state);
+    const topNow = rankedNow[0] ?? null;
+    const topKills = topNow ? state.players[topNow]?.kills ?? 0 : 0;
+    const total = state.playerOrder.reduce(
+      (sum, id) => sum + (state.players[id]?.kills ?? 0),
+      0
+    );
+    const feed = state.killFeed;
+    const prevFeed = prevFeedRef.current;
+
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      prevMapIdRef.current = state.mapId;
+      prevTopIdRef.current = topNow;
+      prevFeedRef.current = {
+        len: feed.length,
+        last: feed[feed.length - 1] ?? ''
+      };
+      paceRef.current = { startAt: now, startKills: total };
+      return;
+    }
+
+    const fire = (title: string, sub: string, accent: string, tone: CalloutTone) => {
+      calloutIdRef.current += 1;
+      setCallout({ id: calloutIdRef.current, title, sub, accent, tone });
+      if (calloutTimerRef.current) clearTimeout(calloutTimerRef.current);
+      calloutTimerRef.current = setTimeout(() => {
+        setCallout((current) =>
+          current && current.id === calloutIdRef.current ? null : current
+        );
+      }, CALLOUT_LIFE_MS);
+    };
+
+    // Map rotation takes priority over everything else in the same tick.
+    if (state.mapId !== prevMapIdRef.current) {
+      prevMapIdRef.current = state.mapId;
+      prevTopIdRef.current = topNow;
+      prevFeedRef.current = {
+        len: feed.length,
+        last: feed[feed.length - 1] ?? ''
+      };
+      fire(
+        'MAP ROTATING!',
+        `${(state.mapName || 'NEW ARENA').toUpperCase()} · NEXT ARENA LIVE`,
+        '#38bdf8',
+        'cyan'
+      );
+      return;
+    }
+
+    const freshEntries: string[] = [];
+    if (feed.length > prevFeed.len) {
+      for (let i = prevFeed.len; i < feed.length; i++) {
+        const entry = feed[i];
+        if (entry) freshEntries.push(entry);
+      }
+    } else if (
+      feed.length === prevFeed.len &&
+      feed.length > 0 &&
+      feed[feed.length - 1] !== prevFeed.last
+    ) {
+      const last = feed[feed.length - 1];
+      if (last) freshEntries.push(last);
+    }
+    prevFeedRef.current = { len: feed.length, last: feed[feed.length - 1] ?? '' };
+
+    const leaderChanged = topNow !== prevTopIdRef.current && topKills > 0;
+    const leaderName = topNow
+      ? players.find((pl) => pl.id === topNow)?.name ?? 'New Leader'
+      : '';
+
+    if (freshEntries.length > 0) {
+      const parsed = parseKillEntry(freshEntries[freshEntries.length - 1] ?? '');
+      if (parsed) {
+        const shooterMeta = players.find((pl) => pl.name === parsed.shooter);
+        const shooterState = shooterMeta ? state.players[shooterMeta.id] : undefined;
+        const streak = shooterState?.streak ?? 1;
+        const shooterColor = shooterState?.color || shooterMeta?.color || '#ef4444';
+        let title = 'ELIMINATED!';
+        let tone: CalloutTone = 'red';
+        let accent = shooterColor;
+
+        if (total <= 1) {
+          title = 'FIRST BLOOD!';
+          tone = 'gold';
+          accent = '#fbbf24';
+        } else if (streak >= 2) {
+          title = streakCallout(streak);
+          tone = 'gold';
+          accent = '#fbbf24';
+        }
+
+        const subParts = [`${parsed.shooter} → ${parsed.victim} · ${parsed.weapon}`];
+        if (leaderChanged && leaderName) {
+          subParts.push(
+            title === 'ELIMINATED!' ? `${leaderName} takes the lead` : `New leader: ${leaderName}`
+          );
+        }
+        fire(title, subParts.join('   ·   '), accent, tone);
+        prevTopIdRef.current = topNow;
+        return;
+      }
+    }
+
+    if (leaderChanged && leaderName) {
+      fire('NEW LEADER!', `${leaderName} · ${topKills} kills`, topColor, 'gold');
+    }
+    prevTopIdRef.current = topNow;
+  }, [state, players, topColor]);
+
+  const elapsedMin = Math.max(0.25, (Date.now() - paceRef.current.startAt) / 60000);
+  const sessionKills = Math.max(0, totalKills - paceRef.current.startKills);
+  const pace = Math.min(99.9, sessionKills / elapsedMin);
+  const scoreLimitSafe = Math.max(1, state.scoreLimit);
+  const leaderPct = topPlayer ? clamp((topPlayer.kills / scoreLimitSafe) * 100, 0, 100) : 0;
+
+  return (
+    <div className="relative mx-auto flex h-full min-h-[560px] w-full max-w-[1600px] flex-col gap-3">
+      {/* Broadcast header */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-400/60 bg-red-500/15 text-red-300 shadow-[0_0_22px_rgba(239,68,68,0.35)]">
+            <Crosshair className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="truncate font-display text-2xl font-black uppercase italic leading-none tracking-tight text-white sm:text-3xl">
+              Crossfire <span className="text-red-400">Protocol</span>
+            </h1>
+            <div className="mt-1 font-mono text-[9px] font-bold uppercase tracking-[0.3em] text-cyan-200/70">
+              Tactical Broadcast · {state.mapName || 'Courtyard'}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-black uppercase tracking-wider">
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/45 bg-red-500/10 px-2.5 py-1.5 text-red-300">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.9)]" />
+            Live
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1.5 text-slate-200 tabular-nums">
+            <Users className="h-3.5 w-3.5 text-cyan-300" />
+            {aliveCount}/{state.playerOrder.length} Up
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1.5 text-cyan-200 tabular-nums">
+            <Activity className="h-3.5 w-3.5" />
+            {pace.toFixed(1)} K/Min
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-400/10 px-2.5 py-1.5 text-amber-200 tabular-nums">
+            <Trophy className="h-3.5 w-3.5" />
+            FT {scoreLimitSafe}
+          </span>
+        </div>
+      </div>
+
+      {/* Score race strip */}
+      <div className="flex items-center gap-3 rounded-xl border border-slate-800/80 bg-slate-900/65 px-3 py-1.5">
+        <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[9px] font-black uppercase tracking-[0.22em] text-slate-400">
+          <Zap className="h-3 w-3 text-amber-300" /> Score Race
+        </span>
+        <div className="relative h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-950 ring-1 ring-white/5">
+          {topPlayer && (
+            <div
+              className="h-full rounded-full transition-all duration-300"
+              style={{
+                width: `${leaderPct}%`,
+                background: `linear-gradient(90deg, ${withAlpha(topColor, 0.45)}, ${topColor})`,
+                boxShadow: `0 0 12px ${withAlpha(topColor, 0.65)}`
+              }}
+            />
+          )}
+          {ranked.slice(0, 6).map((pid) => {
+            const p = state.players[pid];
+            if (!p) return null;
+            const c = p.color || players.find((pl) => pl.id === pid)?.color || '#ef4444';
+            const pct = clamp((p.kills / scoreLimitSafe) * 100, 0, 100);
+            return (
+              <span
+                key={pid}
+                className="absolute top-0 h-full w-0.5 -translate-x-1/2"
+                style={{ left: `${pct}%`, backgroundColor: withAlpha(c, 0.95) }}
+              />
+            );
+          })}
+        </div>
+        <span className="shrink-0 font-mono text-[10px] font-black uppercase tracking-wider tabular-nums">
+          {topPlayer ? (
+            <>
+              <span style={{ color: topColor }}>{topMeta?.name ?? 'Leader'}</span>
+              <span className="ml-1.5 text-white">
+                {topPlayer.kills}
+                <span className="text-slate-600">/</span>
+                <span className="text-slate-400">{scoreLimitSafe}</span>
+              </span>
+            </>
+          ) : (
+            <span className="text-slate-500">Standby</span>
+          )}
+        </span>
+      </div>
+
+      {/* Main broadcast grid */}
+      <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
+        {/* Tactical minimap with dedicated broadcast top bar (callout never covers the map) */}
+        <div className="relative flex h-[min(64vh,620px)] flex-col overflow-hidden rounded-[2rem] border-2 border-red-500/35 bg-slate-950 shadow-[0_24px_70px_rgba(0,0,0,0.85),0_0_46px_rgba(239,68,68,0.14)] lg:h-auto">
+          <div className="relative z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-white/5 bg-gradient-to-r from-slate-950 via-slate-900/90 to-slate-950 px-4">
+            <div className="relative z-10 hidden shrink-0 items-center gap-1.5 whitespace-nowrap font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-red-300/90 sm:flex">
+              <Radio className="h-3.5 w-3.5" /> {state.mapName || 'Courtyard'} · 16×16
+            </div>
+            <div className="relative z-10 hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-400/35 bg-amber-400/10 px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-widest text-amber-200 sm:flex">
+              <Crown className="h-3 w-3 text-amber-300" />
+              {topMeta?.name ?? 'Standby'}
+              {topPlayer ? ` · ${topPlayer.kills}K` : ''}
+            </div>
+
+            <AnimatePresence>
+              {callout && (
+                <motion.div
+                  key={callout.id}
+                  initial={{ opacity: 0, scale: 0.8, y: 6 }}
+                  animate={{
+                    opacity: [0, 1, 1, 0],
+                    scale: [0.8, 1.08, 1, 1.01],
+                    y: [6, 0, 0, -5]
+                  }}
+                  exit={{ opacity: 0 }}
+                  transition={{
+                    duration: CALLOUT_LIFE_MS / 1000,
+                    times: [0, 0.12, 0.8, 1],
+                    ease: 'easeOut'
+                  }}
+                  className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-2"
+                >
+                  <div className="relative flex max-w-full flex-col items-center">
+                    <span
+                      className="pointer-events-none absolute inset-x-[-28px] top-1/2 h-9 -translate-y-1/2 sm:inset-x-[-60px]"
+                      style={{ background: TONE_STYLES[callout.tone].back }}
+                    />
+                    <span
+                      className="relative whitespace-nowrap font-display text-xl font-black uppercase italic leading-none tracking-tight sm:text-2xl lg:text-[28px]"
+                      style={{
+                        color: TONE_STYLES[callout.tone].text,
+                        textShadow: `0 0 20px ${TONE_STYLES[callout.tone].glow}, 0 2px 0 rgba(0,0,0,0.7)`
+                      }}
+                    >
+                      {callout.title}
+                    </span>
+                    <span className="relative mt-0.5 max-w-[70vw] truncate font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-slate-200/85 lg:max-w-[420px]">
+                      {callout.sub}
+                    </span>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          <div className="relative z-0 min-h-0 flex-1">
+            <div className="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(circle_at_50%_50%,transparent_55%,rgba(2,6,23,0.55)_100%)]" />
+            <TacticalMinimapCanvas state={state} players={players} />
+
+            <div className="pointer-events-none absolute bottom-2.5 left-4 z-20 flex flex-wrap items-center gap-3 font-mono text-[9px] font-bold uppercase tracking-widest text-slate-400">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#172740] ring-1 ring-blue-400/40" />
+                Wall
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#a16207] ring-1 ring-amber-300/40" />
+                Crate
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm bg-teal-500/30 ring-1 ring-teal-300/60" />
+                Spawn
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-5 rounded-full bg-gradient-to-r from-red-400 to-transparent" />
+                Tracer
+              </span>
+            </div>
+            <div className="pointer-events-none absolute bottom-2.5 right-4 z-20 rounded-md border border-slate-800 bg-slate-950/80 px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-widest text-slate-400 tabular-nums">
+              Tick {state.tick}
+            </div>
+          </div>
+        </div>
+
+        {/* Right column: leaderboard + kill feed */}
+        <div className="flex min-h-0 flex-col gap-3">
+          <Leaderboard state={state} players={players} />
+          <KillFeedPanel state={state} players={players} />
+        </div>
+      </div>
     </div>
   );
 };
@@ -888,92 +1485,7 @@ export const CrossfireProtocolHostView: React.FC<HostGameViewProps<CrossfirePubl
     );
   }
 
-  const aliveCount = state.playerOrder.filter((id) => state.players[id]?.alive).length;
-  const ranked = rankPlayerIds(state);
-  const topId = ranked[0];
-
-  return (
-    <div className="mx-auto flex h-full min-h-[560px] w-full max-w-[1600px] flex-col gap-4">
-      {/* Broadcast header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-red-400/60 bg-red-500/15 text-red-300 shadow-[0_0_22px_rgba(239,68,68,0.35)]">
-              <Crosshair className="h-5 w-5" />
-            </span>
-            <h1 className="truncate font-display text-2xl font-black tracking-wide text-white sm:text-3xl">
-              CROSSFIRE PROTOCOL{' '}
-              <span className="text-red-400">// TACTICAL BROADCAST</span>
-            </h1>
-          </div>
-          <p className="mt-1.5 truncate text-xs text-cyan-100/75 sm:text-sm">
-            {state.lastEventText}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest sm:text-[11px]">
-          <span className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-red-300">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.9)]" />
-            LIVE
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 text-slate-300">
-            <Users className="h-3.5 w-3.5 text-cyan-300" />
-            {aliveCount}/{state.playerOrder.length} ACTIVE
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-2 text-amber-200">
-            <Trophy className="h-3.5 w-3.5" />
-            FIRST TO {state.scoreLimit}
-          </span>
-        </div>
-      </div>
-
-      {/* Main broadcast grid */}
-      <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
-        {/* Tactical minimap */}
-        <div className="relative flex h-[min(62vh,600px)] flex-col overflow-hidden rounded-[2rem] border-2 border-red-500/35 bg-slate-950 shadow-[0_24px_70px_rgba(0,0,0,0.85),0_0_46px_rgba(239,68,68,0.14)] lg:h-auto">
-          <div className="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(circle_at_50%_50%,transparent_55%,rgba(2,6,23,0.55)_100%)]" />
-          <div className="relative z-0 min-h-0 flex-1">
-            <TacticalMinimapCanvas state={state} players={players} />
-          </div>
-
-          <div className="pointer-events-none absolute left-4 top-3 z-20 flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-red-300/90">
-            <Radio className="h-3.5 w-3.5" /> {state.mapName || 'Courtyard'} · 16×16
-          </div>
-          <div className="pointer-events-none absolute right-4 top-3 z-20 flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/80 px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-widest text-slate-300">
-            <Shield className="h-3 w-3 text-cyan-300" />
-            {topId ? `${players.find((pl) => pl.id === topId)?.name ?? 'Leader'} leads` : 'Standby'}
-          </div>
-          <div className="pointer-events-none absolute bottom-3 left-4 z-20 flex flex-wrap items-center gap-3 font-mono text-[9px] font-bold uppercase tracking-widest text-slate-400">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-[#172740] ring-1 ring-blue-400/40" />
-              Wall
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-[#a16207] ring-1 ring-amber-300/40" />
-              Crate
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-teal-500/30 ring-1 ring-teal-300/60" />
-              Spawn
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-5 rounded-full bg-gradient-to-r from-red-400 to-transparent" />
-              Tracer
-            </span>
-          </div>
-          <div className="pointer-events-none absolute bottom-3 right-4 z-20 rounded-lg border border-slate-800 bg-slate-950/80 px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-widest text-slate-400">
-            Tick {state.tick}
-          </div>
-        </div>
-
-        {/* Right column: leaderboard + kill feed */}
-        <div className="flex min-h-0 flex-col gap-3">
-          <Leaderboard state={state} players={players} />
-          <KillFeedPanel state={state} players={players} />
-        </div>
-      </div>
-    </div>
-  );
+  return <LiveBroadcast state={state} players={players} />;
 };
 
 export default CrossfireProtocolHostView;

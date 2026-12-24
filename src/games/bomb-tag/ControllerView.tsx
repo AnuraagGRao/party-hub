@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Bomb, Move, Shield, Skull, Zap } from 'lucide-react';
-import type {
-  BombTagAction,
-  BombTagPhase,
-  BombTagPrivateView,
-  BombTagPublicView
+import { ArrowRight, Bomb, Move, Shield, Skull, Zap } from 'lucide-react';
+import {
+  DASH_COOLDOWN_STEPS,
+  type BombTagAction,
+  type BombTagPhase,
+  type BombTagPrivateView,
+  type BombTagPublicView
 } from '../../../shared/games/bomb-tag/types.ts';
 import type { ControllerGameViewProps } from '../registry.ts';
 import { ResultPodium } from '../../components/kit/ResultPodium.tsx';
@@ -26,6 +27,23 @@ const MOVE_THROTTLE_MS = 95;
 const DASH_LOCK_MS = 420;
 const STICK_TRAVEL_PX = 36;
 const STICK_DEADZONE = 0.16;
+const DASH_RING_RADIUS = 46;
+const DASH_RING_CIRC = 2 * Math.PI * DASH_RING_RADIUS;
+
+type ControllerPopupTone = 'rose' | 'cyan' | 'slate';
+
+interface ControllerPopup {
+  id: number;
+  text: string;
+  sub?: string;
+  tone: ControllerPopupTone;
+}
+
+const POPUP_TONE: Record<ControllerPopupTone, string> = {
+  rose: 'text-rose-300',
+  cyan: 'text-cyan-300',
+  slate: 'text-slate-200'
+};
 
 function directionFromKeys(keys: Set<string>): { x: number; y: number } {
   let x = 0;
@@ -47,6 +65,15 @@ export const BombTagControllerView: React.FC<
 > = ({ publicState, privateState, players, winners, isVip, dispatch, onReturnToLobby }) => {
   const [dragging, setDragging] = useState(false);
   const [keyActive, setKeyActive] = useState(false);
+  const [popup, setPopup] = useState<ControllerPopup | null>(null);
+  const [dashFlash, setDashFlash] = useState(0);
+
+  const popupIdRef = useRef(0);
+  const popupTimerRef = useRef<number | null>(null);
+  const prevHolderIdRef = useRef<string | null>(null);
+  const prevLocalAliveRef = useRef(false);
+  const prevLocalHasBombRef = useRef(false);
+  const popupInitRef = useRef(false);
 
   const padRef = useRef<HTMLDivElement | null>(null);
   const knobRef = useRef<HTMLDivElement | null>(null);
@@ -195,6 +222,73 @@ export const BombTagControllerView: React.FC<
     prevExplosionsRef.current = explosions;
   }, [publicState?.explosions]);
 
+  // Transient TAGGED / ESCAPED / ELIMINATED flash popup when holder changes.
+  useEffect(() => {
+    if (!publicState || !privateState) return;
+
+    const nowAlive = Boolean(privateState.alive);
+    const nowHasBomb = Boolean(privateState.hasBomb) && nowAlive;
+    const holderId = publicState.bombHolderId ?? null;
+
+    if (!popupInitRef.current) {
+      popupInitRef.current = true;
+      prevHolderIdRef.current = holderId;
+      prevLocalAliveRef.current = nowAlive;
+      prevLocalHasBombRef.current = nowHasBomb;
+      return;
+    }
+
+    const holderChanged = holderId !== prevHolderIdRef.current;
+    const playing = publicState.phase === 'PLAYING';
+    let next: ControllerPopup | null = null;
+
+    if (prevLocalAliveRef.current && !nowAlive) {
+      next = {
+        id: ++popupIdRef.current,
+        text: 'ELIMINATED',
+        sub: 'Spectating',
+        tone: 'slate'
+      };
+      triggerHaptic('alert');
+    } else if (playing && nowAlive && holderChanged) {
+      if (nowHasBomb) {
+        next = {
+          id: ++popupIdRef.current,
+          text: 'TAGGED!',
+          sub: 'PASS IT NOW!',
+          tone: 'rose'
+        };
+      } else if (prevLocalHasBombRef.current) {
+        next = {
+          id: ++popupIdRef.current,
+          text: 'ESCAPED!',
+          sub: 'RUN!',
+          tone: 'cyan'
+        };
+      }
+    }
+
+    if (next) {
+      setPopup(next);
+      if (popupTimerRef.current !== null) window.clearTimeout(popupTimerRef.current);
+      popupTimerRef.current = window.setTimeout(() => {
+        setPopup(null);
+        popupTimerRef.current = null;
+      }, 1150);
+    }
+
+    prevHolderIdRef.current = holderId;
+    prevLocalAliveRef.current = nowAlive;
+    prevLocalHasBombRef.current = nowHasBomb;
+  }, [publicState, privateState]);
+
+  useEffect(
+    () => () => {
+      if (popupTimerRef.current !== null) window.clearTimeout(popupTimerRef.current);
+    },
+    []
+  );
+
   if (!publicState || !privateState) return null;
 
   if (publicState.phase === 'FINISHED' && winners && winners.length > 0) {
@@ -286,18 +380,68 @@ export const BombTagControllerView: React.FC<
         }`}
       />
 
-      {/* Urgent crimson pulse overlay when holding the bomb */}
+      {/* Full-screen pulsing crimson edge vignette when YOU hold the bomb */}
       {hasBomb && (
-        <motion.div
-          aria-hidden="true"
-          animate={{ opacity: lowFuse ? [0.22, 0.72, 0.22] : [0.16, 0.48, 0.16] }}
-          transition={{
-            duration: lowFuse ? 0.5 : 0.95,
-            repeat: Infinity,
-            ease: 'easeInOut'
-          }}
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(244,63,94,0.18)_0%,rgba(225,29,72,0.42)_72%,rgba(159,18,57,0.72)_100%)] shadow-[inset_0_0_90px_rgba(244,63,94,0.85)]"
-        />
+        <>
+          <motion.div
+            aria-hidden="true"
+            animate={{ opacity: lowFuse ? [0.5, 1, 0.5] : [0.3, 0.85, 0.3] }}
+            transition={{
+              duration: lowFuse
+                ? Math.max(0.18, publicState.bombTicksLeft * 0.085)
+                : 0.8,
+              repeat: Infinity,
+              ease: 'easeInOut'
+            }}
+            className="pointer-events-none absolute inset-0 z-0 border-[6px] border-rose-500"
+            style={{
+              boxShadow:
+                'inset 0 0 120px 22px rgba(244,63,94,0.95), inset 0 0 36px 8px rgba(225,29,72,0.92)'
+            }}
+          />
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-0"
+            animate={{ opacity: lowFuse ? [0.22, 0.66, 0.22] : [0.14, 0.42, 0.14] }}
+            transition={{
+              duration: lowFuse
+                ? Math.max(0.18, publicState.bombTicksLeft * 0.085)
+                : 0.95,
+              repeat: Infinity,
+              ease: 'easeInOut'
+            }}
+            style={{
+              background:
+                'radial-gradient(ellipse at center, rgba(244,63,94,0.12) 0%, rgba(225,29,72,0.34) 70%, rgba(159,18,57,0.68) 100%)'
+            }}
+          />
+        </>
+      )}
+
+      {/* Cool electric cyan SAFE aura when clean */}
+      {alive && !hasBomb && (
+        <>
+          <motion.div
+            aria-hidden="true"
+            animate={{ opacity: [0.35, 0.85, 0.35] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+            className="pointer-events-none absolute inset-0 z-0 border-[3px] border-cyan-400/60"
+            style={{
+              boxShadow:
+                'inset 0 0 100px 14px rgba(34,211,238,0.5), inset 0 0 30px 4px rgba(56,189,248,0.4)'
+            }}
+          />
+          <motion.div
+            aria-hidden="true"
+            animate={{ opacity: [0.5, 0.9, 0.5] }}
+            transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+            className="pointer-events-none absolute inset-0 z-0"
+            style={{
+              background:
+                'radial-gradient(ellipse at center, rgba(34,211,238,0.16) 0%, rgba(8,145,178,0.1) 45%, rgba(34,211,238,0.34) 100%)'
+            }}
+          />
+        </>
       )}
 
       {/* Subtle tactical backdrop rings */}
@@ -324,33 +468,162 @@ export const BombTagControllerView: React.FC<
               Spectating • {survivors} survivors left
             </div>
           </div>
-        ) : (
-          <div className="max-w-[260px] sm:max-w-sm">
-            <div
-              className={`font-display text-xl font-black uppercase tracking-wider sm:text-2xl ${
-                hasBomb
-                  ? 'text-rose-100 drop-shadow-[0_0_18px_rgba(244,63,94,0.8)]'
-                  : 'text-cyan-100/80'
-              }`}
+        ) : hasBomb ? (
+          <div className="flex max-w-[320px] flex-col items-center">
+            <motion.div
+              animate={{ scale: [1, 1.08, 1], rotate: [-1.5, 1.5, -1.5] }}
+              transition={{
+                duration: lowFuse
+                  ? Math.max(0.2, publicState.bombTicksLeft * 0.09)
+                  : 0.6,
+                repeat: Infinity,
+                ease: 'easeInOut'
+              }}
+              className="font-display text-[clamp(2.4rem,13vh,4.4rem)] font-black italic uppercase leading-[0.9] tracking-tight text-rose-50"
+              style={{
+                WebkitTextStroke: '2px rgba(76,5,25,0.95)',
+                paintOrder: 'stroke fill',
+                textShadow:
+                  '0 6px 0 rgba(76,5,25,0.9), 0 0 36px rgba(244,63,94,0.95)'
+              }}
             >
-              {hasBomb ? 'PASS THE CORE!' : 'STAY CLEAR'}
-            </div>
-            <div className="mt-1 truncate text-[11px] font-medium text-slate-300/80">
-              {hasBomb
-                ? 'Bump into a rival before the fuse blows'
-                : `${holder?.avatar ?? ''} ${holderName} has the core`}
-            </div>
-            {publicState.lastEventText && (
-              <div className="mt-2 inline-block max-w-full truncate rounded-full border border-white/10 bg-slate-950/75 px-3 py-1 text-[10px] font-medium text-slate-300/90">
-                {publicState.lastEventText}
+              PASS IT!
+            </motion.div>
+
+            <motion.div
+              animate={{
+                x: lowFuse ? [-4, 4, -4, 3, -3, 4, -4] : [-1.5, 1.5, -1.5],
+                rotate: lowFuse ? [-3, 3, -3] : [-1, 1, -1]
+              }}
+              transition={{
+                duration: lowFuse
+                  ? Math.max(0.16, publicState.bombTicksLeft * 0.07)
+                  : 0.18,
+                repeat: Infinity,
+                ease: 'linear'
+              }}
+              className="relative mt-3 flex aspect-square h-[clamp(6rem,24vh,9rem)] w-[clamp(6rem,24vh,9rem)] items-center justify-center rounded-full border-4 border-rose-100 bg-slate-950/85"
+              style={{
+                boxShadow:
+                  '0 0 36px 8px rgba(244,63,94,0.85), inset 0 0 28px rgba(244,63,94,0.55)'
+              }}
+            >
+              <svg
+                viewBox="0 0 100 100"
+                className="pointer-events-none absolute inset-0 h-full w-full -rotate-90 overflow-visible"
+              >
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="44"
+                  fill="none"
+                  stroke="rgba(255,255,255,0.14)"
+                  strokeWidth="7"
+                />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="44"
+                  fill="none"
+                  stroke={lowFuse ? '#fb7185' : '#fbbf24'}
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeDasharray={2 * Math.PI * 44}
+                  strokeDashoffset={2 * Math.PI * 44 * (1 - fusePct / 100)}
+                  style={{
+                    transition: 'stroke-dashoffset 300ms linear, stroke 300ms ease',
+                    filter: `drop-shadow(0 0 6px ${lowFuse ? '#f43f5e' : '#f59e0b'})`
+                  }}
+                />
+              </svg>
+              <div className="flex flex-col items-center leading-none">
+                <span
+                  className={`font-mono text-[clamp(2.2rem,9.5vh,3.6rem)] font-black tabular-nums ${
+                    lowFuse ? 'text-rose-200' : 'text-amber-200'
+                  }`}
+                  style={{
+                    textShadow: lowFuse
+                      ? '0 0 22px rgba(244,63,94,0.95)'
+                      : '0 0 18px rgba(245,158,11,0.8)'
+                  }}
+                >
+                  {publicState.bombTicksLeft}
+                </span>
+                <span className="mt-1 font-mono text-[9px] font-black uppercase tracking-[0.25em] text-white/70">
+                  Fuse
+                </span>
               </div>
-            )}
-            <div className="mt-2 hidden font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-400/70 md:block">
+            </motion.div>
+
+            <div className="mt-3 rounded-full border-2 border-rose-300/60 bg-rose-950/80 px-4 py-1 font-display text-xs font-black uppercase tracking-[0.18em] text-rose-100 shadow-[0_0_20px_rgba(244,63,94,0.5)] sm:text-sm">
+              Bump a rival to pass it
+            </div>
+          </div>
+        ) : (
+          <div className="flex max-w-[320px] flex-col items-center">
+            <motion.div
+              animate={{
+                scale: [1, 1.06, 1],
+                opacity: [0.9, 1, 0.9]
+              }}
+              transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+              className="font-display text-[clamp(2rem,10.5vh,3.6rem)] font-black italic uppercase leading-[0.92] tracking-tight text-cyan-100"
+              style={{
+                WebkitTextStroke: '2px rgba(8,51,68,0.95)',
+                paintOrder: 'stroke fill',
+                textShadow:
+                  '0 5px 0 rgba(8,51,68,0.9), 0 0 32px rgba(34,211,238,0.85)'
+              }}
+            >
+              SAFE — RUN!
+            </motion.div>
+            <div className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full border-2 border-cyan-300/50 bg-slate-950/80 px-3.5 py-1.5 font-display text-xs font-black uppercase tracking-wide text-cyan-100 shadow-[0_0_20px_rgba(34,211,238,0.4)] sm:text-sm">
+              <Bomb className="h-4 w-4 shrink-0 text-rose-300" />
+              <span className="truncate">
+                {holder?.avatar ?? ''} {holderName} has the bomb
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-cyan-300" />
+            </div>
+            <div className="mt-2 hidden font-mono text-[10px] font-bold uppercase tracking-widest text-cyan-200/70 md:block">
               {keyActive ? 'KEYS ACTIVE • SPACE TO DASH' : 'WASD / Arrows • SPACE to dash'}
             </div>
           </div>
         )}
       </div>
+
+      {/* Transient TAGGED! / ESCAPED! / ELIMINATED flash popup */}
+      {popup && (
+        <div className="pointer-events-none absolute inset-x-0 top-[16%] z-40 flex justify-center px-4">
+          <motion.div
+            key={popup.id}
+            initial={{ scale: 0.35, opacity: 0, rotate: -8, y: 10 }}
+            animate={{
+              scale: [0.35, 1.18, 1, 1.03],
+              opacity: [0, 1, 1, 0],
+              rotate: [-8, 3, -1, 0],
+              y: [10, 0, -6, -18]
+            }}
+            transition={{ duration: 1.1, times: [0, 0.18, 0.72, 1], ease: 'easeOut' }}
+            className="flex flex-col items-center whitespace-nowrap"
+          >
+            <span
+              className={`font-display text-[clamp(2rem,11vw,3.6rem)] font-black italic uppercase leading-none tracking-tight ${POPUP_TONE[popup.tone]}`}
+              style={{
+                WebkitTextStroke: '2px rgba(2,6,23,0.92)',
+                paintOrder: 'stroke fill',
+                textShadow: '0 5px 0 rgba(2,6,23,0.85), 0 0 28px currentColor'
+              }}
+            >
+              {popup.text}
+            </span>
+            {popup.sub && (
+              <span className="mt-1 rounded-full border border-white/25 bg-slate-950/90 px-3 py-0.5 font-mono text-[10px] font-black uppercase tracking-widest text-white">
+                {popup.sub}
+              </span>
+            )}
+          </motion.div>
+        </div>
+      )}
 
       {/* Compact floating status pills — top-left (leaves top-right clear for floating menu pill) */}
       <div className="pointer-events-none absolute safe-top-left z-20 flex max-w-[calc(100%-5.5rem)] flex-wrap items-center gap-1.5">
@@ -468,28 +741,93 @@ export const BombTagControllerView: React.FC<
         </div>
       </div>
 
-      {/* Big translucent DASH button — anchored bottom-right */}
+      {/* Big thumb-friendly DASH button with cooldown ring — anchored bottom-right */}
       <div className="absolute safe-bottom-right z-20 flex flex-col items-center">
-        <motion.button
-          type="button"
-          whileTap={canDash ? { scale: 0.92 } : undefined}
-          disabled={!canDash}
-          onPointerDown={(e) => {
-            e.preventDefault();
-            flushMove(true);
-          }}
-          className={`tactile-btn flex h-28 w-28 touch-none select-none flex-col items-center justify-center gap-1 rounded-full border-2 transition-colors sm:h-32 sm:w-32 ${dashButtonTone}`}
-        >
-          <Zap className={`h-7 w-7 sm:h-8 sm:w-8 ${canDash ? 'fill-current' : ''}`} />
-          <span className="font-display text-lg font-black uppercase leading-none tracking-wider sm:text-xl">
-            {!alive ? 'OUT' : canDash ? (dragging ? 'DASH!' : 'DASH') : dashCooldown}
-          </span>
-          {alive && !canDash && (
-            <span className="font-mono text-[9px] font-bold uppercase tracking-widest opacity-75">
-              ticks
-            </span>
+        <div className="relative h-32 w-32 sm:h-36 sm:w-36">
+          {dashFlash > 0 && (
+            <motion.div
+              key={`dash-burst-${dashFlash}`}
+              aria-hidden="true"
+              initial={{ scale: 0.9, opacity: 0.85 }}
+              animate={{ scale: 1.55, opacity: 0 }}
+              transition={{ duration: 0.4, ease: 'easeOut' }}
+              className={`pointer-events-none absolute inset-0 rounded-full border-4 ${
+                hasBomb ? 'border-amber-200' : 'border-cyan-200'
+              }`}
+            />
           )}
-        </motion.button>
+          <svg
+            viewBox="0 0 100 100"
+            className="pointer-events-none absolute inset-0 h-full w-full -rotate-90 overflow-visible"
+          >
+            <circle
+              cx="50"
+              cy="50"
+              r={DASH_RING_RADIUS}
+              fill="none"
+              stroke="rgba(255,255,255,0.12)"
+              strokeWidth="6"
+            />
+            <circle
+              cx="50"
+              cy="50"
+              r={DASH_RING_RADIUS}
+              fill="none"
+              stroke={
+                !alive
+                  ? '#64748b'
+                  : canDash
+                    ? hasBomb
+                      ? '#fde68a'
+                      : '#67e8f9'
+                    : '#fb7185'
+              }
+              strokeWidth="7"
+              strokeLinecap="round"
+              strokeDasharray={DASH_RING_CIRC}
+              strokeDashoffset={
+                DASH_RING_CIRC *
+                (1 -
+                  (canDash
+                    ? 1
+                    : Math.max(0, 1 - dashCooldown / Math.max(1, DASH_COOLDOWN_STEPS))))
+              }
+              style={{
+                transition: 'stroke-dashoffset 220ms linear, stroke 220ms ease',
+                filter: `drop-shadow(0 0 6px ${
+                  canDash ? (hasBomb ? '#fbbf24' : '#22d3ee') : '#fb7185'
+                })`
+              }}
+            />
+          </svg>
+          <motion.button
+            type="button"
+            whileTap={canDash ? { scale: 0.88 } : undefined}
+            disabled={!canDash}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              if (canDash) setDashFlash((k) => k + 1);
+              flushMove(true);
+            }}
+            onContextMenu={(e) => e.preventDefault()}
+            className={`tactile-btn absolute inset-[7%] flex touch-none select-none flex-col items-center justify-center gap-0.5 rounded-full border-2 transition-colors ${dashButtonTone}`}
+          >
+            <Zap className={`h-8 w-8 sm:h-9 sm:w-9 ${canDash ? 'fill-current' : ''}`} />
+            <span className="font-display text-xl font-black uppercase leading-none tracking-wider sm:text-2xl">
+              {!alive ? 'OUT' : canDash ? (dragging ? 'DASH!' : 'DASH') : dashCooldown}
+            </span>
+            {alive && !canDash && (
+              <span className="font-mono text-[9px] font-bold uppercase tracking-widest opacity-80">
+                recharge
+              </span>
+            )}
+            {alive && canDash && (
+              <span className="font-mono text-[9px] font-bold uppercase tracking-widest opacity-75">
+                READY!
+              </span>
+            )}
+          </motion.button>
+        </div>
       </div>
     </div>
   );

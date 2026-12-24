@@ -29,11 +29,11 @@ const GLYPH: Record<ChessPieceKind, string> = {
   p: '♟'
 };
 
-const COLOR_STYLE: Record<Chess4Color, { fill: string; stroke: string; badgeBg: string; border: string }> = {
-  r: { fill: '#ef4444', stroke: '#450a0a', badgeBg: 'bg-red-500/20 text-red-200', border: 'border-red-500/60' },
-  b: { fill: '#3b82f6', stroke: '#172554', badgeBg: 'bg-blue-500/20 text-blue-200', border: 'border-blue-500/60' },
-  y: { fill: '#facc15', stroke: '#422006', badgeBg: 'bg-yellow-500/20 text-yellow-200', border: 'border-yellow-500/60' },
-  g: { fill: '#22c55e', stroke: '#052e16', badgeBg: 'bg-emerald-500/20 text-emerald-200', border: 'border-emerald-500/60' }
+const COLOR_STYLE: Record<Chess4Color, { fill: string; stroke: string; badgeBg: string; border: string; glow: string; dot: string }> = {
+  r: { fill: '#ef4444', stroke: '#450a0a', badgeBg: 'bg-red-500/20 text-red-100', border: 'border-red-400', glow: 'shadow-[0_0_28px_rgba(239,68,68,0.5)]', dot: 'bg-red-400 shadow-[0_0_10px_#f87171]' },
+  b: { fill: '#3b82f6', stroke: '#172554', badgeBg: 'bg-blue-500/20 text-blue-100', border: 'border-blue-400', glow: 'shadow-[0_0_28px_rgba(59,130,246,0.5)]', dot: 'bg-blue-400 shadow-[0_0_10px_#60a5fa]' },
+  y: { fill: '#facc15', stroke: '#422006', badgeBg: 'bg-yellow-500/20 text-yellow-100', border: 'border-yellow-300', glow: 'shadow-[0_0_28px_rgba(250,204,21,0.5)]', dot: 'bg-yellow-300 shadow-[0_0_10px_#fde047]' },
+  g: { fill: '#22c55e', stroke: '#052e16', badgeBg: 'bg-emerald-500/20 text-emerald-100', border: 'border-emerald-400', glow: 'shadow-[0_0_28px_rgba(34,197,94,0.5)]', dot: 'bg-emerald-400 shadow-[0_0_10px_#4ade80]' }
 };
 
 function render4PPiece(piece: Chess4Piece, sizeClass: string) {
@@ -118,7 +118,13 @@ export const Chess4PHostView: React.FC<{
     <div className="grid h-full min-h-0 min-w-0 grid-cols-1 items-center gap-5 lg:grid-cols-12">
       {/* 14x14 Cross Chessboard */}
       <div className="flex min-h-0 min-w-0 items-center justify-center lg:col-span-8">
-        <div className="relative aspect-square w-full max-w-[min(84vh,720px)] overflow-hidden rounded-[2rem] border-4 border-amber-800/70 bg-slate-950 p-3 shadow-[0_24px_60px_rgba(0,0,0,0.82)]">
+        <div
+          className={`relative aspect-square w-full max-w-[min(84vh,720px)] overflow-hidden rounded-[2rem] border-4 bg-slate-950 p-3 transition-all duration-300 ${
+            state.inCheck
+              ? 'border-rose-400 shadow-[0_0_44px_rgba(244,63,94,0.5),0_24px_60px_rgba(0,0,0,0.82)]'
+              : `${COLOR_STYLE[state.turn].border} ${COLOR_STYLE[state.turn].glow}`
+          }`}
+        >
           <img
             src="/boards/codenames-bg.webp"
             alt=""
@@ -146,16 +152,23 @@ export const Chess4PHostView: React.FC<{
                     style={{ gridRowStart: r + 1, gridColumnStart: c + 1 }}
                     className={`relative flex items-center justify-center ${
                       isCheckKing
-                        ? 'bg-rose-600/85 ring-2 ring-inset ring-rose-200'
-                        : isTo || isFrom
+                        ? 'animate-pulse bg-rose-600/85 ring-2 ring-inset ring-rose-200 shadow-[inset_0_0_16px_rgba(255,228,230,0.75)]'
+                        : isTo
                         ? isLight
-                          ? 'bg-amber-300/85'
-                          : 'bg-amber-600/80'
+                          ? 'bg-amber-300/95 ring-2 ring-inset ring-amber-500 shadow-[inset_0_0_12px_rgba(251,191,36,0.7)]'
+                          : 'bg-amber-500/90 ring-2 ring-inset ring-amber-200 shadow-[inset_0_0_12px_rgba(253,230,138,0.6)]'
+                        : isFrom
+                        ? isLight
+                          ? 'bg-amber-200/80 ring-1 ring-inset ring-amber-500/70'
+                          : 'bg-amber-700/75 ring-1 ring-inset ring-amber-300/60'
                         : isLight
                         ? 'bg-[#e6dac3]'
                         : 'bg-[#5c4334]'
                     }`}
                   >
+                    {isFrom && !piece && (
+                      <span className="pointer-events-none h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]" />
+                    )}
                     {piece && render4PPiece(piece, 'text-[clamp(1.05rem,2.4vw,1.95rem)]')}
                   </div>
                 );
@@ -177,12 +190,15 @@ export const Chess4PHostView: React.FC<{
                     isOut
                       ? 'border-slate-700 bg-slate-900/80 opacity-50'
                       : isTurn
-                      ? `${st.border} bg-slate-900/95 shadow-[0_0_20px_rgba(255,255,255,0.16)]`
+                      ? `${st.border} bg-slate-900/95 ${st.glow}`
                       : 'border-slate-700/70 bg-slate-950/75'
                   }`}
                 >
                   <div className="flex items-center gap-1">
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: st.fill }} />
+                    <span
+                      className={`h-2.5 w-2.5 rounded-full ${isTurn ? 'animate-pulse' : ''}`}
+                      style={{ backgroundColor: st.fill, boxShadow: isTurn ? `0 0 10px ${st.fill}` : undefined }}
+                    />
                     <span className="text-base leading-none">{isOut ? '💀' : p?.avatar ?? '♟'}</span>
                   </div>
                   <div className="mt-1 w-full truncate font-display text-[11px] font-bold text-white">
@@ -235,16 +251,19 @@ export const Chess4PHostView: React.FC<{
             return (
               <div
                 key={col}
-                className={`flex items-center justify-between rounded-2xl border px-3.5 py-2.5 ${
+                className={`flex items-center justify-between rounded-2xl border-2 px-3.5 py-2.5 transition-all duration-300 ${
                   isOut
                     ? 'border-slate-800/60 bg-slate-950/40 opacity-50'
                     : isTurn
-                    ? `${st.border} bg-slate-800/90`
+                    ? `${st.border} bg-slate-800/95 ${st.glow}`
                     : 'border-slate-800 bg-slate-950/65'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: st.fill }} />
+                  <span
+                    className={`h-3 w-3 shrink-0 rounded-full ${isTurn ? 'animate-pulse' : ''}`}
+                    style={{ backgroundColor: st.fill, boxShadow: isTurn ? `0 0 10px ${st.fill}` : undefined }}
+                  />
                   <span className="text-lg">{isOut ? '💀' : p?.avatar ?? '♟'}</span>
                   <div className="min-w-0">
                     <div className="truncate font-display text-sm font-bold text-white">
@@ -270,8 +289,27 @@ export const Chess4PHostView: React.FC<{
           })}
         </div>
 
-        <div className="min-h-0 shrink-0 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/75 px-4 py-3 text-xs text-slate-300">
-          {state.lastEventText}
+        <div className="min-h-0 shrink-0 space-y-2 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/75 px-4 py-3 text-xs text-slate-300">
+          <div>{state.lastEventText}</div>
+          {state.recentMoves.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 font-mono text-[11px]">
+              {state.recentMoves.slice(-6).map((m, idx, arr) => {
+                const isLatest = idx === arr.length - 1;
+                return (
+                  <span
+                    key={idx}
+                    className={`rounded border px-2 py-0.5 ${
+                      isLatest
+                        ? 'border-amber-300 bg-amber-400/25 font-bold text-amber-100 shadow-[0_0_12px_rgba(251,191,36,0.4)]'
+                        : 'border-slate-800 bg-slate-900 text-slate-300'
+                    }`}
+                  >
+                    {m}
+                  </span>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -343,32 +381,45 @@ export const Chess4PControllerView: React.FC<{
   };
 
   const st = COLOR_STYLE[myColor];
+  const latest4PMove =
+    publicState.recentMoves.length > 0
+      ? publicState.recentMoves[publicState.recentMoves.length - 1]
+      : null;
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col justify-between gap-2.5 overflow-hidden p-2.5 landscape:gap-1 landscape:p-1.5">
       {/* Compact turn + zoom bar */}
       <div className="flex shrink-0 items-center justify-between gap-2">
         <div
-          className={`min-w-0 flex-1 rounded-2xl border px-3 py-2 text-center font-display text-xs font-bold landscape:px-2 landscape:py-1.5 ${
+          className={`flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl border-2 px-3 py-2 text-center font-display text-xs font-extrabold transition-all duration-300 landscape:px-2 landscape:py-1.5 ${
             privateState.eliminated
               ? 'border-slate-700 bg-slate-900/70 text-slate-400'
               : privateState.isMyTurn
               ? publicState.inCheck
-                ? 'border-rose-400 bg-rose-500/20 text-rose-100'
-                : `${st.border} ${st.badgeBg}`
+                ? 'animate-pulse border-rose-400 bg-rose-500/25 text-rose-100 shadow-[0_0_24px_rgba(244,63,94,0.55)]'
+                : `${st.border} ${st.badgeBg} ${st.glow}`
               : 'border-slate-800 bg-slate-900/70 text-slate-400'
           }`}
         >
-          {privateState.eliminated
-            ? 'Eliminated — spectating'
-            : privateState.isMyTurn
-            ? publicState.inCheck
-              ? `CHECK! Your turn (${myMeta.name})`
-              : `Your turn (${myMeta.name} • Bottom)`
-            : `${CHESS4_META[publicState.turn].name}'s turn…`}
-          {allyPlayer && (
-            <span className="ml-1.5 text-[10px] opacity-80">• Ally: {allyPlayer.name}</span>
+          {privateState.isMyTurn && !privateState.eliminated && (
+            <span
+              className={`h-2 w-2 shrink-0 animate-pulse rounded-full ${
+                publicState.inCheck ? 'bg-rose-300 shadow-[0_0_8px_#fda4af]' : st.dot
+              }`}
+            />
           )}
+          <span className="truncate">
+            {privateState.eliminated
+              ? 'Eliminated — spectating'
+              : privateState.isMyTurn
+              ? publicState.inCheck
+                ? `CHECK! YOUR TURN (${myMeta.name})`
+                : `YOUR TURN (${myMeta.name} • Bottom)`
+              : `${CHESS4_META[publicState.turn].name}'s turn…`}
+            {allyPlayer && (
+              <span className="ml-1.5 text-[10px] opacity-80">• Ally: {allyPlayer.name}</span>
+            )}
+          </span>
         </div>
         <button
           type="button"
@@ -381,7 +432,15 @@ export const Chess4PControllerView: React.FC<{
       </div>
 
       {/* Rotated 14x14 Cross Board with optional touch-pan zoom */}
-      <div className="mx-auto min-h-0 min-w-0 w-full flex-1 overflow-auto rounded-2xl border-2 border-amber-800/70 bg-slate-950 p-1 touch-pan-x touch-pan-y">
+      <div
+        className={`mx-auto min-h-0 min-w-0 w-full flex-1 overflow-auto rounded-2xl border-[3px] bg-slate-950 p-1 touch-pan-x touch-pan-y transition-all duration-300 ${
+          privateState.isMyTurn && !privateState.eliminated
+            ? publicState.inCheck
+              ? 'border-rose-400 shadow-[0_0_28px_rgba(244,63,94,0.55)]'
+              : `${st.border} ${st.glow}`
+            : 'border-amber-800/70'
+        }`}
+      >
         <div
           className={`mx-auto grid aspect-square ${zoomed ? 'w-[620px]' : 'w-full max-w-[420px] landscape:max-w-[min(420px,calc(100dvh_-_130px))]'}`}
           style={{
@@ -401,9 +460,12 @@ export const Chess4PControllerView: React.FC<{
               const isTarget =
                 privateState.highlightLegal &&
                 validTargets.some((m) => m.to.r === r && m.to.c === c);
-              const isLast =
-                (publicState.lastMove?.from.r === r && publicState.lastMove?.from.c === c) ||
-                (publicState.lastMove?.to.r === r && publicState.lastMove?.to.c === c);
+              const isFrom =
+                publicState.lastMove?.from.r === r && publicState.lastMove?.from.c === c;
+              const isTo =
+                publicState.lastMove?.to.r === r && publicState.lastMove?.to.c === c;
+              const isKingCheck =
+                publicState.inCheck && piece && !piece.dead && piece.kind === 'k' && piece.color === publicState.turn;
 
               return (
                 <button
@@ -412,16 +474,25 @@ export const Chess4PControllerView: React.FC<{
                   onClick={() => handleTap(r, c)}
                   className={`relative flex items-center justify-center touch-manipulation ${
                     isSel
-                      ? 'bg-cyan-400/75'
-                      : isLast
+                      ? 'bg-cyan-400/75 ring-2 ring-inset ring-cyan-100'
+                      : isKingCheck
+                      ? 'animate-pulse bg-rose-600/85 ring-2 ring-inset ring-rose-200'
+                      : isTo
                       ? isLight
-                        ? 'bg-amber-300/80'
-                        : 'bg-amber-600/75'
+                        ? 'bg-amber-300/95 ring-2 ring-inset ring-amber-500 shadow-[inset_0_0_10px_rgba(251,191,36,0.75)]'
+                        : 'bg-amber-500/90 ring-2 ring-inset ring-amber-200 shadow-[inset_0_0_10px_rgba(253,230,138,0.6)]'
+                      : isFrom
+                      ? isLight
+                        ? 'bg-amber-200/80 ring-1 ring-inset ring-amber-500/70'
+                        : 'bg-amber-700/75 ring-1 ring-inset ring-amber-300/60'
                       : isLight
                       ? 'bg-[#e6dac3]'
                       : 'bg-[#5c4334]'
                   }`}
                 >
+                  {isFrom && !piece && (
+                    <span className="pointer-events-none h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]" />
+                  )}
                   {isTarget && (
                     <span
                       className={`pointer-events-none absolute rounded-full ${
@@ -474,8 +545,13 @@ export const Chess4PControllerView: React.FC<{
         </div>
       )}
 
-      <div className="shrink-0 truncate text-center font-mono text-[11px] text-slate-400 landscape:text-[10px]">
-        {publicState.scores[myColor]} pts • {publicState.lastEventText}
+      <div className="flex shrink-0 items-center justify-center gap-2 overflow-hidden font-mono text-[11px] text-slate-400 landscape:text-[10px]">
+        {latest4PMove && (
+          <span className="shrink-0 rounded-md border border-amber-300/70 bg-amber-400/20 px-2 py-0.5 font-bold text-amber-200 shadow-[0_0_10px_rgba(251,191,36,0.3)]">
+            Last: {latest4PMove}
+          </span>
+        )}
+        <span className="truncate">{publicState.scores[myColor]} pts • {publicState.lastEventText}</span>
       </div>
     </div>
   );

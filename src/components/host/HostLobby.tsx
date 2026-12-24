@@ -1,8 +1,22 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
-import { Bot, Clock, Crown, Play, Plus, Trophy, Users, Volume2, VolumeX, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  Bot,
+  ChevronLeft,
+  ChevronRight,
+  Crown,
+  Play,
+  Plus,
+  Sparkles,
+  Trophy,
+  Users,
+  Volume2,
+  VolumeX,
+  X
+} from 'lucide-react';
 import { GAME_CATALOG } from '../../../shared/catalog.ts';
-import { COMING_SOON_GAMES, getGameCoverUrl } from '../../../shared/comingSoon.ts';
+import { getGameCoverUrl } from '../../../shared/comingSoon.ts';
 import type { ClientMessage, Player, RoomMeta } from '../../../shared/protocol.ts';
 import { hostAudio } from '../../lib/audio.ts';
 
@@ -14,6 +28,21 @@ interface HostLobbyProps {
   onUnlockAudio: () => void;
 }
 
+export const FLAGSHIP_GAME_IDS = [
+  'crossfire-protocol',
+  'zombie-siege',
+  'bomb-tag',
+  'exploding-babes',
+  'monopoly-deal',
+  'uno',
+  'codenames',
+  'ludo'
+] as const;
+
+const FLAGSHIP_SET = new Set<string>(FLAGSHIP_GAME_IDS);
+
+type ShelfId = 'featured' | 'classics' | 'all';
+
 export const HostLobby: React.FC<HostLobbyProps> = ({
   meta,
   players,
@@ -22,25 +51,92 @@ export const HostLobby: React.FC<HostLobbyProps> = ({
   onUnlockAudio
 }) => {
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
+  const [qrExpanded, setQrExpanded] = useState<boolean>(false);
   const [muted, setMuted] = useState<boolean>(() => hostAudio.isMuted());
-  const [filter, setFilter] = useState<'all' | 'fits' | 'board' | 'card' | 'social' | 'party'>('all');
+  const [shelf, setShelf] = useState<ShelfId>(() =>
+    FLAGSHIP_SET.has(meta.selectedGameId) ? 'featured' : 'classics'
+  );
 
   const joinUrl = `${window.location.origin}/?code=${meta.code}`;
-  const selectedGame =
-    GAME_CATALOG.find((g) => g.id === meta.selectedGameId) ?? GAME_CATALOG[0];
   const connectedCount = players.filter((p) => p.connected).length;
-  const filteredGames = GAME_CATALOG.filter((g) => {
-    if (filter === 'all') return true;
-    if (filter === 'fits') return connectedCount >= g.minPlayers && connectedCount <= g.maxPlayers;
-    return g.category === filter;
-  });
+
+  const featuredGames = useMemo(
+    () =>
+      FLAGSHIP_GAME_IDS.map((id) => GAME_CATALOG.find((g) => g.id === id)).filter(
+        (g): g is NonNullable<typeof g> => Boolean(g)
+      ),
+    []
+  );
+  const classicGames = useMemo(
+    () => GAME_CATALOG.filter((g) => !FLAGSHIP_SET.has(g.id)),
+    []
+  );
+
+  const activeShelfGames =
+    shelf === 'featured'
+      ? featuredGames
+      : shelf === 'classics'
+      ? classicGames
+      : GAME_CATALOG;
+
+  const selectedGame =
+    GAME_CATALOG.find((g) => g.id === meta.selectedGameId) ?? featuredGames[0] ?? GAME_CATALOG[0];
+
+  // Auto-follow if VIP selects a game on the other shelf from their phone
+  useEffect(() => {
+    if (shelf === 'featured' && !FLAGSHIP_SET.has(meta.selectedGameId)) {
+      setShelf('classics');
+    } else if (shelf === 'classics' && FLAGSHIP_SET.has(meta.selectedGameId)) {
+      setShelf('featured');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meta.selectedGameId]);
+
+  const activeIdx = Math.max(
+    0,
+    activeShelfGames.findIndex((g) => g.id === selectedGame.id)
+  );
+  const prevGame =
+    activeShelfGames[(activeIdx - 1 + activeShelfGames.length) % activeShelfGames.length];
+  const nextGame = activeShelfGames[(activeIdx + 1) % activeShelfGames.length];
+
   const canStart =
     connectedCount >= selectedGame.minPlayers &&
     connectedCount <= selectedGame.maxPlayers;
 
+  const selectGame = async (gameId: string) => {
+    await onUnlockAudio();
+    send({ type: 'SELECT_GAME', gameId });
+  };
+
+  const stepCarousel = (delta: -1 | 1) => {
+    if (activeShelfGames.length === 0) return;
+    const nextIdx = (activeIdx + delta + activeShelfGames.length) % activeShelfGames.length;
+    void selectGame(activeShelfGames[nextIdx].id);
+  };
+
+  // Keyboard Left/Right arrows steer the Hero Carousel directly on PC/TV remotes
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (qrExpanded) {
+        if (e.key === 'Escape') setQrExpanded(false);
+        return;
+      }
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepCarousel(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepCarousel(1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   useEffect(() => {
     QRCode.toDataURL(joinUrl, {
-      width: 320,
+      width: 360,
       margin: 2,
       color: { dark: '#070910', light: '#f8fafc' }
     })
@@ -55,348 +151,438 @@ export const HostLobby: React.FC<HostLobbyProps> = ({
     setMuted(next);
   };
 
+  const switchShelf = (nextShelf: ShelfId) => {
+    setShelf(nextShelf);
+    const list =
+      nextShelf === 'featured'
+        ? featuredGames
+        : nextShelf === 'classics'
+        ? classicGames
+        : GAME_CATALOG;
+    if (!list.some((g) => g.id === selectedGame.id) && list[0]) {
+      void selectGame(list[0].id);
+    }
+  };
+
+  const accent = selectedGame.accentColor;
+
   return (
-    <div className="grid h-full grid-cols-1 gap-6 lg:grid-cols-12">
-      {/* Left Column: Room Code + QR + Players */}
-      <div className="flex flex-col justify-between gap-5 rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-card lg:col-span-4">
-        <div>
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-slate-300">Join on a phone</p>
-            <button
-              data-tv-focus
-              onClick={toggleMute}
-              className="tactile-btn rounded-xl border border-slate-700 bg-slate-800/80 p-2.5 text-slate-200 hover:border-cyan-400"
-              title={muted ? 'Unmute TV Audio' : 'Mute TV Audio'}
-            >
-              {muted ? <VolumeX className="h-5 w-5 text-rose-400" /> : <Volume2 className="h-5 w-5 text-cyan-300" />}
-            </button>
-          </div>
+    <div className="relative flex h-full min-h-[calc(100vh-5rem)] w-full flex-col justify-between overflow-hidden rounded-[2rem] border border-white/10 bg-[#05070e] shadow-[0_32px_90px_rgba(0,0,0,0.85)]">
+      {/* FULL-BLEED THEATRICAL BACKDROP CROSSFADING TO SELECTED GAME */}
+      <AnimatePresence mode="sync">
+        <motion.div
+          key={selectedGame.id}
+          initial={{ opacity: 0, scale: 1.05 }}
+          animate={{ opacity: 1, scale: 1.02 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.45, ease: 'easeOut' }}
+          className="pointer-events-none absolute inset-0"
+        >
+          <img
+            src={getGameCoverUrl(selectedGame.id)}
+            alt=""
+            aria-hidden="true"
+            className="h-full w-full object-cover opacity-40 blur-md"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background: `radial-gradient(circle at 50% 38%, ${accent}38 0%, rgba(5,7,14,0.55) 45%, rgba(5,7,14,0.96) 92%)`
+            }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#05070e]/75 via-transparent to-[#05070e]/95" />
+        </motion.div>
+      </AnimatePresence>
 
-          {!audioUnlocked && (
-            <button
-              data-tv-focus
-              autoFocus
-              onClick={onUnlockAudio}
-              className="tactile-btn mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-400/60 bg-amber-400/15 px-4 py-3 font-display text-base font-bold text-amber-200 shadow-neon hover:bg-amber-400/25"
-            >
-              <Volume2 className="h-5 w-5" />
-              Enable TV sound
-            </button>
-          )}
-
-          <div className="mt-5 flex flex-col items-center rounded-2xl border border-slate-800 bg-slate-950/80 p-5 text-center">
-            <p className="text-xs text-slate-400">
-              {window.location.host}
-            </p>
-            <div className="mt-2 font-mono text-6xl font-extrabold tracking-[0.22em] text-white">
-              {meta.code}
-            </div>
-            {qrDataUrl && (
-              <div className="mt-4 overflow-hidden rounded-2xl border-4 border-white bg-white p-1.5">
-                <img src={qrDataUrl} alt={`Join ${meta.code}`} className="h-44 w-44" />
-              </div>
-            )}
-          </div>
+      {/* TOP BAR: Shelf Switcher + Floating Join Pill & Controls */}
+      <div className="relative z-20 flex flex-wrap items-center justify-between gap-4 px-5 pt-4 sm:px-7">
+        {/* Curated Shelf Toggle */}
+        <div className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-slate-950/65 p-1 backdrop-blur-xl">
+          {(
+            [
+              { id: 'featured', label: `Party Night (${featuredGames.length})`, icon: Sparkles },
+              { id: 'classics', label: `More Games (${classicGames.length})`, icon: null },
+              { id: 'all', label: `All (${GAME_CATALOG.length})`, icon: null }
+            ] as const
+          ).map((tab) => {
+            const active = shelf === tab.id;
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                data-tv-focus
+                onClick={() => switchShelf(tab.id)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 font-display text-xs font-extrabold tracking-wide transition-all ${
+                  active
+                    ? 'text-slate-950 shadow-lg'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+                style={{
+                  backgroundColor: active ? accent : undefined
+                }}
+              >
+                {Icon && <Icon className="h-3.5 w-3.5" />}
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Connected Players */}
-        <div>
-          <div className="mb-3 flex items-center justify-between text-sm text-slate-400">
-            <span className="flex items-center gap-2 font-semibold text-slate-200">
-              <Users className="h-4 w-4 text-cyan-400" />
-              Players ({connectedCount})
-            </span>
-            <div className="flex items-center gap-2">
-              <span>
-                Needs {selectedGame.minPlayers}–{selectedGame.maxPlayers}
-              </span>
-              {players.length < Math.min(12, selectedGame.maxPlayers) && (
-                <button
-                  type="button"
-                  data-tv-focus
-                  onClick={() => send({ type: 'ADD_BOT' })}
-                  className="inline-flex items-center gap-1 rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 font-mono text-xs font-bold text-cyan-200 hover:bg-cyan-500/25"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Bot
-                </button>
-              )}
-            </div>
-          </div>
-
-          {players.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-700/80 bg-slate-950/40 px-4 py-6 text-center text-sm text-slate-400">
-              Waiting for a player to join. The first player can choose and start the game.
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-2.5">
-              {players.map((p) => {
-                const isVip = p.id === meta.vipPlayerId;
-                return (
-                  <div
-                    key={p.id}
-                    className={`flex items-center gap-2 rounded-2xl border px-3.5 py-2 transition-opacity ${
-                      p.connected ? 'opacity-100' : 'opacity-40'
-                    }`}
-                    style={{
-                      borderColor: `${p.color}88`,
-                      backgroundColor: `${p.color}18`
-                    }}
-                  >
-                    <span className="text-xl">{p.avatar}</span>
-                    <span className="font-display text-base font-bold text-white">
-                      {p.name}
-                    </span>
-                    {p.isBot && (
-                      <span className="inline-flex items-center gap-1 rounded bg-slate-900/90 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-cyan-300">
-                        <Bot className="h-3 w-3" />
-                        {p.botPersonality ?? 'BOT'}
-                      </span>
-                    )}
-                    {isVip && (
-                      <Crown className="h-4 w-4 text-amber-400" aria-label="VIP" />
-                    )}
-                    {(meta.winsByPlayer?.[p.id] ?? 0) > 0 && (
-                      <span className="inline-flex items-center gap-0.5 rounded bg-amber-400/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
-                        <Trophy className="h-3 w-3" />
-                        {meta.winsByPlayer![p.id]}
-                      </span>
-                    )}
-                    {p.isBot && (
-                      <button
-                        type="button"
-                        onClick={() => send({ type: 'REMOVE_BOT', botId: p.id })}
-                        className="rounded-full p-0.5 text-slate-400 hover:bg-rose-500/20 hover:text-rose-300"
-                        title={`Remove ${p.name}`}
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+        {/* Floating Top-Right Join Code + Mini QR + Audio */}
+        <div className="flex items-center gap-2.5">
+          {!audioUnlocked && (
+            <button
+              type="button"
+              data-tv-focus
+              onClick={onUnlockAudio}
+              className="tactile-btn inline-flex items-center gap-1.5 rounded-full border border-amber-400/60 bg-amber-400/20 px-4 py-2 font-display text-xs font-extrabold text-amber-200 backdrop-blur-xl hover:bg-amber-400/30"
+            >
+              <Volume2 className="h-4 w-4" />
+              Enable Sound
+            </button>
           )}
-          {players.some((p) => p.isBot) && (
-            <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-950/65 px-3 py-2">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Bot Skill
-              </span>
-              <div className="flex gap-1">
-                {(['easy', 'normal', 'smart'] as const).map((lvl) => {
-                  const active = (meta.botDifficulty ?? 'normal') === lvl;
-                  return (
-                    <button
-                      key={lvl}
-                      type="button"
-                      data-tv-focus
-                      onClick={() => send({ type: 'SET_BOT_DIFFICULTY', difficulty: lvl })}
-                      className={`rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold uppercase transition ${
-                        active
-                          ? 'bg-cyan-400 text-slate-950'
-                          : 'bg-slate-900 text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      {lvl}
-                    </button>
-                  );
-                })}
+
+          <button
+            type="button"
+            data-tv-focus
+            onClick={toggleMute}
+            className="tactile-btn flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-slate-950/65 text-slate-200 backdrop-blur-xl hover:border-white/40"
+            title={muted ? 'Unmute TV Audio' : 'Mute TV Audio'}
+          >
+            {muted ? <VolumeX className="h-4 w-4 text-rose-400" /> : <Volume2 className="h-4 w-4 text-cyan-300" />}
+          </button>
+
+          <button
+            type="button"
+            data-tv-focus
+            onClick={() => setQrExpanded(true)}
+            className="tactile-btn flex items-center gap-3 rounded-full border border-white/20 bg-slate-950/75 py-1.5 pl-4 pr-2 backdrop-blur-xl transition hover:border-white/50"
+            title="Expand QR Code"
+          >
+            <div className="text-right leading-tight">
+              <div className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-slate-400">
+                {window.location.host}
+              </div>
+              <div className="font-mono text-xl font-black tracking-[0.2em] text-white">
+                {meta.code}
               </div>
             </div>
-          )}
+            {qrDataUrl && (
+              <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border-2 border-white bg-white p-0.5">
+                <img src={qrDataUrl} alt={`Join ${meta.code}`} className="h-full w-full" />
+              </div>
+            )}
+          </button>
         </div>
       </div>
 
-      {/* Right Column: Game Catalog & Start */}
-      <div className="flex flex-col justify-between gap-5 rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-card lg:col-span-8">
-        <div>
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="font-display text-3xl font-bold tracking-tight text-white">
-                Choose a game
-              </h2>
-              <p className="mt-1 text-sm text-slate-400">
-                The first player can change the game and rules from their phone. You can also use the TV remote.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  { id: 'all', label: `All (${GAME_CATALOG.length})` },
-                  { id: 'fits', label: `Fits ${connectedCount}P` },
-                  { id: 'board', label: 'Board' },
-                  { id: 'card', label: 'Card' },
-                  { id: 'social', label: 'Social' },
-                  { id: 'party', label: 'Action' }
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  data-tv-focus
-                  onClick={() => setFilter(tab.id)}
-                  className={`rounded-xl px-3 py-1.5 font-mono text-xs font-bold transition ${
-                    filter === tab.id
-                      ? 'bg-cyan-400 text-slate-950'
-                      : 'border border-slate-700 bg-slate-950/70 text-slate-300 hover:border-cyan-400/60'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
+      {/* CENTER HERO CAROUSEL STAGE */}
+      <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-4 px-4 py-3 sm:px-8">
+        <div className="relative flex w-full max-w-[1400px] items-center justify-center gap-4 sm:gap-7">
+          {/* Left Arrow */}
+          <button
+            type="button"
+            data-tv-focus
+            onClick={() => stepCarousel(-1)}
+            aria-label="Previous game"
+            className="tactile-btn z-20 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/20 bg-slate-950/70 text-white backdrop-blur-xl transition hover:scale-105 hover:border-white/60 sm:h-14 sm:w-14"
+          >
+            <ChevronLeft className="h-7 w-7" />
+          </button>
 
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            {filteredGames.length === 0 ? (
-              <div className="col-span-full rounded-2xl border border-dashed border-slate-700 bg-slate-950/50 py-8 text-center text-sm text-slate-400">
-                No games match this filter right now. Add a bot or switch back to All.
+          {/* Peeking Previous Card */}
+          {activeShelfGames.length > 1 && prevGame && (
+            <button
+              type="button"
+              onClick={() => void selectGame(prevGame.id)}
+              className="group relative hidden aspect-[16/9] w-[20%] shrink-0 overflow-hidden rounded-3xl border border-white/15 bg-slate-950 opacity-50 transition-all duration-300 hover:scale-[1.03] hover:opacity-85 lg:block"
+              style={{ transform: 'perspective(900px) rotateY(10deg) scale(0.9)' }}
+            >
+              <img
+                src={getGameCoverUrl(prevGame.id)}
+                alt={prevGame.name}
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/25 to-transparent" />
+              <div className="absolute inset-x-3 bottom-3 truncate text-left font-display text-sm font-extrabold text-white/90">
+                {prevGame.name}
               </div>
-            ) : (
-              filteredGames.map((game) => {
-              const active = game.id === selectedGame.id;
-              return (
-                <button
-                  key={game.id}
-                  data-tv-focus
-                  onClick={async () => {
-                    await onUnlockAudio();
-                    send({ type: 'SELECT_GAME', gameId: game.id });
-                  }}
-                  className={`tactile-btn group relative flex aspect-[16/11] flex-col justify-between overflow-hidden rounded-2xl border bg-slate-950 p-3 text-left transition-all ${
-                    active
-                      ? 'ring-2 ring-offset-2 ring-offset-slate-900 shadow-neon'
-                      : 'border-slate-800 hover:border-slate-500'
-                  }`}
-                  style={{
-                    borderColor: active ? game.accentColor : undefined,
-                    boxShadow: active ? `0 0 22px ${game.accentColor}44` : undefined
-                  }}
-                >
-                  <img
-                    src={getGameCoverUrl(game.id)}
-                    alt={game.name}
-                    loading="eager"
-                    className={`absolute inset-0 h-full w-full object-cover transition-transform duration-300 ${
-                      active ? 'scale-105 opacity-95' : 'opacity-80 group-hover:scale-105 group-hover:opacity-95'
-                    }`}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/55 to-slate-950/20" />
+            </button>
+          )}
 
-                  <div className="relative z-10 flex items-center justify-between gap-1.5">
-                    <span
-                      className="rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-950 shadow"
-                      style={{ backgroundColor: game.accentColor }}
-                    >
-                      {game.category}
-                    </span>
-                    <span className="rounded-md bg-slate-950/80 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-200 backdrop-blur-sm">
-                      {game.minPlayers}–{game.maxPlayers}P
-                    </span>
-                  </div>
-
-                  <div className="relative z-10">
-                    <h3 className="font-display text-sm font-extrabold leading-tight text-white drop-shadow">
-                      {game.name}
-                    </h3>
-                    <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-300/90 drop-shadow">
-                      {game.tagline}
-                    </p>
-                  </div>
-                </button>
-              );
-              })
-            )}
-          </div>
-
-          {/* Coming Soon Shelf */}
-          <div className="mt-5">
-            <div className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-400">
-              <Clock className="h-3.5 w-3.5 text-cyan-400" />
-              Coming Soon
-            </div>
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-              {COMING_SOON_GAMES.map((game) => (
-                <div
-                  key={game.id}
-                  aria-disabled="true"
-                  className="relative flex aspect-[16/9] flex-col justify-between overflow-hidden rounded-2xl border border-dashed border-slate-700/80 bg-slate-950 p-3 text-left opacity-85"
-                >
-                  <img
-                    src={game.coverUrl}
-                    alt={game.name}
-                    loading="lazy"
-                    className="absolute inset-0 h-full w-full object-cover opacity-50 saturate-75"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/65 to-slate-950/35" />
-
-                  <div className="relative z-10 flex items-center justify-between gap-1.5">
-                    <span className="inline-flex items-center gap-1 rounded-md border border-slate-500/40 bg-slate-950/85 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-200 backdrop-blur-sm">
-                      <Clock className="h-2.5 w-2.5 text-amber-300" />
-                      Soon
-                    </span>
-                    <span className="rounded-md bg-slate-950/75 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
-                      {game.minPlayers}–{game.maxPlayers}P
-                    </span>
-                  </div>
-
-                  <div className="relative z-10">
-                    <h3 className="font-display text-sm font-bold leading-tight text-white">
-                      {game.name}
-                    </h3>
-                    <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-300/85">
-                      {game.tagline}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Footer Launch Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-950/75 p-4">
-          <div className="flex max-w-xl items-center gap-4">
-            <div className="hidden h-16 w-28 shrink-0 overflow-hidden rounded-xl border border-slate-700/80 bg-slate-900 sm:block">
+          {/* GIANT FOCUSED HERO CARD */}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={selectedGame.id}
+              initial={{ opacity: 0.4, scale: 0.94, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0.3, scale: 0.95, y: -6 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+              className="relative aspect-[16/9] w-full max-w-[680px] overflow-hidden rounded-[2rem] border-2 bg-slate-950 lg:w-[50%]"
+              style={{
+                borderColor: accent,
+                boxShadow: `0 0 65px ${accent}55, 0 28px 70px rgba(0,0,0,0.85)`
+              }}
+            >
               <img
                 src={getGameCoverUrl(selectedGame.id)}
                 alt={selectedGame.name}
                 className="h-full w-full object-cover"
               />
-            </div>
-            <div>
-              <div className="text-xs font-mono uppercase tracking-wider text-slate-400">
-                {selectedGame.minPlayers}–{selectedGame.maxPlayers} players
-              </div>
-              <div className="font-display text-xl font-bold text-white">
-                {selectedGame.name}
-              </div>
-              <p className="mt-0.5 line-clamp-1 text-xs text-slate-400">{selectedGame.description}</p>
-            </div>
-          </div>
+              <div
+                className="absolute inset-0"
+                style={{
+                  background: `linear-gradient(to top, rgba(5,7,14,0.92) 0%, rgba(5,7,14,0.22) 48%, rgba(5,7,14,0.08) 100%)`
+                }}
+              />
 
+              {/* Top Badges inside Hero Card */}
+              <div className="absolute inset-x-5 top-4 flex items-center justify-between gap-2">
+                <span
+                  className="rounded-full px-3 py-1 font-mono text-[11px] font-black uppercase tracking-widest text-slate-950 shadow-lg"
+                  style={{ backgroundColor: accent }}
+                >
+                  {selectedGame.category === 'party' ? 'Action' : selectedGame.category}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/75 px-3 py-1 font-mono text-xs font-bold text-white backdrop-blur-md">
+                  <Users className="h-3.5 w-3.5" style={{ color: accent }} />
+                  {selectedGame.minPlayers}–{selectedGame.maxPlayers} Players
+                </span>
+              </div>
+
+              {/* Hero Title & Tagline Overlay */}
+              <div className="absolute inset-x-6 bottom-5">
+                <h1 className="font-display text-3xl font-black tracking-tight text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)] sm:text-5xl">
+                  {selectedGame.name}
+                </h1>
+                <p className="mt-1.5 line-clamp-2 max-w-xl text-sm font-medium text-slate-200 drop-shadow sm:text-base">
+                  {selectedGame.tagline}
+                </p>
+              </div>
+            </motion.div>
+          </AnimatePresence>
+
+          {/* Peeking Next Card */}
+          {activeShelfGames.length > 1 && nextGame && (
+            <button
+              type="button"
+              onClick={() => void selectGame(nextGame.id)}
+              className="group relative hidden aspect-[16/9] w-[20%] shrink-0 overflow-hidden rounded-3xl border border-white/15 bg-slate-950 opacity-50 transition-all duration-300 hover:scale-[1.03] hover:opacity-85 lg:block"
+              style={{ transform: 'perspective(900px) rotateY(-10deg) scale(0.9)' }}
+            >
+              <img
+                src={getGameCoverUrl(nextGame.id)}
+                alt={nextGame.name}
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/25 to-transparent" />
+              <div className="absolute inset-x-3 bottom-3 truncate text-left font-display text-sm font-extrabold text-white/90">
+                {nextGame.name}
+              </div>
+            </button>
+          )}
+
+          {/* Right Arrow */}
           <button
+            type="button"
+            data-tv-focus
+            onClick={() => stepCarousel(1)}
+            aria-label="Next game"
+            className="tactile-btn z-20 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/20 bg-slate-950/70 text-white backdrop-blur-xl transition hover:scale-105 hover:border-white/60 sm:h-14 sm:w-14"
+          >
+            <ChevronRight className="h-7 w-7" />
+          </button>
+        </div>
+
+        {/* Dot / Mini-Strip Position Indicator */}
+        <div className="flex flex-wrap items-center justify-center gap-1.5">
+          {activeShelfGames.map((g) => {
+            const active = g.id === selectedGame.id;
+            return (
+              <button
+                key={g.id}
+                type="button"
+                aria-label={g.name}
+                title={g.name}
+                onClick={() => void selectGame(g.id)}
+                className={`h-2 rounded-full transition-all duration-300 ${
+                  active ? 'w-8' : 'w-2 bg-white/25 hover:bg-white/55'
+                }`}
+                style={{ backgroundColor: active ? accent : undefined }}
+              />
+            );
+          })}
+        </div>
+
+        {/* GIANT PLAY ACTION CTA */}
+        <div className="flex flex-col items-center gap-2 pt-1">
+          <button
+            type="button"
             data-tv-focus
             disabled={!canStart}
             onClick={async () => {
               await onUnlockAudio();
               send({ type: 'START_GAME' });
             }}
-            className={`tactile-btn inline-flex items-center gap-2.5 rounded-2xl px-8 py-4 font-display text-xl font-bold transition-all ${
+            className={`tactile-btn inline-flex items-center gap-3 rounded-full px-12 py-4 font-display text-2xl font-black tracking-wide transition-all ${
               canStart
-                ? 'bg-emerald-400 text-slate-950 shadow-neon hover:bg-emerald-300'
-                : 'cursor-not-allowed bg-slate-800 text-slate-500'
+                ? 'text-slate-950 hover:scale-[1.03]'
+                : 'cursor-not-allowed border border-white/10 bg-slate-900/85 text-slate-400'
             }`}
+            style={{
+              backgroundColor: canStart ? accent : undefined,
+              boxShadow: canStart
+                ? `0 0 36px ${accent}90, 0 12px 30px rgba(0,0,0,0.65)`
+                : undefined
+            }}
           >
-            <Play className="h-6 w-6 fill-current" />
+            <Play className="h-7 w-7 fill-current" />
             {canStart
-              ? 'Start Game'
+              ? 'PLAY NOW'
               : connectedCount < selectedGame.minPlayers
-              ? `Need ${selectedGame.minPlayers - connectedCount} More`
+              ? `Need ${selectedGame.minPlayers - connectedCount} More Player${
+                  selectedGame.minPlayers - connectedCount === 1 ? '' : 's'
+                }`
               : `Max ${selectedGame.maxPlayers} Players`}
           </button>
+          <p className="max-w-2xl text-center text-xs text-slate-300/85 sm:text-sm">
+            {selectedGame.description}
+          </p>
         </div>
       </div>
+
+      {/* BOTTOM FLOATING PLAYER AVATAR DOCK */}
+      <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-slate-950/70 px-5 py-3.5 backdrop-blur-xl sm:px-7">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
+          {players.length === 0 ? (
+            <span className="text-sm font-medium text-slate-300">
+              Scan the QR or enter <strong className="font-mono text-white">{meta.code}</strong> on your phone to join!
+            </span>
+          ) : (
+            players.map((p) => {
+              const isVip = p.id === meta.vipPlayerId;
+              return (
+                <div
+                  key={p.id}
+                  className={`flex items-center gap-2 rounded-full border-2 py-1 pl-1.5 pr-3 transition-opacity ${
+                    p.connected ? 'opacity-100' : 'opacity-40'
+                  }`}
+                  style={{
+                    borderColor: p.color,
+                    backgroundColor: `${p.color}20`,
+                    boxShadow: p.connected ? `0 0 16px ${p.color}33` : undefined
+                  }}
+                >
+                  <span
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-lg shadow-inner"
+                    style={{ backgroundColor: `${p.color}35` }}
+                  >
+                    {p.avatar}
+                  </span>
+                  <span className="font-display text-sm font-extrabold text-white">
+                    {p.name}
+                  </span>
+                  {p.isBot && (
+                    <Bot className="h-3.5 w-3.5 text-cyan-300" aria-label="Bot" />
+                  )}
+                  {isVip && (
+                    <Crown className="h-3.5 w-3.5 text-amber-300" aria-label="VIP" />
+                  )}
+                  {(meta.winsByPlayer?.[p.id] ?? 0) > 0 && (
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-200">
+                      <Trophy className="h-2.5 w-2.5" />
+                      {meta.winsByPlayer![p.id]}
+                    </span>
+                  )}
+                  {p.isBot && (
+                    <button
+                      type="button"
+                      onClick={() => send({ type: 'REMOVE_BOT', botId: p.id })}
+                      className="rounded-full p-0.5 text-slate-300 hover:bg-rose-500/25 hover:text-rose-200"
+                      title={`Remove ${p.name}`}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              );
+            })
+          )}
+
+          {players.length < Math.min(12, selectedGame.maxPlayers) && (
+            <button
+              type="button"
+              data-tv-focus
+              onClick={() => send({ type: 'ADD_BOT' })}
+              className="tactile-btn inline-flex items-center gap-1.5 rounded-full border border-dashed border-white/30 bg-white/5 px-3.5 py-2 font-mono text-xs font-bold text-slate-200 hover:border-cyan-400 hover:text-white"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Bot
+            </button>
+          )}
+        </div>
+
+        {/* Bot Skill Pill (only shown when bots are seated) */}
+        {players.some((p) => p.isBot) && (
+          <div className="flex shrink-0 items-center gap-1 rounded-full border border-white/15 bg-slate-900/90 p-1">
+            {(['easy', 'normal', 'smart'] as const).map((lvl) => {
+              const active = (meta.botDifficulty ?? 'normal') === lvl;
+              return (
+                <button
+                  key={lvl}
+                  type="button"
+                  data-tv-focus
+                  onClick={() => send({ type: 'SET_BOT_DIFFICULTY', difficulty: lvl })}
+                  className={`rounded-full px-3 py-1 font-mono text-[10px] font-bold uppercase transition ${
+                    active ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {lvl}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* EXPANDED QR MODAL */}
+      <AnimatePresence>
+        {qrExpanded && qrDataUrl && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setQrExpanded(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-6 backdrop-blur-md"
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.92, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="flex flex-col items-center rounded-[2rem] border border-white/20 bg-slate-900 p-8 text-center shadow-2xl"
+            >
+              <div className="font-mono text-xs font-bold uppercase tracking-[0.25em] text-slate-400">
+                {window.location.host}
+              </div>
+              <div className="mt-2 font-mono text-6xl font-black tracking-[0.22em] text-white">
+                {meta.code}
+              </div>
+              <div className="mt-5 overflow-hidden rounded-3xl border-8 border-white bg-white p-2">
+                <img src={qrDataUrl} alt={`Join ${meta.code}`} className="h-64 w-64" />
+              </div>
+              <button
+                type="button"
+                onClick={() => setQrExpanded(false)}
+                className="tactile-btn mt-6 rounded-full border border-white/20 bg-slate-800 px-6 py-2.5 font-display text-sm font-bold text-white hover:border-cyan-400"
+              >
+                Close
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Tv, Smartphone, RotateCcw, Clock } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Tv, Smartphone, RotateCcw, Sparkles } from 'lucide-react';
 import { normalizeRoomCode } from '../shared/roomCode.ts';
 import { GAME_CATALOG } from '../shared/catalog.ts';
-import { COMING_SOON_GAMES, getGameCoverUrl } from '../shared/comingSoon.ts';
+import { getGameCoverUrl } from '../shared/comingSoon.ts';
 import {
   getActiveRoomCode,
   getSavedHostSession,
@@ -15,6 +16,7 @@ import { hostAudio } from './lib/audio.ts';
 import { startVersionWatch, triggerSafeReload } from './lib/autoReload.ts';
 import { installTVDpadNavigation } from './lib/dpad.ts';
 import { HostShell } from './components/host/HostShell.tsx';
+import { FLAGSHIP_GAME_IDS } from './components/host/HostLobby.tsx';
 import { JoinScreen } from './components/controller/JoinScreen.tsx';
 import { ControllerShell } from './components/controller/ControllerShell.tsx';
 
@@ -24,9 +26,14 @@ type AppMode =
   | { view: 'HOST'; code: string; hostToken: string }
   | { view: 'CONTROLLER'; code: string; profile: SavedProfile };
 
+const SPOTLIGHT_GAMES = FLAGSHIP_GAME_IDS.map((id) =>
+  GAME_CATALOG.find((g) => g.id === id)
+).filter((g): g is NonNullable<typeof g> => Boolean(g));
+
 export const App: React.FC = () => {
   const [creatingHost, setCreatingHost] = useState(false);
   const [hostErr, setHostErr] = useState<string | null>(null);
+  const [heroIdx, setHeroIdx] = useState(0);
 
   const [mode, setMode] = useState<AppMode>(() => {
     const params = new URLSearchParams(window.location.search);
@@ -66,9 +73,13 @@ export const App: React.FC = () => {
     const stopWatch = startVersionWatch(() => {
       triggerSafeReload('new_deploy_landing');
     });
+    const rot = window.setInterval(() => {
+      setHeroIdx((i) => (i + 1) % SPOTLIGHT_GAMES.length);
+    }, 4500);
     return () => {
       stopDpad();
       stopWatch();
+      window.clearInterval(rot);
     };
   }, [mode.view]);
 
@@ -142,36 +153,77 @@ export const App: React.FC = () => {
   }
 
   const savedHost = getSavedHostSession();
+  const spotlight = SPOTLIGHT_GAMES[heroIdx] ?? GAME_CATALOG[0];
 
   return (
-    <div className="stage-bg flex min-h-screen flex-col items-center justify-center p-6">
-      <div className="w-full max-w-5xl">
-        <div className="text-center">
-          <h1 className="mt-4 font-display text-5xl font-extrabold tracking-tight text-white sm:text-6xl">
-            Party<span className="text-cyan-400">Hub</span>
-          </h1>
-          <p className="mx-auto mt-3 max-w-xl text-base text-slate-400 sm:text-lg">
-            Play party games on your TV. Join from a phone with a four-letter room code.
-          </p>
-        </div>
+    <div className="relative flex min-h-screen flex-col items-center justify-between overflow-hidden bg-[#05070e] p-6 sm:p-10">
+      {/* Rotating Full-Bleed Console Backdrop */}
+      <AnimatePresence mode="sync">
+        <motion.div
+          key={spotlight.id}
+          initial={{ opacity: 0, scale: 1.06 }}
+          animate={{ opacity: 1, scale: 1.01 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.9, ease: 'easeOut' }}
+          className="pointer-events-none absolute inset-0"
+        >
+          <img
+            src={getGameCoverUrl(spotlight.id)}
+            alt=""
+            aria-hidden="true"
+            className="h-full w-full object-cover opacity-35 blur-sm"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background: `radial-gradient(circle at 50% 35%, ${spotlight.accentColor}40 0%, rgba(5,7,14,0.68) 46%, rgba(5,7,14,0.97) 92%)`
+            }}
+          />
+        </motion.div>
+      </AnimatePresence>
 
-        <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2">
+      {/* Main Hero */}
+      <div className="relative z-10 flex w-full max-w-5xl flex-1 flex-col items-center justify-center text-center">
+        <span
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-950/60 px-4 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.22em] backdrop-blur-md"
+          style={{ color: spotlight.accentColor }}
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          Living Room Party Console • {GAME_CATALOG.length} Games
+        </span>
+
+        <h1 className="mt-5 font-display text-6xl font-black tracking-tight text-white drop-shadow-[0_6px_30px_rgba(0,0,0,0.85)] sm:text-7xl">
+          Party<span style={{ color: spotlight.accentColor }}>Hub</span>
+        </h1>
+        <p className="mx-auto mt-3 max-w-xl text-base text-slate-200/85 sm:text-lg">
+          One screen for the room. Phones become the controllers. Pick a game and play in seconds.
+        </p>
+
+        {/* Dual Console Action Cards */}
+        <div className="mt-10 grid w-full max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
           <button
             data-tv-focus
             autoFocus
             disabled={creatingHost}
             onClick={startHostRoom}
-            className="tactile-btn group flex flex-col items-start justify-between rounded-3xl border border-cyan-500/40 bg-slate-900 p-7 text-left shadow-card hover:border-cyan-400"
+            className="tactile-btn group flex items-center gap-5 rounded-3xl border-2 bg-slate-950/75 p-6 text-left backdrop-blur-xl transition hover:scale-[1.02]"
+            style={{
+              borderColor: spotlight.accentColor,
+              boxShadow: `0 0 36px ${spotlight.accentColor}40`
+            }}
           >
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-300">
+            <div
+              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-slate-950 shadow-lg"
+              style={{ backgroundColor: spotlight.accentColor }}
+            >
               <Tv className="h-8 w-8" />
             </div>
-            <div className="mt-6">
-              <h2 className="font-display text-2xl font-bold text-white">
-                {creatingHost ? 'Opening room…' : 'Host on TV or computer'}
+            <div>
+              <h2 className="font-display text-2xl font-black text-white">
+                {creatingHost ? 'Opening…' : 'Host on TV'}
               </h2>
-              <p className="mt-1.5 text-sm text-slate-400">
-                Start a room on this screen. Players can join with the code or QR.
+              <p className="mt-0.5 text-sm text-slate-300">
+                Create a room &amp; show the QR code.
               </p>
             </div>
           </button>
@@ -179,111 +231,83 @@ export const App: React.FC = () => {
           <button
             data-tv-focus
             onClick={() => setMode({ view: 'JOIN' })}
-            className="tactile-btn group flex flex-col items-start justify-between rounded-3xl border border-slate-700 bg-slate-900 p-7 text-left shadow-card hover:border-cyan-400"
+            className="tactile-btn group flex items-center gap-5 rounded-3xl border-2 border-white/20 bg-slate-950/75 p-6 text-left backdrop-blur-xl transition hover:scale-[1.02] hover:border-white/55"
           >
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-300">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-white">
               <Smartphone className="h-8 w-8" />
             </div>
-            <div className="mt-6">
-              <h2 className="font-display text-2xl font-bold text-white">
-                Join on your phone
+            <div>
+              <h2 className="font-display text-2xl font-black text-white">
+                Join Room
               </h2>
-              <p className="mt-1.5 text-sm text-slate-400">
-                Enter a room code to play, vote, draw, and manage your cards.
+              <p className="mt-0.5 text-sm text-slate-300">
+                Enter the 4-letter code on your phone.
               </p>
             </div>
           </button>
         </div>
 
         {savedHost && (
-          <div className="mt-6 flex justify-center">
-            <button
-              data-tv-focus
-              onClick={() => {
-                window.history.replaceState({}, '', `/host/${savedHost.code}`);
-                setMode({
-                  view: 'HOST',
-                  code: savedHost.code,
-                  hostToken: savedHost.hostToken
-                });
-              }}
-              className="inline-flex items-center gap-2 rounded-2xl border border-slate-700 bg-slate-900/80 px-5 py-2.5 text-sm font-semibold text-slate-300 hover:border-cyan-400 hover:text-white"
-            >
-              <RotateCcw className="h-4 w-4 text-cyan-400" />
-              Resume Host Room {savedHost.code}
-            </button>
-          </div>
+          <button
+            data-tv-focus
+            onClick={() => {
+              window.history.replaceState({}, '', `/host/${savedHost.code}`);
+              setMode({
+                view: 'HOST',
+                code: savedHost.code,
+                hostToken: savedHost.hostToken
+              });
+            }}
+            className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-950/70 px-5 py-2 text-sm font-semibold text-slate-200 backdrop-blur-md hover:border-cyan-400 hover:text-white"
+          >
+            <RotateCcw className="h-4 w-4 text-cyan-400" />
+            Resume Room {savedHost.code}
+          </button>
         )}
 
         {hostErr && (
           <p className="mt-4 text-center text-sm text-rose-400">{hostErr}</p>
         )}
+      </div>
 
-        {/* Game Lineup Showcase */}
-        <div className="mt-12 space-y-5">
-          <div className="flex flex-wrap items-end justify-between gap-2 px-1">
-            <div>
-              <h2 className="font-display text-xl font-extrabold text-white">
-                {GAME_CATALOG.length} Games Ready to Play
-              </h2>
-              <p className="text-xs text-slate-400">
-                Plus {COMING_SOON_GAMES.length} upcoming titles in the pipeline
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
-            {GAME_CATALOG.map((game) => (
-              <div
+      {/* Bottom Featured Carousel Strip */}
+      <div className="relative z-10 mt-8 w-full max-w-6xl">
+        <div className="mb-2.5 flex items-center justify-between px-1">
+          <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-slate-300">
+            Featured Tonight
+          </span>
+          <span className="font-mono text-[11px] text-slate-400">
+            + {GAME_CATALOG.length - SPOTLIGHT_GAMES.length} classic &amp; box games inside
+          </span>
+        </div>
+        <div className="flex gap-3 overflow-x-auto pb-2">
+          {SPOTLIGHT_GAMES.map((game, idx) => {
+            const active = idx === heroIdx;
+            return (
+              <button
                 key={game.id}
-                className="group relative aspect-[16/10] overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 shadow-card"
+                type="button"
+                onClick={() => setHeroIdx(idx)}
+                className={`group relative aspect-[16/9] w-44 shrink-0 overflow-hidden rounded-2xl border-2 transition-all sm:w-52 ${
+                  active ? 'scale-[1.03] opacity-100' : 'border-white/10 opacity-65 hover:opacity-100'
+                }`}
+                style={{
+                  borderColor: active ? game.accentColor : undefined,
+                  boxShadow: active ? `0 0 24px ${game.accentColor}55` : undefined
+                }}
               >
                 <img
                   src={getGameCoverUrl(game.id)}
                   alt={game.name}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  className="h-full w-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 p-2.5">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="truncate font-display text-xs font-extrabold text-white drop-shadow">
-                      {game.name}
-                    </span>
-                    <span className="shrink-0 font-mono text-[10px] text-slate-300">
-                      {game.minPlayers}–{game.maxPlayers}P
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {COMING_SOON_GAMES.map((game) => (
-              <div
-                key={game.id}
-                className="relative aspect-[16/9] overflow-hidden rounded-2xl border border-dashed border-slate-700/80 bg-slate-950 opacity-85"
-              >
-                <img
-                  src={game.coverUrl}
-                  alt={game.name}
-                  loading="lazy"
-                  className="h-full w-full object-cover opacity-50 saturate-75"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 to-slate-950/25" />
-                <div className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-md border border-slate-500/40 bg-slate-950/85 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-amber-200">
-                  <Clock className="h-2.5 w-2.5 text-amber-300" />
-                  Coming Soon
-                </div>
-                <div className="absolute inset-x-0 bottom-0 p-2.5">
-                  <div className="truncate font-display text-xs font-bold text-white">
-                    {game.name}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />
+                <span className="absolute inset-x-2.5 bottom-2 truncate text-left font-display text-xs font-extrabold text-white drop-shadow">
+                  {game.name}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Crosshair,
   Flame,
@@ -40,12 +40,34 @@ const PLANE = 0.68;
 const FOG_DIST = 15;
 const SHADE_STEPS = 30;
 const RELOAD_LOCK_MS = 320;
+const RELOAD_UI_MS = 420;
+const RING_CIRC = 2 * Math.PI * 45;
 const HIT_MARKER_DIRS: [number, number][] = [
   [1, 1],
   [1, -1],
   [-1, 1],
   [-1, -1]
 ];
+
+interface HitMarkerState {
+  start: number;
+  until: number;
+  kill: boolean;
+}
+
+interface KillToastState {
+  id: number;
+  victim: string;
+  streak: number;
+  firstBlood: boolean;
+}
+
+function streakWord(streak: number): string {
+  if (streak >= 5) return 'UNSTOPPABLE';
+  if (streak === 4) return 'RAMPAGE';
+  if (streak === 3) return 'TRIPLE KILL';
+  return 'DOUBLE KILL';
+}
 const MOVE_CODES = new Set([
   'KeyW',
   'KeyA',
@@ -535,6 +557,9 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
   const [firing, setFiring] = useState(false);
   const [ads, setAds] = useState(false);
   const [keysActive, setKeysActive] = useState(false);
+  const [reloading, setReloading] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [killToast, setKillToast] = useState<KillToastState | null>(null);
   const adsRef = useRef(false);
   adsRef.current = ads;
 
@@ -592,12 +617,14 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
   const bobPhaseRef = useRef(0);
   const bobAmpRef = useRef(0);
   const muzzleFlashUntilRef = useRef(0);
-  const hitMarkerUntilRef = useRef(0);
-  const killMarkerUntilRef = useRef(0);
-  const damageFlashUntilRef = useRef(0);
+  const hitMarkerRef = useRef<HitMarkerState>({ start: 0, until: 0, kill: false });
+  const damageDirRef = useRef<{ rel: number; until: number }>({ rel: 0, until: 0 });
   const flashSeedRef = useRef(0);
   const hitFlashRef = useRef<Map<string, number>>(new Map());
   const killBannerRef = useRef<{ text: string; until: number }>({ text: '', until: 0 });
+  const reloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const killToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const killToastIdRef = useRef(0);
   const sizeRef = useRef({ w: 0, h: 0 });
 
   dispatchRef.current = dispatch;
@@ -621,8 +648,19 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
     if (now - lastReloadAtRef.current < RELOAD_LOCK_MS) return;
     lastReloadAtRef.current = now;
     predAmmoRef.current = spec.mag;
+    setReloadKey((k) => k + 1);
+    setReloading(true);
+    if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
+    reloadTimerRef.current = setTimeout(() => setReloading(false), RELOAD_UI_MS);
     triggerHaptic('tap');
     dispatchRef.current({ type: 'RELOAD' });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
+      if (killToastTimerRef.current) clearTimeout(killToastTimerRef.current);
+    };
   }, []);
 
   const selectLoadout = useCallback((id: LoadoutId) => {
@@ -708,15 +746,37 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
     prevAlivePoseRef.current = isAlive;
   }, [privateState.me, privateState.alive, publicState.mapId, publicState.mapName]);
 
+  // Infer the screen-space direction of the nearest attacker for directional damage feedback.
+  const resolveDamageRelAngle = (): number => {
+    const ps = liveRef.current.publicState?.players;
+    const pose = poseRef.current;
+    if (!ps) return 0;
+    let best = Infinity;
+    let rel = 0;
+    for (const id of Object.keys(ps)) {
+      const other = ps[id];
+      if (!other || other.playerId === myIdRef.current || !other.alive) continue;
+      if (!Number.isFinite(other.x) || !Number.isFinite(other.y)) continue;
+      const dx = other.x - pose.x;
+      const dy = other.y - pose.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < best) {
+        best = dist;
+        rel = angleDiff(Math.atan2(dy, dx), pose.angle);
+      }
+    }
+    return rel;
+  };
+
   // Damage, death, and elimination feedback.
   useEffect(() => {
     const now = performance.now();
     if (privateState.alive && privateState.hp < prevHpRef.current) {
-      damageFlashUntilRef.current = now + 420;
+      damageDirRef.current = { rel: resolveDamageRelAngle(), until: now + 540 };
       triggerHaptic('alert');
     }
     if (!privateState.alive && prevAliveFeedbackRef.current) {
-      damageFlashUntilRef.current = now + 650;
+      damageDirRef.current = { rel: resolveDamageRelAngle(), until: now + 760 };
       firingRef.current = false;
       setFiring(false);
       triggerHaptic('alert');
@@ -738,12 +798,34 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
       let victim = 'TARGET';
       if (latest.startsWith(`${me.name} [`)) {
         const idx = latest.indexOf('] ');
-        if (idx >= 0) victim = latest.slice(idx + 2);
+        if (idx >= 0) victim = latest.slice(idx + 2).trim();
       }
-      killBannerRef.current = { text: `ELIMINATED ${victim}`, until: now + 1400 };
+      const totalKills = Object.values(publicState.players).reduce(
+        (sum, p) => sum + (p?.kills ?? 0),
+        0
+      );
+      const streak = privateState.me?.streak ?? 1;
+      killToastIdRef.current += 1;
+      const toastId = killToastIdRef.current;
+      setKillToast({
+        id: toastId,
+        victim,
+        streak,
+        firstBlood: totalKills <= 1
+      });
+      if (killToastTimerRef.current) clearTimeout(killToastTimerRef.current);
+      killToastTimerRef.current = setTimeout(() => {
+        setKillToast((current) => (current && current.id === toastId ? null : current));
+      }, 1750);
     }
     prevKillsRef.current = kills;
-  }, [privateState.me?.kills, publicState.killFeed, me.name]);
+  }, [
+    privateState.me?.kills,
+    privateState.me?.streak,
+    publicState.killFeed,
+    publicState.players,
+    me.name
+  ]);
 
   // Keyboard controls: WASD / arrows move & turn, Space fires, R reloads.
   useEffect(() => {
@@ -922,15 +1004,13 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
         let dmg = spec.damage;
         if (spec.id === 'shotgun' && victimDist > 3.5) dmg = Math.round(dmg * 0.5);
         const isKill = victim.hp - dmg <= 0;
-        hitFlashRef.current.set(victim.playerId, now + (isKill ? 260 : 150));
-        hitMarkerUntilRef.current = now + (isKill ? 480 : 190);
+        hitFlashRef.current.set(victim.playerId, now + (isKill ? 290 : 155));
+        hitMarkerRef.current = {
+          start: now,
+          until: now + (isKill ? 560 : 220),
+          kill: isKill
+        };
         if (isKill) {
-          killMarkerUntilRef.current = now + 760;
-          const info = playersRef.current.find((pl) => pl.id === victim?.playerId);
-          killBannerRef.current = {
-            text: `ELIMINATED ${info?.name ?? 'TARGET'}`,
-            until: now + 1400
-          };
           lastKillHapticAtRef.current = now;
           triggerHaptic('alert');
         } else if (now - lastHitHapticAtRef.current > 130) {
@@ -1027,6 +1107,80 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
           if (until < now) hitFlashRef.current.delete(pid);
         }
       }
+    };
+
+    // Cached screen-space gradients so the 60fps loop never allocates vignette gradients.
+    let fxCacheW = -1;
+    let fxCacheH = -1;
+    let edgeGradCache: CanvasGradient | null = null;
+    let lowHpGradCache: CanvasGradient | null = null;
+    let dmgGradsCache: {
+      left: CanvasGradient;
+      right: CanvasGradient;
+      front: CanvasGradient;
+      back: CanvasGradient;
+    } | null = null;
+
+    const ensureFxGradients = (w: number, h: number) => {
+      if (
+        w === fxCacheW &&
+        h === fxCacheH &&
+        edgeGradCache &&
+        lowHpGradCache &&
+        dmgGradsCache
+      ) {
+        return;
+      }
+      fxCacheW = w;
+      fxCacheH = h;
+      const cx = w / 2;
+      const cy = h / 2;
+      const edge = ctx.createRadialGradient(
+        cx,
+        cy,
+        Math.min(w, h) * 0.42,
+        cx,
+        cy,
+        Math.max(w, h) * 0.78
+      );
+      edge.addColorStop(0, 'rgba(2,6,23,0)');
+      edge.addColorStop(1, 'rgba(2,6,23,0.55)');
+      edgeGradCache = edge;
+
+      const low = ctx.createRadialGradient(
+        cx,
+        cy,
+        Math.min(w, h) * 0.3,
+        cx,
+        cy,
+        Math.max(w, h) * 0.74
+      );
+      low.addColorStop(0, 'rgba(239,68,68,0)');
+      low.addColorStop(0.58, 'rgba(239,68,68,0.05)');
+      low.addColorStop(1, 'rgba(239,68,68,1)');
+      lowHpGradCache = low;
+
+      const left = ctx.createLinearGradient(0, 0, w * 0.56, 0);
+      left.addColorStop(0, 'rgba(239,68,68,1)');
+      left.addColorStop(0.4, 'rgba(239,68,68,0.45)');
+      left.addColorStop(1, 'rgba(239,68,68,0)');
+
+      const right = ctx.createLinearGradient(w, 0, w * 0.44, 0);
+      right.addColorStop(0, 'rgba(239,68,68,1)');
+      right.addColorStop(0.4, 'rgba(239,68,68,0.45)');
+      right.addColorStop(1, 'rgba(239,68,68,0)');
+
+      const front = ctx.createLinearGradient(0, 0, 0, h * 0.5);
+      front.addColorStop(0, 'rgba(239,68,68,1)');
+      front.addColorStop(0.4, 'rgba(239,68,68,0.45)');
+      front.addColorStop(1, 'rgba(239,68,68,0)');
+
+      const back = ctx.createLinearGradient(0, h, 0, h * 0.52);
+      back.addColorStop(0, 'rgba(239,68,68,1)');
+      back.addColorStop(0.4, 'rgba(239,68,68,0.45)');
+      back.addColorStop(1, 'rgba(239,68,68,0)');
+
+      dmgGradsCache = { left, right, front, back };
     };
 
     const render = (now: number) => {
@@ -1310,24 +1464,68 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
         ctx.restore();
       }
 
-      // Hit marker (gold on kill)
-      if (now < hitMarkerUntilRef.current) {
-        const fade = clamp((hitMarkerUntilRef.current - now) / 190, 0, 1);
-        const isKill = now < killMarkerUntilRef.current;
-        const mGap = isKill ? 9 : 7;
-        const mLen = isKill ? 12 : 8;
+      // Crisp hitmarker / kill-confirm X burst (white/red on hit, bright gold on kill).
+      const hm = hitMarkerRef.current;
+      if (now < hm.until && hm.until > hm.start) {
+        const hmDur = hm.kill ? 560 : 220;
+        const t = clamp((now - hm.start) / hmDur, 0, 1);
+        const fade = Math.pow(1 - t, 1.5);
+        const easeOut = 1 - Math.pow(1 - t, 3);
+        const D = Math.SQRT1_2;
+        const drawX = (gap: number, len: number, color: string, width: number) => {
+          const r0 = gap * D;
+          const r1 = (gap + len) * D;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          for (const [sxDir, syDir] of HIT_MARKER_DIRS) {
+            ctx.moveTo(cx + sxDir * r0, cy + syDir * r0);
+            ctx.lineTo(cx + sxDir * r1, cy + syDir * r1);
+          }
+          ctx.stroke();
+        };
         ctx.save();
         ctx.lineCap = 'round';
-        ctx.strokeStyle = isKill
-          ? `rgba(251,191,36,${(0.95 * fade).toFixed(3)})`
-          : `rgba(255,255,255,${(0.95 * fade).toFixed(3)})`;
-        ctx.lineWidth = isKill ? 3 : 2.4;
-        ctx.beginPath();
-        for (const [sxDir, syDir] of HIT_MARKER_DIRS) {
-          ctx.moveTo(cx + sxDir * mGap, cy + syDir * mGap);
-          ctx.lineTo(cx + sxDir * (mGap + mLen), cy + syDir * (mGap + mLen));
+        ctx.globalCompositeOperation = 'lighter';
+        if (hm.kill) {
+          const spread = 1 + easeOut * 0.5;
+          const gap = 9.5 * spread;
+          const len = 12.5 * (1 + easeOut * 0.18);
+          // Wide amber bloom + saturated gold core + white-hot center.
+          drawX(gap, len, `rgba(245,158,11,${(fade * 0.5).toFixed(3)})`, 8.5);
+          drawX(gap, len, `rgba(253,224,71,${(fade * 0.98).toFixed(3)})`, 3.8);
+          drawX(gap, len, `rgba(255,251,235,${(fade * 0.95).toFixed(3)})`, 1.4);
+          // Expanding confirmation ring.
+          ctx.strokeStyle = `rgba(253,224,71,${(fade * 0.7).toFixed(3)})`;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 16 + easeOut * 30, 0, TAU);
+          ctx.stroke();
+          // Outer cardinal kill ticks.
+          if (t < 0.65) {
+            const tickAlpha = clamp(1 - t / 0.65, 0, 1);
+            const inner = 30 + easeOut * 16;
+            const outer = inner + 7;
+            ctx.strokeStyle = `rgba(254,240,138,${(tickAlpha * 0.9).toFixed(3)})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx - outer, cy);
+            ctx.lineTo(cx - inner, cy);
+            ctx.moveTo(cx + inner, cy);
+            ctx.lineTo(cx + outer, cy);
+            ctx.moveTo(cx, cy - outer);
+            ctx.lineTo(cx, cy - inner);
+            ctx.moveTo(cx, cy + inner);
+            ctx.lineTo(cx, cy + outer);
+            ctx.stroke();
+          }
+        } else {
+          const spread = 1 + easeOut * 0.38;
+          const gap = 6.5 * spread;
+          const len = 9 - easeOut * 1.5;
+          drawX(gap, len, `rgba(248,113,113,${(fade * 0.85).toFixed(3)})`, 6);
+          drawX(gap, len, `rgba(255,255,255,${(fade * 0.98).toFixed(3)})`, 2.5);
         }
-        ctx.stroke();
         ctx.restore();
       }
 
@@ -1368,37 +1566,55 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
         ctx.restore();
       }
 
-      // Damage / low HP vignette
-      const hp = clamp(live.hp, 0, 100);
-      const lowHpAlpha = alive ? Math.max(0, (40 - hp) / 40) * 0.32 : 0;
-      const dmgAlpha = clamp((damageFlashUntilRef.current - now) / 380, 0, 1) * 0.5;
-      const vigAlpha = Math.max(lowHpAlpha, dmgAlpha);
-      const vig = ctx.createRadialGradient(
-        cx,
-        h * 0.5,
-        Math.min(w, h) * 0.25,
-        cx,
-        h * 0.5,
-        Math.max(w, h) * 0.72
-      );
-      vig.addColorStop(0, 'rgba(239,68,68,0)');
-      vig.addColorStop(1, `rgba(239,68,68,${vigAlpha.toFixed(3)})`);
-      ctx.fillStyle = vig;
-      ctx.fillRect(0, 0, w, h);
+      // Screen-space edge FX (cached gradients — zero per-frame gradient allocations).
+      ensureFxGradients(w, h);
 
-      // Subtle permanent edge vignette
-      const edge = ctx.createRadialGradient(
-        cx,
-        h * 0.5,
-        Math.min(w, h) * 0.42,
-        cx,
-        h * 0.5,
-        Math.max(w, h) * 0.78
-      );
-      edge.addColorStop(0, 'rgba(2,6,23,0)');
-      edge.addColorStop(1, 'rgba(2,6,23,0.55)');
-      ctx.fillStyle = edge;
-      ctx.fillRect(0, 0, w, h);
+      // Subtle permanent edge vignette.
+      if (edgeGradCache) {
+        ctx.fillStyle = edgeGradCache;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      const hp = clamp(live.hp, 0, 100);
+
+      // Directional red edge vignette toward the nearest attacker on damage taken.
+      const dirDmg = damageDirRef.current;
+      const dmgT = clamp((dirDmg.until - now) / 540, 0, 1);
+      if (dmgT > 0 && dmgGradsCache) {
+        const intensity = Math.pow(dmgT, 1.35) * 0.8;
+        const sideX = Math.sin(dirDmg.rel);
+        const frontZ = Math.cos(dirDmg.rel);
+        let dmgGrad = dmgGradsCache.front;
+        if (Math.abs(sideX) >= 0.45) {
+          dmgGrad = sideX > 0 ? dmgGradsCache.right : dmgGradsCache.left;
+        } else if (frontZ < 0) {
+          dmgGrad = dmgGradsCache.back;
+        }
+        ctx.save();
+        ctx.globalAlpha = intensity;
+        ctx.fillStyle = dmgGrad;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
+
+      // Crisp low-HP heartbeat edge pulse (double-beat rhythm) when HP <= 30.
+      if (alive && hp <= 30 && lowHpGradCache) {
+        const severity = clamp((30 - hp) / 30, 0.35, 1);
+        const beat = now % 940;
+        const beat1 = Math.exp(-beat / 105);
+        const beat2 = beat >= 190 ? 0.72 * Math.exp(-(beat - 190) / 130) : 0;
+        const heartbeat = clamp(Math.max(beat1, beat2), 0, 1);
+        ctx.save();
+        ctx.globalAlpha = (0.22 + 0.3 * severity) * (0.42 + 0.58 * heartbeat);
+        ctx.fillStyle = lowHpGradCache;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+        ctx.save();
+        ctx.strokeStyle = `rgba(248,113,113,${((0.16 + 0.5 * heartbeat) * severity).toFixed(3)})`;
+        ctx.lineWidth = 2.5 + heartbeat * 3.5;
+        ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
+        ctx.restore();
+      }
     };
 
     const frame = (now: number) => {
@@ -1550,6 +1766,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
   const ammo = privateState.ammo;
   const ammoLow = ammo <= Math.max(2, Math.ceil(spec.mag * 0.25));
   const canReload = alive && ammo < spec.mag;
+  const ammoPct = clamp((ammo / Math.max(1, spec.mag)) * 100, 0, 100);
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-slate-950">
@@ -1571,9 +1788,77 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_38%,rgba(2,6,23,0.68)_100%)]" />
         )}
 
+        {/* Sleek kill / killstreak toast near top-center */}
+        <AnimatePresence>
+          {killToast && (
+            <motion.div
+              key={killToast.id}
+              initial={{ opacity: 0, y: -14, scale: 0.9 }}
+              animate={{
+                opacity: [0, 1, 1, 0],
+                y: [-14, 0, 0, -7],
+                scale: [0.9, 1.04, 1, 1]
+              }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 1.75, times: [0, 0.1, 0.76, 1], ease: 'easeOut' }}
+              className="pointer-events-none fixed left-1/2 z-30 -translate-x-1/2"
+              style={{ top: 'max(0.55rem, env(safe-area-inset-top))' }}
+            >
+              <div
+                className="flex items-center gap-2 rounded-full border bg-slate-950/80 px-3 py-1.5 backdrop-blur-sm"
+                style={{
+                  borderColor: killToast.firstBlood
+                    ? 'rgba(253,224,71,0.75)'
+                    : 'rgba(248,113,113,0.6)',
+                  boxShadow: killToast.firstBlood
+                    ? '0 0 22px rgba(251,191,36,0.45)'
+                    : '0 0 18px rgba(239,68,68,0.35)'
+                }}
+              >
+                <span
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                    killToast.firstBlood
+                      ? 'bg-amber-400/25 text-amber-200'
+                      : 'bg-rose-500/25 text-rose-200'
+                  }`}
+                >
+                  <Crosshair className="h-3.5 w-3.5" />
+                </span>
+                <div className="min-w-0 text-left leading-none">
+                  <div
+                    className={`font-mono text-[8px] font-black uppercase tracking-[0.26em] ${
+                      killToast.firstBlood ? 'text-amber-300' : 'text-rose-300'
+                    }`}
+                  >
+                    {killToast.firstBlood
+                      ? 'First Blood'
+                      : killToast.streak >= 2
+                        ? streakWord(killToast.streak)
+                        : 'Kill Confirmed'}
+                  </div>
+                  <div className="mt-1 max-w-[44vw] truncate font-display text-sm font-black uppercase italic tracking-wide text-white">
+                    Eliminated <span className="text-amber-200">{killToast.victim}</span>
+                  </div>
+                </div>
+                {killToast.streak >= 2 && (
+                  <span className="flex shrink-0 items-center gap-0.5 rounded-full border border-amber-300/60 bg-amber-400/20 px-2 py-0.5 font-mono text-[10px] font-black text-amber-200">
+                    <Flame className="h-3 w-3" />×{killToast.streak}
+                  </span>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Top-Left Translucent HP + K/D HUD (safe-area anchored) */}
         <div className="safe-top-left pointer-events-none fixed z-10 flex items-center gap-1.5">
-          <div className="rounded-xl border border-white/15 bg-slate-950/55 px-2.5 py-1.5">
+          <div
+            className={`rounded-xl border bg-slate-950/55 px-2.5 py-1.5 transition-colors ${
+              hpPct <= 30
+                ? 'animate-pulse border-rose-400/70 shadow-[0_0_16px_rgba(239,68,68,0.35)]'
+                : 'border-white/15'
+            }`}
+          >
             <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-slate-200">
               <Heart className="h-3 w-3 text-rose-400" />
               <span className={hpPct <= 30 ? 'text-rose-300' : 'text-emerald-300'}>
@@ -1734,38 +2019,131 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
               >
                 <Crosshair className="h-5 w-5" />
               </button>
-              <button
-                type="button"
-                disabled={!canReload}
-                onClick={tryReload}
-                className={`flex h-11 w-11 touch-none select-none items-center justify-center rounded-full border transition active:scale-95 ${
-                  canReload
-                    ? 'border-amber-300/60 bg-amber-500/35 text-amber-100'
-                    : 'border-white/15 bg-slate-950/30 text-white/30'
-                }`}
-                aria-label="Reload"
-              >
-                <RotateCcw className="h-4 w-4" />
-              </button>
+              <div className="relative h-11 w-11">
+                <svg
+                  viewBox="0 0 100 100"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-[6px] h-[calc(100%+12px)] w-[calc(100%+12px)] -rotate-90"
+                >
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="45"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.16)"
+                    strokeWidth="5"
+                  />
+                  {reloading ? (
+                    <motion.circle
+                      key={`rl-${reloadKey}`}
+                      cx="50"
+                      cy="50"
+                      r="45"
+                      fill="none"
+                      stroke="#67e8f9"
+                      strokeWidth="6"
+                      strokeLinecap="round"
+                      strokeDasharray={RING_CIRC}
+                      initial={{ strokeDashoffset: RING_CIRC }}
+                      animate={{ strokeDashoffset: 0 }}
+                      transition={{ duration: RELOAD_UI_MS / 1000, ease: 'linear' }}
+                    />
+                  ) : (
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="45"
+                      fill="none"
+                      stroke={canReload ? '#fbbf24' : 'rgba(251,191,36,0.35)'}
+                      strokeWidth="5"
+                      strokeLinecap="round"
+                      strokeDasharray={`${(ammoPct / 100) * RING_CIRC} ${RING_CIRC}`}
+                      className="transition-all duration-150"
+                    />
+                  )}
+                </svg>
+                <button
+                  type="button"
+                  disabled={!canReload}
+                  onClick={tryReload}
+                  className={`flex h-full w-full touch-none select-none items-center justify-center rounded-full border transition active:scale-95 ${
+                    canReload
+                      ? 'border-amber-300/60 bg-amber-500/35 text-amber-100'
+                      : 'border-white/15 bg-slate-950/30 text-white/30'
+                  }`}
+                  aria-label="Reload"
+                >
+                  <RotateCcw className={`h-4 w-4 ${reloading ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
             </div>
 
-            <button
-              type="button"
-              onPointerDown={startFire}
-              onPointerUp={stopFire}
-              onPointerCancel={stopFire}
-              onLostPointerCapture={stopFire}
-              onContextMenu={(e) => e.preventDefault()}
-              className={`relative flex aspect-square w-[clamp(86px,22vmin,122px)] touch-none select-none flex-col items-center justify-center gap-0.5 rounded-full border-2 font-display font-black uppercase tracking-wider transition ${
-                firing
-                  ? 'scale-95 border-amber-200 bg-red-500/65 text-white shadow-[0_0_24px_rgba(239,68,68,0.6)]'
-                  : 'border-red-300/55 bg-red-500/38 text-white/95 shadow-[0_0_14px_rgba(239,68,68,0.28)]'
-              }`}
-              aria-label="Fire weapon"
-            >
-              <Crosshair className="h-7 w-7" />
-              <span className="text-[11px] leading-none">FIRE</span>
-            </button>
+            <div className="relative flex aspect-square w-[clamp(86px,22vmin,122px)] items-center justify-center">
+              <svg
+                viewBox="0 0 100 100"
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-[8px] h-[calc(100%+16px)] w-[calc(100%+16px)] -rotate-90"
+              >
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="45"
+                  fill="none"
+                  stroke="rgba(255,255,255,0.16)"
+                  strokeWidth="4.5"
+                />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="45"
+                  fill="none"
+                  stroke={ammoLow ? '#fb7185' : '#fde047'}
+                  strokeWidth="4.5"
+                  strokeLinecap="round"
+                  strokeDasharray={`${(ammoPct / 100) * RING_CIRC} ${RING_CIRC}`}
+                  opacity={reloading ? 0.35 : 0.95}
+                  className="transition-all duration-150"
+                />
+                {reloading && (
+                  <motion.circle
+                    key={`fr-${reloadKey}`}
+                    cx="50"
+                    cy="50"
+                    r="45"
+                    fill="none"
+                    stroke="#67e8f9"
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                    strokeDasharray={RING_CIRC}
+                    initial={{ strokeDashoffset: RING_CIRC }}
+                    animate={{ strokeDashoffset: 0 }}
+                    transition={{ duration: RELOAD_UI_MS / 1000, ease: 'linear' }}
+                  />
+                )}
+              </svg>
+              {reloading && (
+                <span className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-cyan-300/60 bg-slate-950/90 px-2 py-0.5 font-mono text-[8px] font-black uppercase tracking-[0.2em] text-cyan-200">
+                  Reloading
+                </span>
+              )}
+              <button
+                type="button"
+                onPointerDown={startFire}
+                onPointerUp={stopFire}
+                onPointerCancel={stopFire}
+                onLostPointerCapture={stopFire}
+                onContextMenu={(e) => e.preventDefault()}
+                className={`relative flex h-full w-full touch-none select-none flex-col items-center justify-center gap-0.5 rounded-full border-2 font-display font-black uppercase tracking-wider transition ${
+                  firing
+                    ? 'scale-95 border-amber-200 bg-red-500/65 text-white shadow-[0_0_24px_rgba(239,68,68,0.6)]'
+                    : 'border-red-300/55 bg-red-500/38 text-white/95 shadow-[0_0_14px_rgba(239,68,68,0.28)]'
+                }`}
+                aria-label="Fire weapon"
+              >
+                <Crosshair className="h-7 w-7" />
+                <span className="text-[11px] leading-none">FIRE</span>
+              </button>
+            </div>
           </div>
         )}
 
@@ -1825,7 +2203,7 @@ const CrossfireFps: React.FC<CrossfireFpsProps> = ({
 
         {/* Hidden keyboard indicator on desktop */}
         {keysActive && (
-          <div className="pointer-events-none fixed left-1/2 top-2 z-10 -translate-x-1/2 rounded-full border border-cyan-400/30 bg-slate-950/70 px-2.5 py-0.5 font-mono text-[9px] font-bold text-cyan-200">
+          <div className="pointer-events-none fixed left-1/2 top-16 z-10 -translate-x-1/2 rounded-full border border-cyan-400/30 bg-slate-950/70 px-2.5 py-0.5 font-mono text-[9px] font-bold text-cyan-200">
             WASD · ←→ AIM · SPACE FIRE · R RELOAD
           </div>
         )}

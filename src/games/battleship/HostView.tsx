@@ -24,7 +24,7 @@ export const BattleshipHostView: React.FC<
 
   if (state.phase === 'FINISHED' && winners && winners.length > 0) {
     return (
-      <div className="flex h-full items-center justify-center py-8">
+      <div className="flex h-full min-h-0 min-w-0 items-center justify-center overflow-hidden py-8">
         <ResultPodium
           winners={winners}
           players={players}
@@ -39,17 +39,17 @@ export const BattleshipHostView: React.FC<
   const currentPlayer = players.find((p) => p.id === state.currentPlayerId);
 
   return (
-    <div className="mx-auto flex h-full w-full max-w-7xl flex-col gap-5">
+    <div className="mx-auto flex h-full min-h-0 min-w-0 w-full max-w-7xl flex-col gap-5">
       {/* Top Status & Turn Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-4">
         {state.phase === 'BATTLE' ? (
           <TurnBanner player={currentPlayer} subtitle={state.lastEventText} />
         ) : (
-          <div className="flex items-center gap-4 rounded-2xl border border-sky-400/40 bg-slate-900 px-5 py-3 shadow-card">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-400/15 text-sky-300">
+          <div className="flex min-w-0 items-center gap-4 rounded-2xl border border-sky-400/40 bg-slate-900 px-5 py-3 shadow-card">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-400/15 text-sky-300">
               <Radar className="h-6 w-6" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="font-display text-xl font-bold tracking-tight text-white">
                 Fleet Deployment Phase
               </h2>
@@ -58,7 +58,7 @@ export const BattleshipHostView: React.FC<
           </div>
         )}
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           <div className="rounded-xl border border-slate-800 bg-slate-900/90 px-4 py-2 text-xs font-bold uppercase tracking-widest text-sky-300">
             {state.salvoMode ? 'Salvo Mode (Streak on Hit)' : 'Classic Mode'}
           </div>
@@ -71,7 +71,7 @@ export const BattleshipHostView: React.FC<
       </div>
 
       {/* Dual 10x10 Radar Boards */}
-      <div className="grid flex-1 grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-6 lg:grid-cols-2">
         {state.playerOrder.map((pid) => {
           const player = players.find((p) => p.id === pid);
           const board = state.boards[pid];
@@ -93,7 +93,7 @@ export const BattleshipHostView: React.FC<
               key={pid}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              className="flex flex-col justify-between gap-4 rounded-3xl border bg-slate-900 p-5 shadow-card"
+              className="flex min-h-0 min-w-0 flex-col justify-between gap-4 overflow-hidden rounded-3xl border bg-slate-900 p-5 shadow-card"
               style={{
                 borderColor: isBeingTargeted
                   ? '#fb718588'
@@ -140,7 +140,7 @@ export const BattleshipHostView: React.FC<
 
                 {state.phase === 'SETUP' ? (
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider ${
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider ${
                       isReady
                         ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-300'
                         : 'border-amber-400/40 bg-amber-400/10 text-amber-300'
@@ -155,12 +155,12 @@ export const BattleshipHostView: React.FC<
                     )}
                   </span>
                 ) : isBeingTargeted ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/50 bg-rose-400/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-rose-300">
+                  <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-rose-400/50 bg-rose-400/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-rose-300">
                     <Crosshair className="h-3.5 w-3.5" /> Under Fire
                   </span>
                 ) : (
                   <span
-                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider"
                     style={{
                       borderColor: `${accent}66`,
                       backgroundColor: `${accent}18`,
@@ -173,8 +173,8 @@ export const BattleshipHostView: React.FC<
               </div>
 
               {/* 10x10 Ocean Sonar Radar Grid */}
-              <div className="mx-auto w-full max-w-[460px]">
-                <div className="mb-1 grid grid-cols-[24px_repeat(10,1fr)] gap-1 text-center font-mono text-[11px] font-bold text-sky-300/70">
+              <div className="mx-auto w-full min-w-0 max-w-[min(460px,56vh)]">
+                <div className="mb-1 grid grid-cols-[24px_repeat(10,1fr)] gap-1 text-center font-mono text-[11px] font-bold text-sky-300/90">
                   <div />
                   {COL_LABELS.map((col) => (
                     <div key={col}>{col}</div>
@@ -197,7 +197,7 @@ export const BattleshipHostView: React.FC<
                         key={r}
                         className="grid grid-cols-[20px_repeat(10,1fr)] items-center gap-1"
                       >
-                        <div className="pr-0.5 text-right font-mono text-[10px] font-bold text-sky-300/70">
+                        <div className="pr-0.5 text-right font-mono text-[10px] font-bold text-sky-300/90">
                           {r + 1}
                         </div>
                         {Array.from({ length: GRID_SIZE }, (_, c) => {
@@ -279,7 +279,7 @@ export const BattleshipHostView: React.FC<
               </div>
 
               {/* Live Ship Status Badges */}
-              <div className="flex flex-wrap justify-center gap-2 pt-1">
+              <div className="flex shrink-0 flex-wrap justify-center gap-2 pt-1">
                 {SHIPS.map((ship) => {
                   const isSunk = sunkIds.has(ship.id);
                   return (

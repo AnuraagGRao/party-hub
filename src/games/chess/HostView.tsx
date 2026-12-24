@@ -56,7 +56,7 @@ export const ChessHostView: React.FC<HostGameViewProps<ChessPublicView>> = ({
 
   if (state.phase === 'FINISHED' && winners && winners.length > 0) {
     return (
-      <div className="flex h-full items-center justify-center py-8">
+      <div className="flex h-full min-h-0 min-w-0 items-center justify-center overflow-hidden py-8">
         <ResultPodium
           winners={winners}
           players={players}
@@ -73,9 +73,9 @@ export const ChessHostView: React.FC<HostGameViewProps<ChessPublicView>> = ({
   const blackPlayer = players.find((p) => p.id === state.playerIds[1]);
 
   return (
-    <div className="grid h-full grid-cols-1 items-center gap-6 lg:grid-cols-12">
+    <div className="grid h-full min-h-0 min-w-0 grid-cols-1 items-center gap-6 lg:grid-cols-12">
       {/* 8x8 Walnut & Ivory Chessboard */}
-      <div className="flex items-center justify-center lg:col-span-8">
+      <div className="flex min-h-0 min-w-0 items-center justify-center lg:col-span-8">
         <div className="relative aspect-square w-full max-w-[min(80vh,680px)] overflow-hidden rounded-[2rem] border-4 border-amber-800/70 bg-slate-950 p-3 shadow-[0_24px_60px_rgba(0,0,0,0.78)]">
           <img
             src="/boards/codenames-bg.webp"
@@ -137,20 +137,20 @@ export const ChessHostView: React.FC<HostGameViewProps<ChessPublicView>> = ({
       </div>
 
       {/* Right Side HUD */}
-      <div className="flex flex-col gap-4 lg:col-span-4">
+      <div className="flex min-h-0 min-w-0 flex-col gap-4 overflow-hidden lg:col-span-4">
         <TurnBanner
           player={currentPlayer}
           subtitle={`${state.turn === 'w' ? 'White' : 'Black'} to move • ${state.lastEventText}`}
         />
 
         {state.inCheck && (
-          <div className="flex items-center gap-2 rounded-2xl border border-rose-400/60 bg-rose-500/20 px-4 py-3 font-display text-lg font-extrabold text-rose-200">
-            <ShieldAlert className="h-5 w-5" />
+          <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-rose-400/60 bg-rose-500/20 px-4 py-3 font-display text-lg font-extrabold text-rose-200">
+            <ShieldAlert className="h-5 w-5 shrink-0" />
             CHECK!
           </div>
         )}
 
-        <div className="space-y-3 rounded-3xl border border-slate-800 bg-slate-900/85 p-5 shadow-card">
+        <div className="min-h-0 shrink-0 space-y-3 overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/85 p-5 shadow-card">
           {[
             { label: 'White', player: whitePlayer, captured: state.capturedByWhite, enemy: 'b' as const, active: state.turn === 'w' },
             { label: 'Black', player: blackPlayer, captured: state.capturedByBlack, enemy: 'w' as const, active: state.turn === 'b' }
@@ -161,28 +161,28 @@ export const ChessHostView: React.FC<HostGameViewProps<ChessPublicView>> = ({
                 side.active ? 'border-amber-400/70 bg-slate-800/85' : 'border-slate-800 bg-slate-950/60'
               }`}
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-xl">{side.player?.avatar ?? '♟'}</span>
-                  <span className="font-display font-bold text-white">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="shrink-0 text-xl">{side.player?.avatar ?? '♟'}</span>
+                  <span className="truncate font-display font-bold text-white">
                     {side.player?.name ?? side.label}
                   </span>
                 </div>
-                <span className="font-mono text-xs uppercase text-slate-400">{side.label}</span>
+                <span className="shrink-0 font-mono text-xs uppercase text-slate-400">{side.label}</span>
               </div>
-              <div className="mt-2 min-h-[24px] text-lg tracking-tight text-slate-300">
+              <div className="mt-2 min-h-[24px] min-w-0 text-lg tracking-tight text-slate-300">
                 {side.captured.length > 0
                   ? side.captured.map((k, i) => (
                       <span key={i}>{PIECE_GLYPH[side.enemy][k]}</span>
                     ))
-                  : <span className="text-xs text-slate-500">No captures yet</span>}
+                  : <span className="text-xs text-slate-400">No captures yet</span>}
               </div>
             </div>
           ))}
         </div>
 
         {state.recentMoves.length > 0 && (
-          <div className="rounded-2xl border border-slate-800 bg-slate-950/75 p-4">
+          <div className="min-h-0 shrink-0 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/75 p-4">
             <div className="mb-2 font-mono text-[11px] font-bold uppercase tracking-widest text-slate-400">
               Recent Moves
             </div>

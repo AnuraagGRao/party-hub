@@ -347,7 +347,7 @@ export const ExplodingBabesControllerView: React.FC<
   };
 
   return (
-    <div className="relative flex flex-1 flex-col justify-between gap-4 pb-2">
+    <div className="relative flex min-h-0 flex-1 flex-col justify-between gap-4 pb-2">
       {/* Instant Floating PLAY NOPE! Banner during NOPE_WINDOW */}
       <AnimatePresence>
         {publicState.phase === 'NOPE_WINDOW' && publicState.pendingAction && (
@@ -387,7 +387,7 @@ export const ExplodingBabesControllerView: React.FC<
                   triggerHaptic('alert');
                   dispatch({ type: 'PLAY_NOPE', cardId: firstNopeCard.id });
                 }}
-                className="tactile-btn flex w-full items-center justify-center gap-2 rounded-2xl bg-rose-500 py-4 font-display text-xl font-bold text-white"
+                className="tactile-btn flex w-full touch-manipulation select-none items-center justify-center gap-2 rounded-2xl bg-rose-500 py-4 font-display text-xl font-bold text-white"
               >
                 <ShieldAlert className="h-6 w-6" />
                 {publicState.pendingAction.noped
@@ -406,7 +406,7 @@ export const ExplodingBabesControllerView: React.FC<
       </AnimatePresence>
 
       {/* Top Status Strip */}
-      <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-900/90 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-900/90 px-4 py-3">
         <div className="min-w-0">
           <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-pink-300">
             {publicState.artTheme} •{' '}
@@ -423,7 +423,7 @@ export const ExplodingBabesControllerView: React.FC<
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => {
@@ -438,7 +438,7 @@ export const ExplodingBabesControllerView: React.FC<
               e.preventDefault();
               setAuthOpen(true);
             }}
-            className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 font-mono text-[11px] font-bold transition-colors ${
+            className={`inline-flex touch-manipulation items-center gap-1 rounded-xl border px-2.5 py-1.5 font-mono text-[11px] font-bold transition-colors ${
               artTier === 'unclad'
                 ? 'border-pink-400/70 bg-pink-500/20 text-pink-200'
                 : 'border-slate-700 bg-slate-950 text-slate-300'
@@ -460,7 +460,7 @@ export const ExplodingBabesControllerView: React.FC<
             <button
               type="button"
               onClick={() => setDismissedPeekVersion(0)}
-              className="inline-flex items-center gap-1 rounded-xl border border-violet-400/50 bg-violet-500/20 px-3 py-1.5 font-mono text-xs font-bold text-violet-200"
+              className="inline-flex touch-manipulation items-center gap-1 rounded-xl border border-violet-400/50 bg-violet-500/20 px-3 py-1.5 font-mono text-xs font-bold text-violet-200"
             >
               <Eye className="h-3.5 w-3.5" />
               Peek
@@ -491,7 +491,7 @@ export const ExplodingBabesControllerView: React.FC<
             triggerHaptic('tap');
             dispatch({ type: 'DRAW_CARD' });
           }}
-          className="tactile-btn flex w-full items-center justify-between rounded-3xl border-2 border-pink-400 bg-pink-500 px-6 py-5 text-left text-white shadow-card"
+          className="tactile-btn flex w-full touch-manipulation select-none items-center justify-between rounded-3xl border-2 border-pink-400 bg-pink-500 px-6 py-5 text-left text-white shadow-card"
         >
           <div>
             <div className="font-display text-2xl font-black tracking-tight">
@@ -527,7 +527,7 @@ export const ExplodingBabesControllerView: React.FC<
       )}
 
       {/* Hand Section */}
-      <div className="flex-1 space-y-2">
+      <div className="min-h-0 flex-1 space-y-2">
         <div className="flex items-center justify-between px-1">
           <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-400">
             Your Hand ({privateState.myHand.length})
@@ -566,7 +566,7 @@ export const ExplodingBabesControllerView: React.FC<
             <motion.div
               initial={{ scale: 0.92, y: 12 }}
               animate={{ scale: 1, y: 0 }}
-              className="w-full max-w-sm rounded-3xl border-2 border-emerald-400 bg-slate-900 p-6 text-center shadow-card"
+              className="max-h-[calc(100dvh-1.5rem)] w-full max-w-sm overflow-y-auto rounded-3xl border-2 border-emerald-400 bg-slate-900 p-6 text-center shadow-card"
             >
               <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-400/20 text-emerald-300 ring-2 ring-emerald-400/40">
                 <ShieldCheck className="h-9 w-9" />
@@ -618,7 +618,7 @@ export const ExplodingBabesControllerView: React.FC<
                         dispatch({ type: 'BURY_CARD', depth: opt.depth });
                       }
                     }}
-                    className="tactile-btn w-full rounded-2xl border border-emerald-400/40 bg-emerald-500/15 py-4 font-display text-base font-bold text-white hover:bg-emerald-500/30"
+                    className="tactile-btn w-full touch-manipulation rounded-2xl border border-emerald-400/40 bg-emerald-500/15 py-4 font-display text-base font-bold text-white hover:bg-emerald-500/30"
                   >
                     {opt.label}
                   </button>
@@ -638,7 +638,7 @@ export const ExplodingBabesControllerView: React.FC<
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 p-4"
           >
-            <div className="w-full max-w-sm rounded-3xl border-2 border-purple-400 bg-slate-900 p-5 shadow-card">
+            <div className="max-h-[calc(100dvh-1.5rem)] w-full max-w-sm overflow-y-auto rounded-3xl border-2 border-purple-400 bg-slate-900 p-5 shadow-card">
               <h3 className="font-display text-xl font-extrabold text-white">
                 Alter the Future
               </h3>
@@ -673,7 +673,7 @@ export const ExplodingBabesControllerView: React.FC<
                           type="button"
                           disabled={idx === 0}
                           onClick={() => moveAlterItem(idx, -1)}
-                          className="rounded-lg bg-slate-800 p-1.5 text-slate-200 disabled:opacity-30"
+                          className="touch-manipulation rounded-lg bg-slate-800 p-2 text-slate-200 disabled:opacity-30"
                         >
                           <ArrowUp className="h-4 w-4" />
                         </button>
@@ -681,7 +681,7 @@ export const ExplodingBabesControllerView: React.FC<
                           type="button"
                           disabled={idx === alterOrder.length - 1}
                           onClick={() => moveAlterItem(idx, 1)}
-                          className="rounded-lg bg-slate-800 p-1.5 text-slate-200 disabled:opacity-30"
+                          className="touch-manipulation rounded-lg bg-slate-800 p-2 text-slate-200 disabled:opacity-30"
                         >
                           <ArrowDown className="h-4 w-4" />
                         </button>
@@ -699,7 +699,7 @@ export const ExplodingBabesControllerView: React.FC<
                     orderedIds: alterOrder.map((c) => c.id)
                   });
                 }}
-                className="tactile-btn mt-4 w-full rounded-2xl bg-purple-400 py-3.5 font-display text-base font-extrabold text-slate-950"
+                className="tactile-btn mt-4 w-full touch-manipulation rounded-2xl bg-purple-400 py-3.5 font-display text-base font-extrabold text-slate-950"
               >
                 Lock New Order
               </button>
@@ -720,7 +720,7 @@ export const ExplodingBabesControllerView: React.FC<
             <motion.div
               initial={{ scale: 0.92, y: 12 }}
               animate={{ scale: 1, y: 0 }}
-              className="w-full max-w-sm rounded-3xl border-2 border-violet-400 bg-slate-900 p-5 shadow-card"
+              className="max-h-[calc(100dvh-1.5rem)] w-full max-w-sm overflow-y-auto rounded-3xl border-2 border-violet-400 bg-slate-900 p-5 shadow-card"
             >
               <div className="mb-3 flex items-center justify-between">
                 <div className="flex items-center gap-2 font-display text-xl font-extrabold text-white">
@@ -731,7 +731,7 @@ export const ExplodingBabesControllerView: React.FC<
                   onClick={() =>
                     setDismissedPeekVersion(privateState.peekVersion)
                   }
-                  className="rounded-xl bg-slate-800 p-2 text-slate-300"
+                  className="touch-manipulation rounded-xl bg-slate-800 p-2 text-slate-300"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -765,7 +765,7 @@ export const ExplodingBabesControllerView: React.FC<
                           fallbackImageUrl: d.fallbackImageUrl
                         })
                       }
-                      className="flex w-full items-center gap-3 rounded-2xl border bg-slate-950 p-3 text-left transition-colors hover:bg-slate-900"
+                      className="flex w-full touch-manipulation items-center gap-3 rounded-2xl border bg-slate-950 p-3 text-left transition-colors hover:bg-slate-900"
                       style={{ borderColor: d.accentColor }}
                     >
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-800 font-mono text-sm font-black text-white">
@@ -804,7 +804,7 @@ export const ExplodingBabesControllerView: React.FC<
                 onClick={() =>
                   setDismissedPeekVersion(privateState.peekVersion)
                 }
-                className="tactile-btn mt-4 w-full rounded-2xl bg-violet-400 py-3.5 font-display text-base font-extrabold text-slate-950"
+                className="tactile-btn mt-4 w-full touch-manipulation rounded-2xl bg-violet-400 py-3.5 font-display text-base font-extrabold text-slate-950"
               >
                 Got It
               </button>
@@ -825,7 +825,7 @@ export const ExplodingBabesControllerView: React.FC<
             <motion.div
               initial={{ scale: 0.94, y: 10 }}
               animate={{ scale: 1, y: 0 }}
-              className="w-full max-w-sm rounded-3xl border border-pink-400/60 bg-slate-900 p-5 shadow-card"
+              className="max-h-[calc(100dvh-1.5rem)] w-full max-w-sm overflow-y-auto rounded-3xl border border-pink-400/60 bg-slate-900 p-5 shadow-card"
             >
               <div className="mb-1 flex items-center justify-between">
                 <h3 className="font-display text-xl font-extrabold text-white">
@@ -833,7 +833,7 @@ export const ExplodingBabesControllerView: React.FC<
                 </h3>
                 <button
                   onClick={() => setTargetModal(null)}
-                  className="rounded-xl bg-slate-800 p-2 text-slate-300"
+                  className="touch-manipulation rounded-xl bg-slate-800 p-2 text-slate-300"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -869,7 +869,7 @@ export const ExplodingBabesControllerView: React.FC<
                         }
                         setTargetModal(null);
                       }}
-                      className="tactile-btn flex w-full items-center justify-between rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3.5 text-left hover:border-pink-400"
+                      className="tactile-btn flex w-full touch-manipulation items-center justify-between rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3.5 text-left hover:border-pink-400"
                     >
                       <div className="flex items-center gap-3">
                         <span className="text-2xl">{opp.avatar}</span>

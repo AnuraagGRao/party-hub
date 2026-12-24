@@ -51,10 +51,10 @@ export const LudoControllerView: React.FC<
   const currentPlayer = players.find((p) => p.id === publicState.currentPlayerId);
 
   return (
-    <div className="flex flex-1 flex-col justify-between gap-5">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-between gap-5 landscape:gap-2.5">
       {/* Top Status */}
       <div
-        className="rounded-3xl border p-5 text-center"
+        className="shrink-0 rounded-3xl border p-5 text-center landscape:px-4 landscape:py-2.5"
         style={{
           borderColor: privateState.isMyTurn ? me.color : '#1e293b',
           backgroundColor: privateState.isMyTurn ? `${me.color}18` : 'rgba(15, 23, 42, 0.7)'
@@ -63,12 +63,14 @@ export const LudoControllerView: React.FC<
         <div className="text-xs font-semibold uppercase tracking-widest text-slate-400">
           {privateState.isMyTurn ? 'Your Turn' : `${currentPlayer?.name ?? 'Waiting'}'s Turn`}
         </div>
-        <p className="mt-1.5 text-sm text-slate-200">{publicState.lastEventText}</p>
+        <p className="mt-1.5 text-sm text-slate-200 landscape:mt-0.5 landscape:text-xs">{publicState.lastEventText}</p>
       </div>
 
       {/* Center Action Area */}
-      <div className="flex flex-1 flex-col items-center justify-center gap-5">
-        <DiceWidget value={publicState.lastRoll} accentColor={me.color} />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-5 landscape:flex-row landscape:gap-4">
+        <div className="shrink-0">
+          <DiceWidget value={publicState.lastRoll} accentColor={me.color} />
+        </div>
 
         {privateState.canRoll && (
           <button
@@ -76,20 +78,20 @@ export const LudoControllerView: React.FC<
               triggerHaptic('tap');
               dispatch({ type: 'ROLL_DICE' });
             }}
-            className="tactile-btn flex w-full items-center justify-center gap-3 rounded-3xl py-6 font-display text-2xl font-extrabold text-slate-950 shadow-neon"
+            className="tactile-btn touch-manipulation flex w-full items-center justify-center gap-3 rounded-3xl py-6 font-display text-2xl font-extrabold text-slate-950 shadow-neon landscape:w-auto landscape:px-8 landscape:py-3.5 landscape:text-xl"
             style={{ backgroundColor: me.color }}
           >
-            <Dices className="h-8 w-8" />
+            <Dices className="h-8 w-8 landscape:h-6 landscape:w-6" />
             Roll dice
           </button>
         )}
 
         {privateState.movableTokenIds.length > 0 && (
-          <div className="w-full space-y-2.5">
+          <div className="w-full min-w-0 space-y-2.5">
             <div className="text-center text-xs font-semibold uppercase tracking-wider text-amber-300">
               Tap a token to move {privateState.lastRoll} spaces
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 landscape:gap-2">
               {privateState.movableTokenIds.map((id) => {
                 const tok = myLudo?.tokens.find((t) => t.id === id);
                 const label =
@@ -105,7 +107,7 @@ export const LudoControllerView: React.FC<
                       triggerHaptic('tap');
                       dispatch({ type: 'MOVE_TOKEN', tokenId: id });
                     }}
-                    className="tactile-btn flex flex-col items-center rounded-2xl border-2 bg-slate-900 p-4 text-center shadow-card"
+                    className="tactile-btn touch-manipulation flex min-w-0 flex-col items-center rounded-2xl border-2 bg-slate-900 p-4 text-center shadow-card landscape:p-3"
                     style={{ borderColor: me.color }}
                   >
                     <span
@@ -126,7 +128,7 @@ export const LudoControllerView: React.FC<
         )}
 
         {!privateState.isMyTurn && (
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 px-5 py-3 text-sm text-slate-400">
+          <div className="shrink-0 rounded-2xl border border-slate-800 bg-slate-900/60 px-5 py-3 text-center text-sm text-slate-400 landscape:px-4 landscape:py-2 landscape:text-xs">
             Watch the TV board — your turn is coming up!
           </div>
         )}
@@ -134,11 +136,11 @@ export const LudoControllerView: React.FC<
 
       {/* Bottom Token Strip */}
       {myLudo && (
-        <div className="grid grid-cols-4 gap-2 rounded-2xl border border-slate-800 bg-slate-900/75 p-3">
+        <div className="grid shrink-0 grid-cols-4 gap-2 rounded-2xl border border-slate-800 bg-slate-900/75 p-3 landscape:p-2">
           {myLudo.tokens.map((t) => (
             <div
               key={t.id}
-              className="flex flex-col items-center rounded-xl bg-slate-950/80 py-2 text-center"
+              className="flex min-w-0 flex-col items-center rounded-xl bg-slate-950/80 py-2 text-center landscape:py-1"
             >
               <span className="font-mono text-xs font-bold text-slate-300">
                 #{t.id + 1}

@@ -69,10 +69,10 @@ export const SnakesLaddersControllerView: React.FC<
     .find((sq) => sq > mySquare);
 
   return (
-    <div className="flex flex-1 flex-col justify-between gap-5">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-between gap-5 landscape:gap-2.5">
       {/* Top Turn Status Banner */}
       <div
-        className="rounded-3xl border p-5 text-center transition-colors"
+        className="shrink-0 rounded-3xl border p-5 text-center transition-colors landscape:px-4 landscape:py-2.5"
         style={{
           borderColor: privateState.isMyTurn ? me.color : '#1e293b',
           backgroundColor: privateState.isMyTurn
@@ -90,11 +90,11 @@ export const SnakesLaddersControllerView: React.FC<
             <span>{currentPlayer?.name ?? 'Waiting'}&apos;s Turn</span>
           )}
         </div>
-        <p className="mt-1.5 text-sm text-slate-200">
+        <p className="mt-1.5 text-sm text-slate-200 landscape:mt-0.5 landscape:text-xs">
           {publicState.lastEventText}
         </p>
         {privateState.bonusRollPending && (
-          <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-3 py-1 text-xs font-bold text-amber-300">
+          <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-3 py-1 text-xs font-bold text-amber-300 landscape:mt-1">
             <Flame className="h-3.5 w-3.5" />
             Bonus Roll for Rolling 6!
           </div>
@@ -102,11 +102,13 @@ export const SnakesLaddersControllerView: React.FC<
       </div>
 
       {/* Center Dice & Roll Action */}
-      <div className="flex flex-1 flex-col items-center justify-center gap-6">
-        <DiceWidget
-          value={publicState.lastRoll}
-          accentColor={privateState.isMyTurn ? me.color : '#10b981'}
-        />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-6 landscape:flex-row landscape:gap-4">
+        <div className="shrink-0">
+          <DiceWidget
+            value={publicState.lastRoll}
+            accentColor={privateState.isMyTurn ? me.color : '#10b981'}
+          />
+        </div>
 
         {privateState.canRoll ? (
           <button
@@ -114,29 +116,29 @@ export const SnakesLaddersControllerView: React.FC<
               triggerHaptic('tap');
               dispatch({ type: 'ROLL_DICE' });
             }}
-            className="tactile-btn flex w-full items-center justify-center gap-3 rounded-3xl py-6 font-display text-2xl font-extrabold text-slate-950 shadow-neon active:scale-[0.98]"
+            className="tactile-btn touch-manipulation flex w-full items-center justify-center gap-3 rounded-3xl py-6 font-display text-2xl font-extrabold text-slate-950 shadow-neon active:scale-[0.98] landscape:w-auto landscape:px-8 landscape:py-3.5 landscape:text-xl"
             style={{ backgroundColor: me.color }}
           >
-            <Dices className="h-8 w-8" />
+            <Dices className="h-8 w-8 landscape:h-6 landscape:w-6" />
             Roll dice
           </button>
         ) : (
-          <div className="w-full rounded-2xl border border-slate-800 bg-slate-900/70 px-5 py-4 text-center text-sm text-slate-400">
+          <div className="shrink-0 rounded-2xl border border-slate-800 bg-slate-900/70 px-5 py-4 text-center text-sm text-slate-400 landscape:px-4 landscape:py-2.5 landscape:text-xs">
             Watch the TV board — your turn is coming up!
           </div>
         )}
       </div>
 
       {/* Bottom Square Progress Card */}
-      <div className="rounded-3xl border border-slate-800 bg-slate-900/85 p-4 shadow-card">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-emerald-400" />
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+      <div className="shrink-0 rounded-3xl border border-slate-800 bg-slate-900/85 p-4 shadow-card landscape:p-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <TrendingUp className="h-4 w-4 shrink-0 text-emerald-400" />
+            <span className="truncate text-xs font-semibold uppercase tracking-wider text-slate-400">
               Board Progress
             </span>
           </div>
-          <span className="font-mono text-lg font-extrabold text-white">
+          <span className="shrink-0 font-mono text-lg font-extrabold text-white landscape:text-base">
             {mySquare}
             <span className="text-sm font-semibold text-slate-400">/100</span>
           </span>
@@ -152,13 +154,13 @@ export const SnakesLaddersControllerView: React.FC<
           />
         </div>
 
-        <div className="mt-2.5 flex items-center justify-between text-xs text-slate-400">
-          <span>
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-slate-300 landscape:mt-1.5">
+          <span className="min-w-0">
             {mySquare === 0
               ? 'At Start Gate'
               : `${100 - mySquare} squares to finish`}
           </span>
-          <div className="flex items-center gap-3 font-mono">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 font-mono">
             {nextLadderAhead && (
               <span className="text-emerald-400">
                 Ladder ahead: {nextLadderAhead} → {LADDERS[nextLadderAhead]}

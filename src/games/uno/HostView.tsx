@@ -100,12 +100,12 @@ export const UnoHostView: React.FC<HostGameViewProps<UnoPublicView>> = ({
   const pip = cardDisplayValue(state.topCard);
 
   return (
-    <div className="flex h-full flex-col justify-between gap-4">
+    <div className="flex h-full min-h-0 flex-col justify-between gap-4">
       {/* Top Turn Banner + Active Status */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <TurnBanner player={currentPlayer} subtitle={state.lastEventText} />
 
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
           {/* Direction Pill */}
           <div className="flex items-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/90 px-4 py-2.5 text-sm font-semibold text-slate-200 shadow-card">
             {state.direction === 1 ? (
@@ -135,7 +135,7 @@ export const UnoHostView: React.FC<HostGameViewProps<UnoPublicView>> = ({
       </div>
 
       {/* Main Arena: Player Ring + Center Table */}
-      <div className="relative flex flex-1 items-center justify-center rounded-3xl border border-slate-800 bg-slate-900/60 p-4 shadow-card overflow-hidden min-h-[460px]">
+      <div className="relative flex min-h-[420px] flex-1 items-center justify-center overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/60 p-4 shadow-card">
         {/* Center Draw Stack + Top Discard Card */}
         <div className="relative z-10 flex items-center gap-8">
           {/* Draw Pile */}
@@ -325,13 +325,13 @@ export const UnoHostView: React.FC<HostGameViewProps<UnoPublicView>> = ({
               className="flex items-center justify-between rounded-2xl border bg-slate-900/90 px-3 py-2"
               style={{ borderColor: isTurn ? p.color : '#1e293b' }}
             >
-              <div className="flex items-center gap-2 truncate">
+              <div className="flex min-w-0 items-center gap-2">
                 <span className="text-xl">{p.avatar}</span>
                 <span className="truncate font-display text-sm font-bold text-white">
                   {p.name}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1.5">
                 {hasUno && (
                   <span className="rounded bg-rose-500 px-1.5 py-0.5 font-mono text-[10px] font-black text-white">
                     UNO!

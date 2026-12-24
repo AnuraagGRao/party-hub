@@ -51,10 +51,10 @@ export const TravelGameHostView: React.FC<HostGameViewProps<TravelPublicView>> =
   const flights = TRAVEL_BOARD.filter((t) => t.kind === 'flight' && t.flightTo !== undefined);
 
   return (
-    <div className="grid h-full grid-cols-1 items-center gap-5 lg:grid-cols-12">
+    <div className="grid h-full min-h-0 min-w-0 grid-cols-1 items-center gap-5 lg:grid-cols-12">
       {/* 40-Tile World Route Map */}
-      <div className="lg:col-span-8">
-        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[2rem] border-2 border-sky-500/45 bg-slate-950 p-3 shadow-[0_24px_60px_rgba(0,0,0,0.8)]">
+      <div className="flex min-h-0 min-w-0 items-center justify-center lg:col-span-8">
+        <div className="relative aspect-[16/10] w-full max-w-[min(1100px,105vh)] overflow-hidden rounded-[2rem] border-2 border-sky-500/45 bg-slate-950 p-3 shadow-[0_24px_60px_rgba(0,0,0,0.8)]">
           <img
             src="/covers/travel-game.webp"
             alt=""
@@ -88,7 +88,7 @@ export const TravelGameHostView: React.FC<HostGameViewProps<TravelPublicView>> =
             </svg>
 
             {/* 8x5 Tiles */}
-            <div className="grid h-full w-full grid-cols-8 grid-rows-5 gap-1.5">
+            <div className="grid h-full w-full min-h-0 min-w-0 grid-cols-8 grid-rows-5 gap-1.5 overflow-hidden">
               {TRAVEL_BOARD.map((tile) => {
                 const { col, row } = tileCoord(tile.index);
                 const bg =
@@ -110,9 +110,9 @@ export const TravelGameHostView: React.FC<HostGameViewProps<TravelPublicView>> =
                   <div
                     key={tile.index}
                     style={{ gridRowStart: row + 1, gridColumnStart: col + 1 }}
-                    className={`relative flex flex-col items-center justify-between rounded-xl border p-1.5 text-center backdrop-blur-sm ${bg}`}
+                    className={`relative flex min-h-0 min-w-0 flex-col items-center justify-between overflow-hidden rounded-xl border p-1.5 text-center backdrop-blur-sm ${bg}`}
                   >
-                    <span className="self-start font-mono text-[9px] font-bold text-slate-400">
+                    <span className="self-start font-mono text-[9px] font-bold text-slate-300">
                       {tile.index + 1}
                     </span>
                     <span className="text-xl leading-none">{tile.emoji}</span>
@@ -158,11 +158,11 @@ export const TravelGameHostView: React.FC<HostGameViewProps<TravelPublicView>> =
       </div>
 
       {/* Right HUD */}
-      <div className="flex flex-col gap-4 lg:col-span-4">
+      <div className="flex min-h-0 min-w-0 flex-col gap-4 lg:col-span-4">
         <TurnBanner player={currentPlayer} subtitle={state.lastEventText} />
 
-        <div className="flex items-center justify-between rounded-3xl border border-slate-800 bg-slate-900/85 p-5 shadow-card">
-          <div>
+        <div className="flex shrink-0 items-center justify-between gap-3 rounded-3xl border border-slate-800 bg-slate-900/85 p-5 shadow-card">
+          <div className="min-w-0">
             <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase text-sky-300">
               <Plane className="h-3.5 w-3.5" />
               Last Flight Roll
@@ -174,7 +174,7 @@ export const TravelGameHostView: React.FC<HostGameViewProps<TravelPublicView>> =
           <DiceWidget value={state.lastRoll} accentColor="#0ea5e9" size="sm" />
         </div>
 
-        <div className="space-y-2.5 rounded-3xl border border-slate-800 bg-slate-900/80 p-4">
+        <div className="min-h-0 min-w-0 space-y-2.5 overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/80 p-4">
           {[...state.playerOrder]
             .sort((a, b) => (state.players[b]?.pos ?? 0) - (state.players[a]?.pos ?? 0))
             .map((pid) => {
@@ -190,18 +190,18 @@ export const TravelGameHostView: React.FC<HostGameViewProps<TravelPublicView>> =
                       : 'border-slate-800 bg-slate-950/65'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="text-xl">{p?.avatar ?? '🧭'}</span>
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="shrink-0 text-xl">{p?.avatar ?? '🧭'}</span>
                     <div className="min-w-0">
                       <div className="truncate font-display text-sm font-bold text-white">
                         {p?.name ?? 'Traveler'}
                       </div>
-                      <div className="font-mono text-[10px] text-slate-400">
+                      <div className="truncate font-mono text-[10px] text-slate-300">
                         Stop {tp.pos + 1}/40 • {tp.stamps.length} stamps
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 rounded-lg bg-emerald-500/15 px-2 py-1 font-mono text-xs font-bold text-emerald-300">
+                  <div className="flex shrink-0 items-center gap-1 rounded-lg bg-emerald-500/15 px-2 py-1 font-mono text-xs font-bold text-emerald-300">
                     <Ticket className="h-3 w-3" />
                     {tp.tickets}
                   </div>

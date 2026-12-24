@@ -84,7 +84,7 @@ export const Chess4PHostView: React.FC<{
 }> = ({ state, players, winners, onExitToLobby }) => {
   if (state.phase === 'FINISHED' && winners && winners.length > 0) {
     return (
-      <div className="flex h-full items-center justify-center py-8">
+      <div className="flex h-full min-h-0 min-w-0 items-center justify-center overflow-hidden py-8">
         <ResultPodium
           winners={winners}
           players={players}
@@ -115,9 +115,9 @@ export const Chess4PHostView: React.FC<{
   void cornerMeta;
 
   return (
-    <div className="grid h-full grid-cols-1 items-center gap-5 lg:grid-cols-12">
+    <div className="grid h-full min-h-0 min-w-0 grid-cols-1 items-center gap-5 lg:grid-cols-12">
       {/* 14x14 Cross Chessboard */}
-      <div className="flex items-center justify-center lg:col-span-8">
+      <div className="flex min-h-0 min-w-0 items-center justify-center lg:col-span-8">
         <div className="relative aspect-square w-full max-w-[min(84vh,720px)] overflow-hidden rounded-[2rem] border-4 border-amber-800/70 bg-slate-950 p-3 shadow-[0_24px_60px_rgba(0,0,0,0.82)]">
           <img
             src="/boards/codenames-bg.webp"
@@ -173,7 +173,7 @@ export const Chess4PHostView: React.FC<{
                 <div
                   key={col}
                   style={{ gridArea: cornerByColor[col] }}
-                  className={`m-1.5 flex flex-col items-center justify-center rounded-2xl border-2 p-1.5 text-center backdrop-blur-sm transition-all ${
+                  className={`m-1.5 flex min-h-0 min-w-0 flex-col items-center justify-center overflow-hidden rounded-2xl border-2 p-1.5 text-center backdrop-blur-sm transition-all ${
                     isOut
                       ? 'border-slate-700 bg-slate-900/80 opacity-50'
                       : isTurn
@@ -203,13 +203,13 @@ export const Chess4PHostView: React.FC<{
       </div>
 
       {/* Right Sidebar HUD */}
-      <div className="flex flex-col gap-4 lg:col-span-4">
+      <div className="flex min-h-0 min-w-0 flex-col gap-4 overflow-hidden lg:col-span-4">
         <TurnBanner
           player={currentPlayer}
           subtitle={`${CHESS4_META[state.turn].name} (${CHESS4_META[state.turn].side}) to move`}
         />
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <span className="rounded-full border border-amber-400/50 bg-amber-500/15 px-3 py-1 font-mono text-xs font-bold uppercase text-amber-200">
             14×14 Four-Player
           </span>
@@ -219,13 +219,13 @@ export const Chess4PHostView: React.FC<{
         </div>
 
         {state.inCheck && (
-          <div className="flex items-center gap-2 rounded-2xl border border-rose-400/60 bg-rose-500/20 px-4 py-3 font-display text-lg font-extrabold text-rose-200">
-            <ShieldAlert className="h-5 w-5" />
+          <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-rose-400/60 bg-rose-500/20 px-4 py-3 font-display text-lg font-extrabold text-rose-200">
+            <ShieldAlert className="h-5 w-5 shrink-0" />
             {CHESS4_META[state.turn].name.toUpperCase()} IN CHECK!
           </div>
         )}
 
-        <div className="space-y-2.5 rounded-3xl border border-slate-800 bg-slate-900/85 p-4 shadow-card">
+        <div className="min-h-0 shrink-0 space-y-2.5 overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/85 p-4 shadow-card">
           {CHESS4_ORDER.map((col) => {
             const meta = CHESS4_META[col];
             const p = players.find((pl) => pl.id === state.playerIds[meta.seat]);
@@ -270,7 +270,7 @@ export const Chess4PHostView: React.FC<{
           })}
         </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-slate-950/75 px-4 py-3 text-xs text-slate-300">
+        <div className="min-h-0 shrink-0 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/75 px-4 py-3 text-xs text-slate-300">
           {state.lastEventText}
         </div>
       </div>
@@ -293,7 +293,7 @@ export const Chess4PControllerView: React.FC<{
 
   if (publicState.phase === 'FINISHED' && winners && winners.length > 0) {
     return (
-      <div className="flex h-full items-center justify-center p-4">
+      <div className="flex h-full min-h-0 min-w-0 items-center justify-center overflow-hidden p-4">
         <ResultPodium
           winners={winners}
           players={players}
@@ -345,11 +345,11 @@ export const Chess4PControllerView: React.FC<{
   const st = COLOR_STYLE[myColor];
 
   return (
-    <div className="flex h-full flex-col justify-between gap-2.5 p-2.5">
+    <div className="flex h-full min-h-0 min-w-0 flex-col justify-between gap-2.5 overflow-hidden p-2.5 landscape:gap-1 landscape:p-1.5">
       {/* Compact turn + zoom bar */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex shrink-0 items-center justify-between gap-2">
         <div
-          className={`flex-1 rounded-2xl border px-3 py-2 text-center font-display text-xs font-bold ${
+          className={`min-w-0 flex-1 rounded-2xl border px-3 py-2 text-center font-display text-xs font-bold landscape:px-2 landscape:py-1.5 ${
             privateState.eliminated
               ? 'border-slate-700 bg-slate-900/70 text-slate-400'
               : privateState.isMyTurn
@@ -373,7 +373,7 @@ export const Chess4PControllerView: React.FC<{
         <button
           type="button"
           onClick={() => setZoomed((z) => !z)}
-          className="tactile-btn inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-2 font-mono text-[11px] font-bold text-slate-200"
+          className="tactile-btn touch-manipulation inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-2 font-mono text-[11px] font-bold text-slate-200 landscape:py-1.5"
         >
           {zoomed ? <ZoomOut className="h-3.5 w-3.5" /> : <ZoomIn className="h-3.5 w-3.5" />}
           {zoomed ? 'Fit' : 'Zoom'}
@@ -381,9 +381,9 @@ export const Chess4PControllerView: React.FC<{
       </div>
 
       {/* Rotated 14x14 Cross Board with optional touch-pan zoom */}
-      <div className="mx-auto w-full flex-1 overflow-auto rounded-2xl border-2 border-amber-800/70 bg-slate-950 p-1 touch-pan-x touch-pan-y">
+      <div className="mx-auto min-h-0 min-w-0 w-full flex-1 overflow-auto rounded-2xl border-2 border-amber-800/70 bg-slate-950 p-1 touch-pan-x touch-pan-y">
         <div
-          className={`mx-auto grid aspect-square ${zoomed ? 'w-[620px]' : 'w-full max-w-[420px]'}`}
+          className={`mx-auto grid aspect-square ${zoomed ? 'w-[620px]' : 'w-full max-w-[420px] landscape:max-w-[min(420px,calc(100dvh_-_130px))]'}`}
           style={{
             gridTemplateColumns: `repeat(${CHESS4_SIZE}, minmax(0, 1fr))`,
             gridTemplateRows: `repeat(${CHESS4_SIZE}, minmax(0, 1fr))`
@@ -432,7 +432,12 @@ export const Chess4PControllerView: React.FC<{
                     />
                   )}
                   {piece &&
-                    render4PPiece(piece, zoomed ? 'text-[26px]' : 'text-[clamp(0.85rem,4.4vw,1.35rem)]')}
+                    render4PPiece(
+                      piece,
+                      zoomed
+                        ? 'text-[26px]'
+                        : 'text-[clamp(0.85rem,4.4vw,1.35rem)] landscape:text-[clamp(0.7rem,3.4vh,1.35rem)]'
+                    )}
                 </button>
               );
             })
@@ -458,7 +463,7 @@ export const Chess4PControllerView: React.FC<{
                     });
                     setPendingPromo(null);
                   }}
-                  className="tactile-btn rounded-2xl border border-slate-700 bg-slate-800 py-3 text-3xl hover:border-amber-400"
+                  className="tactile-btn touch-manipulation rounded-2xl border border-slate-700 bg-slate-800 py-3 text-3xl hover:border-amber-400"
                   style={{ color: st.fill }}
                 >
                   {GLYPH[k]}
@@ -469,7 +474,7 @@ export const Chess4PControllerView: React.FC<{
         </div>
       )}
 
-      <div className="truncate text-center font-mono text-[11px] text-slate-400">
+      <div className="shrink-0 truncate text-center font-mono text-[11px] text-slate-400 landscape:text-[10px]">
         {publicState.scores[myColor]} pts • {publicState.lastEventText}
       </div>
     </div>

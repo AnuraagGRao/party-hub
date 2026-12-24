@@ -32,9 +32,9 @@ export const ChameleonHostView: React.FC<HostGameViewProps<ChameleonPublicView>>
     : null;
 
   return (
-    <div className="grid h-full grid-cols-1 gap-6 lg:grid-cols-12">
+    <div className="grid h-full min-h-0 grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Left: Topic + 4x4 Word Grid */}
-      <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-800 bg-slate-900/70 p-6 shadow-card lg:col-span-8">
+      <div className="flex min-w-0 flex-col justify-between gap-4 overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/70 p-6 shadow-card lg:col-span-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="font-mono text-xs font-bold uppercase tracking-widest text-purple-300">
@@ -54,7 +54,7 @@ export const ChameleonHostView: React.FC<HostGameViewProps<ChameleonPublicView>>
         </div>
 
         {/* 4x4 Word Grid */}
-        <div className="grid flex-1 grid-cols-4 gap-3">
+        <div className="grid min-h-0 min-w-0 flex-1 grid-cols-4 gap-3">
           {state.words.map((word, idx) => {
             const isSecret = state.revealedSecretWordIndex === idx;
             const isGuessed = state.chameleonGuessedIndex === idx;
@@ -65,7 +65,7 @@ export const ChameleonHostView: React.FC<HostGameViewProps<ChameleonPublicView>>
               <motion.div
                 key={word}
                 layout
-                className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border-2 p-4 shadow-[0_6px_14px_rgba(0,0,0,0.45)] transition-all ${
+                className={`relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border-2 p-4 shadow-[0_6px_14px_rgba(0,0,0,0.45)] transition-all ${
                   isSecret
                     ? 'border-emerald-300 bg-gradient-to-br from-emerald-500/35 to-emerald-950/60 shadow-[0_0_24px_rgba(52,211,153,0.35)]'
                     : isGuessed
@@ -77,7 +77,7 @@ export const ChameleonHostView: React.FC<HostGameViewProps<ChameleonPublicView>>
                   {rowLabel}
                   {colLabel}
                 </span>
-                <span className="font-display text-lg font-extrabold leading-tight text-white drop-shadow sm:text-xl">
+                <span className="break-words font-display text-lg font-extrabold leading-tight text-white drop-shadow sm:text-xl">
                   {word}
                 </span>
               </motion.div>
@@ -101,7 +101,7 @@ export const ChameleonHostView: React.FC<HostGameViewProps<ChameleonPublicView>>
       </div>
 
       {/* Right: Speaking Order & Leaderboard */}
-      <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-800 bg-slate-900/70 p-6 shadow-card lg:col-span-4">
+      <div className="flex min-w-0 flex-col justify-between gap-4 overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/70 p-6 shadow-card lg:col-span-4">
         <div>
           <div className="mb-3 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400">
             <span>Players &amp; Scores</span>
@@ -126,13 +126,13 @@ export const ChameleonHostView: React.FC<HostGameViewProps<ChameleonPublicView>>
                   }`}
                   style={{ borderColor: isSpeaker ? p.color : undefined }}
                 >
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono text-xs text-slate-500">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="shrink-0 font-mono text-xs text-slate-400">
                       #{idx + 1}
                     </span>
-                    <span className="text-xl">{p.avatar}</span>
-                    <div>
-                      <div className="font-display font-bold text-white">
+                    <span className="shrink-0 text-xl">{p.avatar}</span>
+                    <div className="min-w-0">
+                      <div className="break-words font-display font-bold text-white">
                         {p.name}
                         {isSpeaker && (
                           <span className="ml-2 rounded bg-cyan-400/20 px-2 py-0.5 text-[10px] font-bold uppercase text-cyan-300">
@@ -147,7 +147,7 @@ export const ChameleonHostView: React.FC<HostGameViewProps<ChameleonPublicView>>
                       </div>
                     </div>
                   </div>
-                  <span className="font-mono text-lg font-extrabold text-amber-300">
+                  <span className="ml-2 shrink-0 font-mono text-lg font-extrabold text-amber-300">
                     {score}
                   </span>
                 </div>

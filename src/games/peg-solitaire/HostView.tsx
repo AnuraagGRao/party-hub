@@ -22,12 +22,12 @@ function PegBoardCard({
 }) {
   return (
     <div
-      className="flex flex-col items-center rounded-3xl border bg-slate-950/85 p-4 shadow-[0_18px_40px_rgba(0,0,0,0.68)]"
+      className="flex min-h-0 min-w-0 flex-col items-center overflow-hidden rounded-3xl border bg-slate-950/85 p-4 shadow-[0_18px_40px_rgba(0,0,0,0.68)]"
       style={{ borderColor: pb.finished ? '#34d399' : `${color}66` }}
     >
-      <div className="mb-3 flex w-full items-center justify-between gap-2 px-1">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className={compact ? 'text-xl' : 'text-2xl'}>{avatar}</span>
+      <div className="mb-3 flex w-full min-w-0 shrink-0 items-center justify-between gap-2 px-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className={`shrink-0 ${compact ? 'text-xl' : 'text-2xl'}`}>{avatar}</span>
           <span className={`truncate font-display font-bold text-white ${compact ? 'text-base' : 'text-xl'}`}>
             {name}
           </span>
@@ -48,8 +48,8 @@ function PegBoardCard({
 
       {/* 7x7 English cross board */}
       <div
-        className={`grid grid-cols-7 gap-1.5 rounded-2xl border border-emerald-900/70 bg-emerald-950/75 p-3 shadow-inner ${
-          compact ? 'w-full max-w-[290px]' : 'w-full max-w-[min(64vh,500px)] p-4 gap-2'
+        className={`grid min-h-0 min-w-0 grid-cols-7 gap-1.5 overflow-hidden rounded-2xl border border-emerald-900/70 bg-emerald-950/75 p-3 shadow-inner ${
+          compact ? 'w-full max-w-[min(290px,23vh)]' : 'w-full max-w-[min(64vh,500px)] p-4 gap-2'
         }`}
       >
         {pb.board.map((row, r) =>
@@ -84,11 +84,11 @@ function PegBoardCard({
         )}
       </div>
 
-      <div className="mt-3 flex w-full items-center justify-between px-1 font-mono text-xs text-slate-300">
-        <span>
+      <div className="mt-3 flex w-full shrink-0 items-center justify-between px-1 font-mono text-xs text-slate-300">
+        <span className="truncate">
           <strong className="text-base text-white">{pb.pegsLeft}</strong> pegs left
         </span>
-        <span className="text-slate-400">{pb.movesMade} moves</span>
+        <span className="shrink-0 text-slate-300">{pb.movesMade} moves</span>
       </div>
     </div>
   );
@@ -132,19 +132,19 @@ export const PegSolitaireHostView: React.FC<HostGameViewProps<PegSolitairePublic
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
       />
-      <div className="relative z-10 mb-4 flex items-center justify-between gap-4">
-        <div>
-          <h2 className="font-display text-2xl font-extrabold text-white">
+      <div className="relative z-10 mb-4 flex min-w-0 shrink-0 items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="truncate font-display text-2xl font-extrabold text-white">
             Brainvita • Peg Solitaire
           </h2>
-          <p className="text-sm text-emerald-200/80">{state.lastEventText}</p>
+          <p className="truncate text-sm text-emerald-200/80">{state.lastEventText}</p>
         </div>
-        <div className="rounded-2xl border border-emerald-500/40 bg-slate-900/85 px-4 py-2 font-mono text-xs text-emerald-200">
+        <div className="shrink-0 whitespace-nowrap rounded-2xl border border-emerald-500/40 bg-slate-900/85 px-4 py-2 font-mono text-xs text-emerald-200">
           Fewest pegs left wins • Center peg tie-break
         </div>
       </div>
 
-      <div className={`relative z-10 grid flex-1 items-center gap-5 ${gridClass}`}>
+      <div className={`relative z-10 grid min-h-0 min-w-0 flex-1 items-center gap-5 ${gridClass}`}>
         {state.playerOrder.map((pid) => {
           const pb = state.boards[pid];
           if (!pb) return null;

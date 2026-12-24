@@ -40,7 +40,7 @@ export const ChessControllerView: React.FC<
 
   if (publicState.phase === 'FINISHED' && winners && winners.length > 0) {
     return (
-      <div className="flex h-full items-center justify-center p-4">
+      <div className="flex h-full min-h-0 min-w-0 items-center justify-center overflow-hidden p-4">
         <ResultPodium
           winners={winners}
           players={players}
@@ -84,9 +84,9 @@ export const ChessControllerView: React.FC<
   };
 
   return (
-    <div className="flex h-full flex-col justify-between gap-3 p-3">
+    <div className="flex h-full min-h-0 min-w-0 flex-col justify-between gap-3 overflow-hidden p-3 landscape:gap-1.5 landscape:p-1">
       <div
-        className={`rounded-2xl border px-4 py-2.5 text-center font-display text-base font-bold ${
+        className={`shrink-0 rounded-2xl border px-4 py-2.5 text-center font-display text-base font-bold landscape:px-3 landscape:py-1.5 landscape:text-sm ${
           privateState.isMyTurn
             ? publicState.inCheck
               ? 'border-rose-400 bg-rose-500/20 text-rose-100'
@@ -101,7 +101,7 @@ export const ChessControllerView: React.FC<
           : `Waiting for opponent…`}
       </div>
 
-      <div className="mx-auto aspect-square w-full max-w-[420px] overflow-hidden rounded-2xl border-2 border-amber-800/70 bg-slate-950 shadow-card">
+      <div className="mx-auto aspect-square w-full min-h-0 min-w-0 max-w-[420px] overflow-hidden rounded-2xl border-2 border-amber-800/70 bg-slate-950 shadow-card landscape:max-w-[min(420px,calc(100dvh_-_150px))]">
         <div className="grid h-full w-full grid-cols-8 grid-rows-8">
           {rows.map((r) =>
             cols.map((c) => {
@@ -117,7 +117,7 @@ export const ChessControllerView: React.FC<
                   key={`${r}-${c}`}
                   type="button"
                   onClick={() => handleTap(r, c)}
-                  className={`relative flex items-center justify-center ${
+                  className={`relative flex touch-manipulation items-center justify-center ${
                     isSel
                       ? 'bg-cyan-400/70'
                       : isLight
@@ -170,7 +170,7 @@ export const ChessControllerView: React.FC<
                     });
                     setPendingPromo(null);
                   }}
-                  className="tactile-btn rounded-2xl border border-slate-700 bg-slate-800 py-3 text-3xl text-amber-100 hover:border-amber-400"
+                  className="tactile-btn touch-manipulation rounded-2xl border border-slate-700 bg-slate-800 py-3 text-3xl text-amber-100 hover:border-amber-400"
                 >
                   {GLYPH[privateState.myColor === 'b' ? 'b' : 'w'][k]}
                 </button>
@@ -180,7 +180,7 @@ export const ChessControllerView: React.FC<
         </div>
       )}
 
-      <div className="text-center text-xs text-slate-400">{publicState.lastEventText}</div>
+      <div className="shrink-0 truncate text-center text-xs text-slate-400 landscape:text-[11px]">{publicState.lastEventText}</div>
     </div>
   );
 };

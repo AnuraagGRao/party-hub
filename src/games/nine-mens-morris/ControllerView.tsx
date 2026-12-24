@@ -114,9 +114,9 @@ export const MorrisControllerView: React.FC<
     : 'Tap one of your stones to move';
 
   return (
-    <div className="flex h-full flex-col justify-between gap-3 p-3">
+    <div className="flex h-full min-h-0 min-w-0 flex-col justify-between gap-3 overflow-hidden p-3">
       <div
-        className={`rounded-2xl border px-4 py-2.5 text-center font-display text-sm font-bold ${
+        className={`shrink-0 rounded-2xl border px-4 py-2.5 text-center font-display text-sm font-bold ${
           !privateState.isMyTurn
             ? 'border-slate-800 bg-slate-900/70 text-slate-400'
             : publicState.phase === 'REMOVE'
@@ -127,8 +127,8 @@ export const MorrisControllerView: React.FC<
         {bannerText}
       </div>
 
-      <div className="mx-auto aspect-square w-full max-w-[420px] rounded-2xl border-2 border-slate-700 bg-slate-950/90 p-2 shadow-card">
-        <svg viewBox="0 0 610 610" className="h-full w-full touch-manipulation">
+      <div className="mx-auto aspect-square min-h-0 w-full max-w-[min(420px,calc(100dvh_-_140px))] shrink-0 overflow-hidden rounded-2xl border-2 border-slate-700 bg-slate-950/90 p-2 shadow-card">
+        <svg viewBox="0 0 610 610" className="h-full w-full touch-manipulation select-none">
           {EDGES.map(([a, b]) => {
             const p1 = nodePos(a);
             const p2 = nodePos(b);
@@ -214,9 +214,9 @@ export const MorrisControllerView: React.FC<
         </svg>
       </div>
 
-      <div className="flex items-center justify-between px-1 font-mono text-xs text-slate-400">
-        <span>You: {privateState.myColor === 'w' ? 'Ivory' : 'Obsidian'}</span>
-        <span className="truncate pl-2">{publicState.lastEventText}</span>
+      <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 px-1 font-mono text-xs text-slate-300">
+        <span className="shrink-0">You: {privateState.myColor === 'w' ? 'Ivory' : 'Obsidian'}</span>
+        <span className="min-w-0 truncate text-right">{publicState.lastEventText}</span>
       </div>
     </div>
   );

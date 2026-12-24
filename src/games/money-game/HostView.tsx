@@ -49,9 +49,9 @@ export const MoneyGameHostView: React.FC<HostGameViewProps<MoneyPublicView>> = (
   const currentPlayer = players.find((p) => p.id === state.currentPlayerId);
 
   return (
-    <div className="grid h-full grid-cols-1 items-center gap-5 lg:grid-cols-12">
+    <div className="grid h-full min-h-0 min-w-0 grid-cols-1 items-center gap-5 lg:grid-cols-12">
       {/* 24-Tile Business Perimeter Board */}
-      <div className="flex items-center justify-center lg:col-span-8">
+      <div className="flex min-h-0 min-w-0 items-center justify-center lg:col-span-8">
         <div className="relative aspect-square w-full max-w-[min(84vh,700px)] overflow-hidden rounded-[2rem] border-4 border-emerald-700/70 bg-slate-950 p-3 shadow-[0_24px_60px_rgba(0,0,0,0.82)]">
           <img
             src="/covers/money-game.webp"
@@ -59,7 +59,7 @@ export const MoneyGameHostView: React.FC<HostGameViewProps<MoneyPublicView>> = (
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-18"
           />
-          <div className="relative grid h-full w-full grid-cols-7 grid-rows-7 gap-1.5">
+          <div className="relative grid h-full w-full min-h-0 min-w-0 grid-cols-7 grid-rows-7 gap-1.5 overflow-hidden">
             {MONEY_BOARD.map((tile) => {
               const { row, col } = ringCoord(tile.index);
               const prop = state.owned[tile.index];
@@ -73,7 +73,7 @@ export const MoneyGameHostView: React.FC<HostGameViewProps<MoneyPublicView>> = (
                     gridColumnStart: col + 1,
                     borderColor: owner ? owner.color : undefined
                   }}
-                  className={`relative flex flex-col justify-between overflow-hidden rounded-xl border p-1.5 text-center backdrop-blur-sm ${
+                  className={`relative flex min-h-0 min-w-0 flex-col justify-between overflow-hidden rounded-xl border p-1.5 text-center backdrop-blur-sm ${
                     tile.kind === 'go'
                       ? 'border-emerald-400 bg-emerald-500/25'
                       : tile.kind === 'parking'
@@ -93,10 +93,10 @@ export const MoneyGameHostView: React.FC<HostGameViewProps<MoneyPublicView>> = (
                       style={{ backgroundColor: tile.color }}
                     />
                   )}
-                  <div className="mt-1.5 font-display text-[10px] font-bold leading-tight text-white">
+                  <div className="mt-1.5 truncate font-display text-[11px] font-bold leading-tight text-white">
                     {tile.name}
                   </div>
-                  <div className="font-mono text-[9px] font-bold text-slate-300">
+                  <div className="truncate font-mono text-[10px] font-bold text-slate-200">
                     {tile.price
                       ? `$${tile.price}`
                       : tile.tax
@@ -127,7 +127,7 @@ export const MoneyGameHostView: React.FC<HostGameViewProps<MoneyPublicView>> = (
             {/* Center Emerald Felt Hub */}
             <div
               style={{ gridRow: '2 / 7', gridColumn: '2 / 7' }}
-              className="flex flex-col items-center justify-center gap-4 rounded-3xl border border-emerald-500/35 bg-emerald-950/70 p-5 text-center shadow-inner"
+              className="flex min-h-0 min-w-0 flex-col items-center justify-center gap-3 overflow-hidden rounded-3xl border border-emerald-500/35 bg-emerald-950/70 p-4 text-center shadow-inner"
             >
               <div className="font-mono text-xs font-bold uppercase tracking-widest text-emerald-300">
                 Round {state.round} / {state.maxRounds}
@@ -144,7 +144,7 @@ export const MoneyGameHostView: React.FC<HostGameViewProps<MoneyPublicView>> = (
                   ${state.pot}
                 </div>
               </div>
-              <div className="max-w-xs text-xs text-emerald-100/90">{state.lastEventText}</div>
+              <div className="line-clamp-2 max-w-xs text-xs text-emerald-100">{state.lastEventText}</div>
             </div>
 
             {/* Player Movers */}
@@ -176,10 +176,10 @@ export const MoneyGameHostView: React.FC<HostGameViewProps<MoneyPublicView>> = (
       </div>
 
       {/* Right Leaderboard */}
-      <div className="flex flex-col gap-4 lg:col-span-4">
+      <div className="flex min-h-0 min-w-0 flex-col gap-4 lg:col-span-4">
         <TurnBanner player={currentPlayer} subtitle={`Round ${state.round}/${state.maxRounds}`} />
 
-        <div className="space-y-2.5 rounded-3xl border border-slate-800 bg-slate-900/85 p-4 shadow-card">
+        <div className="min-h-0 min-w-0 space-y-2.5 overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/85 p-4 shadow-card">
           {[...state.playerOrder]
             .sort((a, b) => (state.netWorths[b] ?? 0) - (state.netWorths[a] ?? 0))
             .map((pid) => {
@@ -198,13 +198,13 @@ export const MoneyGameHostView: React.FC<HostGameViewProps<MoneyPublicView>> = (
                       : 'border-slate-800 bg-slate-950/65'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="text-xl">{mp.bankrupt ? '💀' : p?.avatar ?? '💰'}</span>
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="shrink-0 text-xl">{mp.bankrupt ? '💀' : p?.avatar ?? '💰'}</span>
                     <div className="min-w-0">
                       <div className="truncate font-display text-sm font-bold text-white">
                         {p?.name ?? 'Tycoon'}
                       </div>
-                      <div className="flex items-center gap-2 font-mono text-[10px] text-slate-400">
+                      <div className="flex items-center gap-2 font-mono text-[10px] text-slate-300">
                         <span className="inline-flex items-center gap-0.5 text-emerald-300">
                           <DollarSign className="h-3 w-3" />
                           {mp.cash}

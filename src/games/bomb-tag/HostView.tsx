@@ -50,8 +50,8 @@ export const BombTagHostView: React.FC<HostGameViewProps<BombTagPublicView>> = (
   const lowFuse = state.bombTicksLeft <= 5;
 
   return (
-    <div className="flex h-full flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex h-full min-h-0 flex-col gap-3">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2.5">
             <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-orange-400/60 bg-orange-500/15 text-orange-300 shadow-[0_0_22px_rgba(249,115,22,0.35)]">
@@ -61,7 +61,7 @@ export const BombTagHostView: React.FC<HostGameViewProps<BombTagPublicView>> = (
               BOMB TAG <span className="text-orange-400">// OVERCLOCKED</span>
             </h1>
           </div>
-          <p className="mt-1.5 truncate text-xs text-cyan-100/75 sm:text-sm">
+          <p className="mt-1.5 truncate text-xs text-cyan-100/85 sm:text-sm">
             {state.lastEventText}
           </p>
         </div>
@@ -103,7 +103,7 @@ export const BombTagHostView: React.FC<HostGameViewProps<BombTagPublicView>> = (
         </div>
       </div>
 
-      <div className="relative flex min-h-0 flex-1 items-center justify-center">
+      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden">
         <div className="relative aspect-[5/3] w-full max-w-[min(100%,calc(68vh*1.6667))] overflow-hidden rounded-[2rem] border-2 border-orange-400/40 bg-slate-950 shadow-[0_24px_70px_rgba(0,0,0,0.85),0_0_46px_rgba(249,115,22,0.18),inset_0_0_70px_rgba(34,211,238,0.08)]">
           {/* Cyberpunk arena floor */}
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(249,115,22,0.14),transparent_46%),radial-gradient(circle_at_18%_18%,rgba(34,211,238,0.14),transparent_38%),radial-gradient(circle_at_82%_82%,rgba(168,85,247,0.15),transparent_40%),linear-gradient(135deg,#020617_0%,#0f172a_48%,#1e1b4b_100%)]" />
@@ -279,7 +279,7 @@ export const BombTagHostView: React.FC<HostGameViewProps<BombTagPublicView>> = (
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-slate-400 sm:text-[11px]">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-slate-300 sm:text-[11px]">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="inline-flex items-center gap-1">
             <Move className="h-3.5 w-3.5 text-cyan-300" /> Drag / WASD to steer
@@ -294,7 +294,7 @@ export const BombTagHostView: React.FC<HostGameViewProps<BombTagPublicView>> = (
         </div>
         <div className="flex flex-wrap items-center justify-end gap-1.5">
           {eliminated.length === 0 ? (
-            <span className="uppercase tracking-widest text-slate-600">
+            <span className="uppercase tracking-widest text-slate-400">
               No eliminations yet
             </span>
           ) : (

@@ -1,7 +1,9 @@
 import type { SfxCue } from '../../shared/protocol.ts';
 
 const WOOD_GAMES = new Set(['chess', 'checkers', 'nine-mens-morris', 'peg-solitaire', 'backgammon']);
-const CARD_GAMES = new Set(['uno', 'monopoly-deal', 'exploding-babes']);
+const RACE_GAMES = new Set(['ludo', 'snakes-ladders', 'travel-game', 'money-game', 'drive-your-car']);
+const CARD_GAMES = new Set(['uno', 'monopoly-deal', 'exploding-babes', 'codenames', 'chameleon', 'fake-artist']);
+const SOCIAL_GAMES = new Set(['codenames', 'chameleon', 'fake-artist']);
 
 function jitter(base: number, pct = 0.05): number {
   return base * (1 + (Math.random() * 2 - 1) * pct);
@@ -476,6 +478,229 @@ class BaseAudioBus {
     this.tone(ctx, 2349.32, 'sine', start + 0.16, 0.5, vol * 0.26, 0.58);
     this.noiseBurst(ctx, start, 0.42, vol * 0.28, 'highpass', 1200, 1200, 1.0, 0.5);
   }
+
+  /* ───────────── Wave 2 board / card / social foley helpers ───────────── */
+
+  /** Brushed wooden game-piece slide across a board */
+  protected woodSlide(ctx: AudioContext, start: number, dur = 0.14, vol = 0.12, pitch = 1.0) {
+    this.noiseBurst(ctx, start, dur, vol, 'bandpass', jitter(820 * pitch, 0.08), jitter(480 * pitch, 0.08), 1.1, 0.08);
+    this.tone(ctx, jitter(190 * pitch, 0.05), 'triangle', start, dur * 0.8, vol * 0.22, 0.08, 620);
+  }
+
+  /** Hollow wooden board thud for captures / kills */
+  protected hollowThud(ctx: AudioContext, start: number, pitch = 1.0, vol = 0.24) {
+    this.sweep(ctx, jitter(170 * pitch, 0.05), jitter(64 * pitch, 0.05), 'sine', start, 0.16, vol, 0.14);
+    this.tone(ctx, jitter(118 * pitch, 0.05), 'triangle', start, 0.1, vol * 0.5, 0.1, 520);
+    this.noiseBurst(ctx, start, 0.06, vol * 0.5, 'lowpass', 700 * pitch, 240, 0.9, 0.12);
+  }
+
+  /** Warm rounded royal chime arpeggio */
+  protected royalChime(
+    ctx: AudioContext,
+    start: number,
+    notes: number[],
+    vol = 0.14,
+    step = 0.085,
+    damp = 0.42,
+    wet = 0.36
+  ) {
+    notes.forEach((f, i) => {
+      this.tone(ctx, f, 'triangle', start + i * step, damp, vol, wet, 3200);
+      this.tone(ctx, f * 1.5, 'sine', start + i * step + 0.012, damp * 0.6, vol * 0.3, wet + 0.04);
+    });
+  }
+
+  /** Glassy marble / peg click with tiny hole-pop body */
+  protected marbleClack(ctx: AudioContext, start: number, pitch = 1.0, vol = 0.18) {
+    this.tone(ctx, jitter(880 * pitch, 0.04), 'sine', start, 0.05, vol * 0.55, 0.16);
+    this.tone(ctx, jitter(1480 * pitch, 0.04), 'sine', start + 0.003, 0.035, vol * 0.3, 0.14);
+    this.noiseBurst(ctx, start, 0.018, vol * 0.45, 'bandpass', 2200 * pitch, 1400 * pitch, 2.0, 0.1);
+    this.tone(ctx, jitter(300 * pitch, 0.05), 'triangle', start, 0.045, vol * 0.35, 0.1, 900);
+  }
+
+  /** Hollow plastic disc drop with soft inner resonance (Connect 4) */
+  protected plasticDiscDrop(ctx: AudioContext, start: number, vol = 0.2) {
+    this.tone(ctx, jitter(240, 0.04), 'sine', start, 0.07, vol * 0.6, 0.12, 800);
+    this.tone(ctx, jitter(430, 0.05), 'triangle', start + 0.006, 0.045, vol * 0.35, 0.12, 1400);
+    this.noiseBurst(ctx, start, 0.025, vol * 0.4, 'bandpass', 1200, 700, 2.4, 0.1);
+  }
+
+  protected plasticDiscBounce(ctx: AudioContext, start: number, count = 3, vol = 0.16) {
+    for (let i = 0; i < count; i++) {
+      const t = start + i * (0.068 - i * 0.012);
+      this.tone(ctx, jitter(260 + i * 40, 0.05), 'sine', t, 0.055 - i * 0.008, vol * (1 - i * 0.26), 0.1, 1200);
+      this.noiseBurst(ctx, t, 0.016, vol * 0.3 * (1 - i * 0.2), 'bandpass', 1100, 650, 2.2, 0.08);
+    }
+  }
+
+  /** Crisp brass ladder riser */
+  protected brassLadder(ctx: AudioContext, start: number, vol = 0.13, steps = 5) {
+    const scale = [392, 493.88, 587.33, 783.99, 987.77, 1174.66];
+    for (let i = 0; i < steps; i++) {
+      const t = start + i * 0.058;
+      const f = scale[Math.min(i, scale.length - 1)];
+      this.tone(ctx, f, 'triangle', t, 0.16, vol * (0.85 + i * 0.05), 0.3, 2600);
+      this.tone(ctx, f * 2, 'sine', t + 0.006, 0.09, vol * 0.28, 0.26);
+      this.noiseBurst(ctx, t, 0.014, vol * 0.22, 'bandpass', 1900, 1300, 1.8, 0.08);
+    }
+  }
+
+  /** Slippery chute / slide-down */
+  protected chuteSlide(ctx: AudioContext, start: number, vol = 0.16, dur = 0.38) {
+    this.sweep(ctx, 660, 170, 'triangle', start, dur, vol * 0.75, 0.24, 1200);
+    this.noiseBurst(ctx, start, dur, vol * 0.85, 'bandpass', 1300, 420, 1.0, 0.18);
+    this.tone(ctx, 96, 'sine', start + dur * 0.75, 0.14, vol * 0.5, 0.16);
+  }
+
+  /** Coin clink with warm metallic partials */
+  protected coinClink(ctx: AudioContext, start: number, pitch = 1.0, vol = 0.14) {
+    this.tone(ctx, jitter(1720 * pitch, 0.04), 'triangle', start, 0.11, vol, 0.24, 3200);
+    this.tone(ctx, jitter(2480 * pitch, 0.05), 'sine', start + 0.004, 0.08, vol * 0.45, 0.22);
+    this.tone(ctx, jitter(860 * pitch, 0.04), 'sine', start, 0.07, vol * 0.35, 0.18);
+    this.noiseBurst(ctx, start, 0.014, vol * 0.25, 'bandpass', 2600, 1900, 1.6, 0.08);
+  }
+
+  protected coinCascade(ctx: AudioContext, start: number, vol = 0.12, count = 5) {
+    for (let i = 0; i < count; i++) {
+      this.coinClink(ctx, start + i * 0.052 + Math.random() * 0.012, 0.86 + Math.random() * 0.36, vol * (0.85 + i * 0.04));
+    }
+  }
+
+  /** Punchy tire chirp + short skid */
+  protected tireChirp(ctx: AudioContext, start: number, vol = 0.16) {
+    this.noiseBurst(ctx, start, 0.09, vol, 'bandpass', 1900, 2400, 3.2, 0.14);
+    this.sweep(ctx, 760, 420, 'sawtooth', start, 0.12, vol * 0.38, 0.12, 1300);
+  }
+
+  protected tireSkid(ctx: AudioContext, start: number, vol = 0.18) {
+    this.tireChirp(ctx, start, vol * 0.85);
+    this.noiseBurst(ctx, start + 0.06, 0.3, vol * 0.85, 'bandpass', 1700, 620, 2.6, 0.2);
+    this.sweep(ctx, 720, 210, 'triangle', start + 0.05, 0.3, vol * 0.42, 0.16, 1200);
+  }
+
+  /** Punchy small engine rev */
+  protected engineRev(ctx: AudioContext, start: number, vol = 0.16, low = 88, high = 300, dur = 0.26) {
+    this.sweep(ctx, low, high, 'sawtooth', start, dur, vol, 0.12, 680);
+    this.sweep(ctx, low * 0.5, high * 0.5, 'square', start, dur, vol * 0.28, 0.08, 320);
+    this.noiseBurst(ctx, start, dur * 0.85, vol * 0.55, 'bandpass', 420, 1100, 1.4, 0.1);
+    this.tone(ctx, 74, 'sine', start, dur, vol * 0.45, 0.08);
+  }
+
+  /** Clean radar sonar ping */
+  protected sonarPing(ctx: AudioContext, start: number, vol = 0.14, pitch = 1180) {
+    this.tone(ctx, pitch, 'sine', start, 0.42, vol, 0.48);
+    this.tone(ctx, pitch * 2, 'sine', start, 0.18, vol * 0.28, 0.42);
+  }
+
+  /** Water splash for battleship misses */
+  protected waterSplash(ctx: AudioContext, start: number, vol = 0.2) {
+    this.noiseBurst(ctx, start, 0.36, vol, 'bandpass', 1500, 420, 0.9, 0.3);
+    this.noiseBurst(ctx, start + 0.04, 0.24, vol * 0.55, 'lowpass', 900, 260, 0.8, 0.2);
+    this.sweep(ctx, 190, 70, 'sine', start, 0.2, vol * 0.6, 0.18);
+    for (let i = 0; i < 3; i++) {
+      this.tone(ctx, jitter(620 + i * 90, 0.08), 'sine', start + 0.12 + i * 0.055, 0.05, vol * 0.22, 0.24);
+    }
+  }
+
+  /** Deep torpedo explosion hit */
+  protected torpedoHit(ctx: AudioContext, start: number, vol = 0.3) {
+    this.sweep(ctx, 130, 26, 'sine', start, 0.6, vol * 1.05, 0.36);
+    this.sweep(ctx, 180, 38, 'sawtooth', start, 0.42, vol * 0.5, 0.26, 420);
+    this.noiseBurst(ctx, start, 0.55, vol * 0.95, 'lowpass', 1600, 140, 0.7, 0.4);
+    this.noiseBurst(ctx, start, 0.07, vol * 0.45, 'bandpass', 1200, 700, 1.4, 0.16);
+    this.tone(ctx, 62, 'triangle', start, 0.42, vol * 0.5, 0.22, 300);
+  }
+
+  /** Card flick with pitch / snap */
+  protected cardFlick(ctx: AudioContext, start: number, pitch = 1.0, vol = 0.2) {
+    this.noiseBurst(ctx, start, 0.04, vol, 'bandpass', 2300 * pitch, 1150 * pitch, 1.3, 0.12);
+    this.sweep(ctx, jitter(430 * pitch, 0.05), jitter(190 * pitch, 0.05), 'triangle', start, 0.04, vol * 0.35, 0.08);
+    this.noiseBurst(ctx, start + 0.012, 0.07, vol * 0.32, 'bandpass', 1500, 2600, 1.6, 0.1);
+  }
+
+  /** Shuffle riffle of several cards */
+  protected cardShuffle(ctx: AudioContext, start: number, vol = 0.16, cards = 6) {
+    for (let i = 0; i < cards; i++) {
+      const t = start + i * 0.045 + Math.random() * 0.012;
+      this.noiseBurst(ctx, t, 0.035, vol * (0.7 + Math.random() * 0.3), 'bandpass', jitter(2000 - i * 90, 0.06), 1100, 1.5, 0.1);
+    }
+    this.noiseBurst(ctx, start, cards * 0.045, vol * 0.4, 'bandpass', 900, 1600, 0.8, 0.1);
+  }
+
+  /** Mechanical fuse tick (hot adds a dry low pulse) */
+  protected fuseTick(ctx: AudioContext, start: number, vol = 0.12, hot = false) {
+    this.tone(ctx, hot ? 1260 : 1040, 'square', start, 0.03, vol * 0.55, 0.08, 2200);
+    this.noiseBurst(ctx, start, 0.028, vol * 0.5, 'bandpass', 2400, 1400, 2.0, 0.08);
+    if (hot) {
+      this.tone(ctx, 74, 'sine', start, 0.12, vol * 0.4, 0.08);
+      this.noiseBurst(ctx, start + 0.01, 0.1, vol * 0.3, 'bandpass', 900, 500, 1.2, 0.06);
+    }
+  }
+
+  /** Defuse snip + relieved chime */
+  protected defuseSnip(ctx: AudioContext, start: number, vol = 0.2) {
+    this.metalClick(ctx, start, 1.05, vol * 0.85);
+    this.noiseBurst(ctx, start + 0.03, 0.06, vol * 0.35, 'bandpass', 1400, 700, 1.4, 0.08);
+    [523.25, 659.25, 783.99].forEach((f, i) =>
+      this.tone(ctx, f, 'sine', start + 0.08 + i * 0.05, 0.26, vol * 0.62, 0.34)
+    );
+  }
+
+  /** Noir / spy reveal sting */
+  protected noirSting(ctx: AudioContext, start: number, vol = 0.16) {
+    this.sweep(ctx, 160, 110, 'sawtooth', start, 0.34, vol * 0.55, 0.24, 700);
+    [220, 261.63, 329.63, 392].forEach((f, i) =>
+      this.tone(ctx, f, i % 2 ? 'triangle' : 'sine', start + i * 0.02, 0.42 - i * 0.04, vol * (0.55 - i * 0.08), 0.4, 1800)
+    );
+    this.tone(ctx, 1046.5, 'sine', start + 0.16, 0.28, vol * 0.32, 0.44);
+    this.noiseBurst(ctx, start + 0.02, 0.06, vol * 0.2, 'bandpass', 1800, 900, 1.4, 0.16);
+  }
+
+  /** Playful two-note bluff / vote chime */
+  protected bluffChime(ctx: AudioContext, start: number, vol = 0.13, variant = 0) {
+    const sets = [
+      [659.25, 880],
+      [783.99, 587.33],
+      [698.46, 932.33],
+      [587.33, 783.99],
+    ];
+    const [a, b] = sets[variant % sets.length];
+    this.tone(ctx, a, 'triangle', start, 0.12, vol, 0.24, 2800);
+    this.tone(ctx, b, 'sine', start + 0.055, 0.18, vol * 0.85, 0.3);
+    this.tone(ctx, b * 1.5, 'sine', start + 0.06, 0.1, vol * 0.22, 0.26);
+    this.noiseBurst(ctx, start, 0.025, vol * 0.28, 'bandpass', 1700, 1100, 1.6, 0.08);
+  }
+
+  /** Soft paintbrush stroke */
+  protected brushStroke(ctx: AudioContext, start: number, vol = 0.14, dur = 0.2, reverse = false) {
+    this.noiseBurst(ctx, start, dur, vol, 'bandpass', reverse ? 1900 : 700, reverse ? 750 : 2000, 0.8, 0.14);
+    this.noiseBurst(ctx, start + 0.01, dur * 0.8, vol * 0.45, 'lowpass', 1200, 500, 0.7, 0.1);
+    this.tone(ctx, 210, 'sine', start, dur * 0.7, vol * 0.16, 0.1, 600);
+  }
+
+  /** Comedic fuse boom */
+  protected fuseBoom(ctx: AudioContext, start: number, vol = 0.3) {
+    this.sweep(ctx, 150, 26, 'sine', start, 0.66, vol * 1.1, 0.38);
+    this.sweep(ctx, 210, 44, 'sawtooth', start, 0.46, vol * 0.55, 0.3, 460);
+    this.noiseBurst(ctx, start, 0.64, vol, 'lowpass', 2300, 170, 0.7, 0.46);
+    this.noiseBurst(ctx, start, 0.08, vol * 0.5, 'bandpass', 1500, 800, 1.2, 0.18);
+    this.noiseBurst(ctx, start + 0.16, 0.06, vol * 0.22, 'bandpass', 1800, 900, 1.4, 0.2);
+    this.noiseBurst(ctx, start + 0.26, 0.05, vol * 0.16, 'bandpass', 1300, 700, 1.4, 0.2);
+  }
+
+  /** Spy radio blip */
+  protected radioBlip(ctx: AudioContext, start: number, vol = 0.1, freq = 720) {
+    this.tone(ctx, freq, 'sine', start, 0.05, vol, 0.18, 2200);
+    this.noiseBurst(ctx, start, 0.03, vol * 0.4, 'bandpass', 2400, 1800, 2.2, 0.1);
+  }
+
+  /** Rich triumphant fanfare chord arpeggio */
+  protected victoryFanfare(ctx: AudioContext, start: number, vol = 0.16, wet = 0.36) {
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+      this.tone(ctx, f, 'triangle', start + idx * 0.085, 0.42, vol, wet, 3400);
+      this.tone(ctx, f * 1.5, 'sine', start + idx * 0.085 + 0.02, 0.28, vol * 0.36, wet + 0.04);
+    });
+  }
 }
 
 class HostAudioEngine extends BaseAudioBus {
@@ -486,32 +711,47 @@ class HostAudioEngine extends BaseAudioBus {
   testSound(gameId?: string) {
     this.unlock().then((ok) => {
       if (!ok) return;
-      if (gameId === 'battleship') {
-        this.play('hop', gameId);
-        window.setTimeout(() => this.play('capture', gameId), 260);
-      } else if (gameId === 'drive-your-car') {
-        this.play('dice', gameId);
-        window.setTimeout(() => this.play('ladder', gameId), 220);
-      } else if (gameId === 'crossfire-protocol') {
-        this.play('hop', gameId);
-        window.setTimeout(() => this.play('capture', gameId), 230);
-      } else if (gameId === 'neon-drift-arena') {
-        this.play('dice', gameId);
-        window.setTimeout(() => this.play('capture', gameId), 230);
-      } else if (gameId === 'bomb-tag') {
-        this.play('capture', gameId);
-        window.setTimeout(() => this.play('explosion', gameId), 240);
-      } else if (gameId === 'blade-clash') {
-        this.play('card_play', gameId);
-        window.setTimeout(() => this.play('defuse', gameId), 210);
-      } else if (gameId === 'zombie-siege') {
-        this.play('hop', gameId);
-        window.setTimeout(() => this.play('capture', gameId), 240);
-      } else if (CARD_GAMES.has(gameId ?? '')) {
-        this.play('card_play', gameId);
-        window.setTimeout(() => this.play('defuse', gameId), 160);
-      } else if (gameId === 'money-game') {
-        this.play('cash', gameId);
+      const gid = gameId ?? '';
+      const seq = (steps: Array<[SfxCue, number]>) => {
+        for (const [cue, delay] of steps) {
+          window.setTimeout(() => this.play(cue, gid), delay);
+        }
+      };
+
+      if (gid === 'crossfire-protocol') {
+        seq([['hop', 0], ['capture', 230]]);
+      } else if (gid === 'neon-drift-arena') {
+        seq([['dice', 0], ['capture', 230]]);
+      } else if (gid === 'bomb-tag') {
+        seq([['capture', 0], ['explosion', 240]]);
+      } else if (gid === 'blade-clash') {
+        seq([['card_play', 0], ['defuse', 210]]);
+      } else if (gid === 'zombie-siege') {
+        seq([['hop', 0], ['capture', 240]]);
+      } else if (WOOD_GAMES.has(gid)) {
+        seq([['hop', 0], ['capture', 250], ['ladder', 480], ['win', 830]]);
+      } else if (gid === 'ludo' || gid === 'snakes-ladders') {
+        seq([['dice', 0], ['ladder', 320], ['chute', 720], ['win', 1120]]);
+      } else if (gid === 'travel-game') {
+        seq([['dice', 0], ['hop', 300], ['ladder', 520], ['win', 1000]]);
+      } else if (gid === 'money-game') {
+        seq([['dice', 0], ['cash', 340], ['win', 900]]);
+      } else if (gid === 'drive-your-car') {
+        seq([['dice', 0], ['ladder', 260], ['chute', 700], ['win', 1080]]);
+      } else if (gid === 'connect4') {
+        seq([['hop', 0], ['ladder', 360], ['win', 760]]);
+      } else if (gid === 'battleship') {
+        seq([['hop', 0], ['chute', 380], ['capture', 820], ['win', 1300]]);
+      } else if (gid === 'exploding-babes') {
+        seq([['card_play', 0], ['bomb_tick', 200], ['bomb_tick', 360], ['explosion', 520], ['defuse', 1060]]);
+      } else if (gid === 'uno') {
+        seq([['card_draw', 0], ['card_play', 180], ['nope', 360], ['win', 720]]);
+      } else if (gid === 'monopoly-deal') {
+        seq([['card_play', 0], ['cash', 220], ['win', 720]]);
+      } else if (gid === 'codenames' || gid === 'chameleon') {
+        seq([['card_play', 0], ['vote', 220], ['reveal', 480], ['win', 820]]);
+      } else if (gid === 'fake-artist') {
+        seq([['card_play', 0], ['turn', 260], ['reveal', 460], ['vote', 740], ['win', 980]]);
       } else {
         this.play('start', gameId);
       }
@@ -539,10 +779,49 @@ class HostAudioEngine extends BaseAudioBus {
         break;
 
       case 'start':
-        [392, 493.88, 587.33, 783.99].forEach((f, i) => {
-          this.tone(ctx, f, 'triangle', now + i * 0.075, 0.24, 0.16, 0.28, 2800);
-          this.tone(ctx, f * 2, 'sine', now + i * 0.075, 0.14, 0.05, 0.32);
-        });
+        if (WOOD_GAMES.has(gid)) {
+          // Pieces set down + warm royal title flourish
+          this.woodClack(ctx, now, 0.95, 0.22);
+          this.woodClack(ctx, now + 0.11, 1.12, 0.18);
+          this.royalChime(ctx, now + 0.2, [392, 493.88, 587.33, 783.99], 0.13, 0.075, 0.3, 0.32);
+        } else if (gid === 'drive-your-car') {
+          this.engineRev(ctx, now, 0.18, 78, 360, 0.36);
+          this.tireChirp(ctx, now + 0.24, 0.13);
+          this.tone(ctx, 392, 'triangle', now + 0.3, 0.2, 0.1, 0.22, 2000);
+        } else if (gid === 'connect4') {
+          this.plasticDiscDrop(ctx, now, 0.2);
+          this.plasticDiscBounce(ctx, now + 0.07, 3, 0.15);
+          this.royalChime(ctx, now + 0.22, [440, 554.37, 659.25], 0.1, 0.06, 0.22, 0.3);
+        } else if (gid === 'battleship') {
+          this.sonarPing(ctx, now, 0.15, 1040);
+          this.sonarPing(ctx, now + 0.26, 0.1, 1040);
+          this.tone(ctx, 196, 'triangle', now + 0.1, 0.3, 0.08, 0.3, 900);
+        } else if (gid === 'money-game' || gid === 'monopoly-deal') {
+          this.cardShuffle(ctx, now, 0.15, 5);
+          this.cashChing(ctx, now + 0.22, 0.16);
+        } else if (gid === 'exploding-babes') {
+          this.cardShuffle(ctx, now, 0.16, 5);
+          this.fuseTick(ctx, now + 0.26, 0.1, false);
+        } else if (gid === 'uno') {
+          this.cardShuffle(ctx, now, 0.17, 6);
+          this.bluffChime(ctx, now + 0.3, 0.12, 0);
+        } else if (gid === 'codenames' || gid === 'chameleon') {
+          this.cardShuffle(ctx, now, 0.14, 4);
+          this.radioBlip(ctx, now + 0.22, 0.11, 700);
+          this.bluffChime(ctx, now + 0.32, 0.1, gid === 'chameleon' ? 2 : 1);
+        } else if (gid === 'fake-artist') {
+          this.brushStroke(ctx, now, 0.16, 0.22);
+          this.brushStroke(ctx, now + 0.2, 0.13, 0.2, true);
+          this.bluffChime(ctx, now + 0.34, 0.11, 0);
+        } else if (gid === 'ludo' || gid === 'snakes-ladders' || gid === 'travel-game') {
+          this.diceRattle(ctx, now);
+          this.brassLadder(ctx, now + 0.26, 0.11, 4);
+        } else {
+          [392, 493.88, 587.33, 783.99].forEach((f, i) => {
+            this.tone(ctx, f, 'triangle', now + i * 0.075, 0.24, 0.16, 0.28, 2800);
+            this.tone(ctx, f * 2, 'sine', now + i * 0.075, 0.14, 0.05, 0.32);
+          });
+        }
         break;
 
       case 'dice':
@@ -554,8 +833,17 @@ class HostAudioEngine extends BaseAudioBus {
           this.plasmaWhoosh(ctx, now, 0.18);
         } else if (gid === 'drive-your-car') {
           // Punchy engine rev chirp
-          this.sweep(ctx, 95, 290, 'sawtooth', now, 0.24, 0.16, 0.1, 680);
-          this.noiseBurst(ctx, now, 0.22, 0.12, 'bandpass', 420, 1200, 1.4, 0.1);
+          this.engineRev(ctx, now, 0.17, 95, 310, 0.24);
+          this.tireChirp(ctx, now + 0.15, 0.09);
+        } else if (gid === 'backgammon') {
+          // Leather dice cup rattle + cup set-down
+          this.noiseBurst(ctx, now, 0.05, 0.09, 'lowpass', 520, 220, 0.9, 0.08);
+          this.diceRattle(ctx, now + 0.02);
+          this.tone(ctx, 128, 'triangle', now + 0.24, 0.08, 0.1, 0.08, 480);
+        } else if (gid === 'ludo') {
+          // Dice rattle + moulded plastic die tap
+          this.diceRattle(ctx, now);
+          this.plasticDiscDrop(ctx, now + 0.25, 0.1);
         } else {
           this.diceRattle(ctx, now);
         }
@@ -573,19 +861,71 @@ class HostAudioEngine extends BaseAudioBus {
           this.katanaWhoosh(ctx, now, 0.2);
         } else if (gid === 'zombie-siege') {
           this.shotgunBoom(ctx, now, 0.3);
-        } else if (WOOD_GAMES.has(gid)) {
-          this.woodClack(ctx, now, 0.96, 0.26);
+        } else if (gid === 'chess') {
+          // Hardwood piece placed + micro slide
+          this.woodClack(ctx, now, 0.92, 0.26);
+          this.woodSlide(ctx, now + 0.01, 0.08, 0.08, 0.85);
+        } else if (gid === 'checkers') {
+          // Crisp turned-wood disc click-slide
+          this.woodClack(ctx, now, 1.12, 0.24);
+          this.woodSlide(ctx, now + 0.02, 0.11, 0.09, 1.15);
+        } else if (gid === 'nine-mens-morris') {
+          // Small peg tapped into a drilled hole
+          this.woodClack(ctx, now, 1.32, 0.22);
+          this.tone(ctx, 520, 'triangle', now + 0.01, 0.05, 0.07, 0.1, 1500);
+          this.woodSlide(ctx, now + 0.015, 0.07, 0.07, 1.2);
+        } else if (gid === 'peg-solitaire') {
+          // Glassy marble peg hops into next hole
+          this.marbleClack(ctx, now, 1.0, 0.2);
+          this.tone(ctx, 340, 'sine', now + 0.045, 0.05, 0.09, 0.12, 800);
+        } else if (gid === 'backgammon') {
+          // Heavy checker lands on a point
+          this.woodClack(ctx, now, 0.88, 0.27);
+          this.woodSlide(ctx, now + 0.015, 0.12, 0.09, 0.8);
         } else if (gid === 'connect4') {
-          // Hollow plastic disc drop with 3 tiny settling bounces
-          this.woodClack(ctx, now, 1.5, 0.18);
-          this.woodClack(ctx, now + 0.065, 1.65, 0.12);
-          this.woodClack(ctx, now + 0.115, 1.8, 0.07);
+          // Hollow plastic disc drop with 3 settling bounces
+          this.plasticDiscDrop(ctx, now, 0.2);
+          this.plasticDiscBounce(ctx, now + 0.07, 3, 0.15);
         } else if (gid === 'battleship') {
           // Clean radar sonar ping
-          this.tone(ctx, 1180, 'sine', now, 0.42, 0.14, 0.48);
-          this.tone(ctx, 2360, 'sine', now, 0.18, 0.04, 0.42);
+          this.sonarPing(ctx, now, 0.15);
         } else if (gid === 'drive-your-car') {
-          this.sweep(ctx, 130, 320, 'sawtooth', now, 0.18, 0.14, 0.08, 750);
+          this.engineRev(ctx, now, 0.15, 110, 330, 0.18);
+        } else if (gid === 'ludo') {
+          // Light plastic pawn hop
+          this.plasticDiscDrop(ctx, now, 0.14);
+          this.tone(ctx, jitter(320, 0.05), 'triangle', now + 0.02, 0.07, 0.1, 0.14, 1600);
+        } else if (gid === 'snakes-ladders') {
+          // Wooden token hop on a printed board
+          this.woodClack(ctx, now, 1.2, 0.21);
+          this.woodSlide(ctx, now + 0.01, 0.08, 0.07, 1.1);
+        } else if (gid === 'travel-game') {
+          // Passport stamp / plane token tick
+          this.woodClack(ctx, now, 1.45, 0.18);
+          this.radioBlip(ctx, now + 0.01, 0.06, 900);
+        } else if (gid === 'money-game') {
+          // Coin token nudged forward
+          this.coinClink(ctx, now, 1.0, 0.13);
+          this.sweep(ctx, 300, 520, 'triangle', now, 0.07, 0.09, 0.14, 1800);
+        } else if (gid === 'uno') {
+          // Card flicked into the pile
+          this.cardFlick(ctx, now, 1.15, 0.19);
+          this.bluffChime(ctx, now + 0.02, 0.08, 0);
+        } else if (gid === 'monopoly-deal') {
+          // Property card tapped on the table
+          this.cardFlick(ctx, now, 0.95, 0.18);
+          this.coinClink(ctx, now + 0.03, 1.1, 0.09);
+        } else if (gid === 'exploding-babes') {
+          this.cardFlick(ctx, now, 1.0, 0.19);
+          this.fuseTick(ctx, now + 0.04, 0.07, false);
+        } else if (gid === 'codenames') {
+          this.cardFlick(ctx, now, 0.88, 0.17);
+          this.radioBlip(ctx, now + 0.02, 0.08, 680);
+        } else if (gid === 'chameleon') {
+          this.cardFlick(ctx, now, 1.05, 0.18);
+          this.bluffChime(ctx, now + 0.02, 0.08, 2);
+        } else if (gid === 'fake-artist') {
+          this.brushStroke(ctx, now, 0.13, 0.18);
         } else {
           // Bouncy marimba-wood pawn hop
           this.sweep(ctx, jitter(290, 0.05), jitter(520, 0.05), 'triangle', now, 0.085, 0.16, 0.18, 2200);
@@ -604,18 +944,72 @@ class HostAudioEngine extends BaseAudioBus {
           this.anvilHit(ctx, now, 0.28);
         } else if (gid === 'zombie-siege') {
           this.headshotCrunch(ctx, now, 0.24);
-        } else if (WOOD_GAMES.has(gid)) {
-          this.woodClack(ctx, now, 0.85, 0.28);
-          this.woodClack(ctx, now + 0.055, 1.2, 0.22);
-          this.tone(ctx, 520, 'triangle', now + 0.04, 0.12, 0.1, 0.2);
+        } else if (gid === 'chess') {
+          // Hardwood piece struck off + hollow board thud
+          this.woodClack(ctx, now, 0.8, 0.28);
+          this.hollowThud(ctx, now + 0.03, 0.95, 0.26);
+          this.tone(ctx, 220, 'triangle', now + 0.02, 0.2, 0.1, 0.22, 900);
+        } else if (gid === 'checkers') {
+          // Double-jump chip clack + board thump
+          this.woodClack(ctx, now, 0.95, 0.26);
+          this.woodClack(ctx, now + 0.06, 1.18, 0.22);
+          this.hollowThud(ctx, now + 0.07, 1.15, 0.2);
+        } else if (gid === 'nine-mens-morris') {
+          // Peg lifted out of its hole
+          this.woodClack(ctx, now, 1.0, 0.24);
+          this.hollowThud(ctx, now + 0.025, 1.2, 0.22);
+          this.tone(ctx, 392, 'triangle', now + 0.04, 0.14, 0.1, 0.2, 1400);
+        } else if (gid === 'peg-solitaire') {
+          // Marble jumps and pops the captured peg
+          this.marbleClack(ctx, now, 1.1, 0.22);
+          this.sweep(ctx, 520, 260, 'sine', now + 0.02, 0.08, 0.11, 0.14);
+          this.hollowThud(ctx, now + 0.04, 1.2, 0.16);
+        } else if (gid === 'backgammon') {
+          // Heavy checker hit + bar thud
+          this.woodClack(ctx, now, 0.75, 0.3);
+          this.hollowThud(ctx, now + 0.035, 0.85, 0.3);
+          this.tone(ctx, 196, 'triangle', now + 0.03, 0.2, 0.09, 0.2, 800);
         } else if (gid === 'battleship') {
-          // Naval cannon boom + splash
-          this.sweep(ctx, 145, 38, 'sawtooth', now, 0.36, 0.28, 0.25, 420);
-          this.noiseBurst(ctx, now, 0.42, 0.28, 'lowpass', 1400, 260, 0.8, 0.35);
+          // Deep torpedo explosion hit
+          this.torpedoHit(ctx, now, 0.3);
+        } else if (gid === 'connect4') {
+          // Disc stack bumped by opponent
+          this.plasticDiscDrop(ctx, now, 0.19);
+          this.plasticDiscBounce(ctx, now + 0.06, 2, 0.13);
         } else if (gid === 'drive-your-car') {
           // Metallic bumper thump
           this.sweep(ctx, 220, 55, 'sawtooth', now, 0.18, 0.24, 0.12, 500);
           this.noiseBurst(ctx, now, 0.12, 0.18, 'bandpass', 700, 300, 1.5, 0.14);
+          this.tireChirp(ctx, now + 0.05, 0.1);
+        } else if (gid === 'ludo') {
+          // Rival pawn sent back home
+          this.woodClack(ctx, now, 1.3, 0.22);
+          this.chuteSlide(ctx, now + 0.02, 0.13, 0.26);
+          this.tone(ctx, 440, 'triangle', now + 0.25, 0.1, 0.1, 0.2, 1600);
+        } else if (gid === 'money-game') {
+          // Rent paid in coins
+          this.coinClink(ctx, now, 1.0, 0.14);
+          this.coinClink(ctx, now + 0.065, 1.2, 0.12);
+          this.cardSnap(ctx, now + 0.02, 0.12);
+        } else if (gid === 'monopoly-deal') {
+          // Rent / property steal: card slap + coin clink
+          this.cardSnap(ctx, now, 0.17);
+          this.coinClink(ctx, now + 0.03, 1.05, 0.12);
+          this.coinClink(ctx, now + 0.09, 0.9, 0.09);
+        } else if (gid === 'uno') {
+          // Draw-two riffle
+          this.cardShuffle(ctx, now, 0.17, 3);
+          this.sweep(ctx, 340, 660, 'triangle', now + 0.04, 0.1, 0.09, 0.16, 2000);
+        } else if (gid === 'fake-artist') {
+          // Canvas slap / bold brush swipe
+          this.brushStroke(ctx, now, 0.16, 0.22);
+          this.cardSnap(ctx, now + 0.02, 0.1);
+        } else if (gid === 'exploding-babes') {
+          this.cardSnap(ctx, now, 0.18);
+          this.fuseTick(ctx, now + 0.03, 0.1, false);
+        } else if (gid === 'codenames' || gid === 'chameleon') {
+          this.cardSnap(ctx, now, 0.16);
+          this.bluffChime(ctx, now + 0.03, 0.1, gid === 'chameleon' ? 2 : 1);
         } else {
           this.sweep(ctx, 520, 120, 'triangle', now, 0.18, 0.2, 0.18, 1600);
           this.tone(ctx, 880, 'sine', now + 0.04, 0.16, 0.12, 0.26);
@@ -630,14 +1024,58 @@ class HostAudioEngine extends BaseAudioBus {
         } else if (gid === 'zombie-siege') {
           this.altarChord(ctx, now, 0.16);
         } else if (gid === 'drive-your-car') {
-          // Turbo whoosh
-          this.noiseBurst(ctx, now, 0.38, 0.22, 'bandpass', 480, 2800, 1.2, 0.28);
-          this.sweep(ctx, 180, 680, 'sawtooth', now, 0.32, 0.16, 0.2, 1100);
+          // Turbo whoosh + turbo flutter
+          this.noiseBurst(ctx, now, 0.38, 0.22, 'bandpass', 480, 2400, 1.2, 0.28);
+          this.sweep(ctx, 180, 620, 'sawtooth', now, 0.32, 0.16, 0.2, 1000);
+          this.tireChirp(ctx, now + 0.02, 0.1);
         } else if (gid === 'travel-game') {
           // Warm airline boarding chime (E5 -> C5)
           this.tone(ctx, 659.25, 'sine', now, 0.36, 0.18, 0.4);
           this.tone(ctx, 1318.5, 'sine', now, 0.18, 0.05, 0.35);
           this.tone(ctx, 523.25, 'sine', now + 0.22, 0.46, 0.18, 0.45);
+        } else if (gid === 'chess') {
+          // Castling: quick wood steps + royal sparkle
+          this.woodClack(ctx, now, 0.96, 0.2);
+          this.woodClack(ctx, now + 0.075, 1.08, 0.2);
+          this.woodClack(ctx, now + 0.15, 1.22, 0.19);
+          this.royalChime(ctx, now + 0.18, [587.33, 783.99], 0.11, 0.07, 0.26, 0.32);
+        } else if (gid === 'checkers') {
+          // King promotion fanfare
+          this.woodClack(ctx, now + 0.02, 1.12, 0.22);
+          this.royalChime(ctx, now, [523.25, 659.25, 783.99, 1046.5], 0.12, 0.06, 0.3, 0.34);
+        } else if (gid === 'nine-mens-morris') {
+          // Mill formed: triple peg tap + resonant chime
+          this.woodClack(ctx, now, 1.15, 0.2);
+          this.woodClack(ctx, now + 0.05, 1.28, 0.18);
+          this.woodClack(ctx, now + 0.1, 1.4, 0.17);
+          this.royalChime(ctx, now + 0.1, [587.33, 880], 0.11, 0.065, 0.3, 0.32);
+        } else if (gid === 'peg-solitaire') {
+          // Chain of marble jumps climbing in pitch
+          this.marbleClack(ctx, now, 0.92, 0.18);
+          this.marbleClack(ctx, now + 0.075, 1.05, 0.17);
+          this.marbleClack(ctx, now + 0.15, 1.2, 0.16);
+          this.marbleClack(ctx, now + 0.225, 1.38, 0.15);
+        } else if (gid === 'backgammon') {
+          // Checkers stacked up the board
+          this.woodClack(ctx, now, 0.85, 0.22);
+          this.woodClack(ctx, now + 0.06, 0.95, 0.21);
+          this.woodClack(ctx, now + 0.12, 1.08, 0.2);
+          this.woodClack(ctx, now + 0.18, 1.22, 0.19);
+        } else if (gid === 'ludo' || gid === 'snakes-ladders') {
+          // Brass ladder climb
+          this.brassLadder(ctx, now, 0.13, 5);
+        } else if (gid === 'money-game') {
+          // Jackpot coin cascade
+          this.coinCascade(ctx, now, 0.12, 5);
+          this.royalChime(ctx, now + 0.16, [659.25, 880], 0.1, 0.06, 0.26, 0.32);
+        } else if (gid === 'connect4') {
+          // Rapid-fire discs dropping down a column
+          this.plasticDiscDrop(ctx, now, 0.16);
+          this.plasticDiscDrop(ctx, now + 0.07, 0.15);
+          this.plasticDiscDrop(ctx, now + 0.14, 0.14);
+        } else if (gid === 'chameleon' || gid === 'codenames') {
+          this.radioBlip(ctx, now, 0.09, 760);
+          this.bluffChime(ctx, now + 0.04, 0.09, 2);
         } else {
           // Wooden xylophone climb
           [392, 493.88, 587.33, 783.99, 987.77].forEach((f, idx) =>
@@ -655,14 +1093,39 @@ class HostAudioEngine extends BaseAudioBus {
           this.zombieGroan(ctx, now, 0.18);
         } else if (gid === 'snakes-ladders') {
           // Sibilant snake hiss + slide
-          this.noiseBurst(ctx, now, 0.36, 0.18, 'bandpass', 4600, 1400, 2.6, 0.22);
+          this.noiseBurst(ctx, now, 0.36, 0.16, 'bandpass', 3800, 1300, 2.6, 0.22);
           this.sweep(ctx, 640, 150, 'triangle', now, 0.34, 0.14, 0.2, 1100);
+          this.chuteSlide(ctx, now + 0.04, 0.1, 0.3);
         } else if (gid === 'drive-your-car') {
-          // Tire skid screech
-          this.noiseBurst(ctx, now, 0.32, 0.18, 'bandpass', 2600, 1500, 4.5, 0.2);
-          this.sweep(ctx, 900, 320, 'sawtooth', now, 0.28, 0.08, 0.12, 1400);
+          // Tire skid chirp
+          this.tireSkid(ctx, now, 0.18);
+        } else if (gid === 'battleship') {
+          // Shell splashes into the water (miss)
+          this.waterSplash(ctx, now, 0.2);
+        } else if (gid === 'chess' || gid === 'checkers' || gid === 'nine-mens-morris' || gid === 'peg-solitaire' || gid === 'backgammon') {
+          // Piece knocked off the board
+          this.woodSlide(ctx, now, 0.12, 0.11, 0.9);
+          this.hollowThud(ctx, now + 0.09, 0.9, 0.2);
+        } else if (gid === 'ludo') {
+          // Slippery chute drop
+          this.chuteSlide(ctx, now, 0.16, 0.38);
+        } else if (gid === 'money-game') {
+          // Coins tumbling down
+          this.sweep(ctx, 620, 200, 'triangle', now, 0.28, 0.13, 0.2, 1200);
+          this.coinClink(ctx, now + 0.26, 0.9, 0.13);
+        } else if (gid === 'travel-game') {
+          // Delay chime descending
+          this.tone(ctx, 659.25, 'sine', now, 0.24, 0.15, 0.34);
+          this.tone(ctx, 493.88, 'sine', now + 0.16, 0.34, 0.15, 0.4);
+          this.chuteSlide(ctx, now, 0.1, 0.2);
+        } else if (gid === 'connect4') {
+          // Discs rattle loose
+          this.plasticDiscBounce(ctx, now, 3, 0.15);
+        } else if (gid === 'exploding-babes' || gid === 'uno' || gid === 'monopoly-deal' || SOCIAL_GAMES.has(gid)) {
+          this.cardSlide(ctx, now, 0.14);
+          this.chuteSlide(ctx, now, 0.1, 0.24);
         } else {
-          this.sweep(ctx, 720, 180, 'triangle', now, 0.3, 0.14, 0.2, 1400);
+          this.chuteSlide(ctx, now, 0.14, 0.3);
         }
         break;
 
@@ -674,6 +1137,25 @@ class HostAudioEngine extends BaseAudioBus {
           this.katanaWhoosh(ctx, now, 0.22);
         } else if (gid === 'zombie-siege') {
           this.shotgunBoom(ctx, now, 0.3);
+        } else if (gid === 'fake-artist') {
+          // Soft brush stroke cue
+          this.brushStroke(ctx, now, 0.15, 0.2);
+          this.tone(ctx, 523.25, 'sine', now + 0.05, 0.12, 0.06, 0.22, 1800);
+        } else if (gid === 'exploding-babes') {
+          this.cardFlick(ctx, now, 1.05, 0.21);
+          this.tone(ctx, jitter(460, 0.05), 'triangle', now + 0.02, 0.08, 0.08, 0.16, 1600);
+        } else if (gid === 'monopoly-deal') {
+          this.cardFlick(ctx, now, 0.92, 0.2);
+          this.coinClink(ctx, now + 0.03, 1.2, 0.08);
+        } else if (gid === 'uno') {
+          this.cardFlick(ctx, now, 1.15, 0.21);
+          this.bluffChime(ctx, now + 0.015, 0.09, 0);
+        } else if (gid === 'codenames') {
+          this.cardFlick(ctx, now, 0.88, 0.19);
+          this.radioBlip(ctx, now + 0.02, 0.07, 720);
+        } else if (gid === 'chameleon') {
+          this.cardFlick(ctx, now, 1.02, 0.2);
+          this.bluffChime(ctx, now + 0.02, 0.09, 2);
         } else {
           this.cardSnap(ctx, now, 0.22);
           if (CARD_GAMES.has(gid)) {
@@ -683,14 +1165,49 @@ class HostAudioEngine extends BaseAudioBus {
         break;
 
       case 'card_draw':
-        this.cardSlide(ctx, now, 0.16);
+        if (gid === 'fake-artist') {
+          this.brushStroke(ctx, now, 0.14, 0.2, true);
+        } else if (gid === 'exploding-babes') {
+          this.cardSlide(ctx, now, 0.16);
+          this.tone(ctx, 1100, 'triangle', now + 0.03, 0.04, 0.07, 0.1, 2000);
+        } else if (gid === 'uno') {
+          this.cardSlide(ctx, now, 0.17);
+          this.cardFlick(ctx, now + 0.08, 1.1, 0.12);
+        } else if (gid === 'monopoly-deal') {
+          this.cardSlide(ctx, now, 0.16);
+          this.coinClink(ctx, now + 0.07, 1.1, 0.08);
+        } else if (gid === 'codenames' || gid === 'chameleon') {
+          this.cardSlide(ctx, now, 0.15);
+          this.radioBlip(ctx, now + 0.06, 0.06, 680);
+        } else {
+          this.cardSlide(ctx, now, 0.16);
+        }
         break;
 
       case 'nope':
-        // Punchy brassy buzzer double-hit
-        this.tone(ctx, 195, 'sawtooth', now, 0.12, 0.18, 0.16, 900);
-        this.tone(ctx, 146.8, 'sawtooth', now + 0.11, 0.22, 0.2, 0.2, 760);
-        this.noiseBurst(ctx, now, 0.06, 0.12, 'bandpass', 1200, 500, 2.0, 0.1);
+        if (gid === 'exploding-babes') {
+          // Nope! card slap + brassy double buzzer
+          this.cardFlick(ctx, now, 0.9, 0.17);
+          this.tone(ctx, 195, 'sawtooth', now + 0.02, 0.12, 0.16, 0.16, 900);
+          this.tone(ctx, 146.8, 'sawtooth', now + 0.12, 0.22, 0.18, 0.2, 760);
+        } else if (gid === 'uno') {
+          // Reverse/skip buzzer with playful lilt
+          this.cardSnap(ctx, now, 0.16);
+          this.tone(ctx, 220, 'square', now + 0.02, 0.1, 0.12, 0.14, 1000);
+          this.tone(ctx, 293.66, 'square', now + 0.11, 0.16, 0.13, 0.18, 1000);
+        } else if (gid === 'codenames' || gid === 'chameleon') {
+          this.bluffChime(ctx, now, 0.14, 1);
+          this.tone(ctx, 174.61, 'triangle', now + 0.12, 0.16, 0.14, 0.14, 700);
+          this.noiseBurst(ctx, now, 0.04, 0.08, 'bandpass', 1200, 600, 1.8, 0.08);
+        } else if (gid === 'fake-artist') {
+          this.brushStroke(ctx, now, 0.14, 0.16, true);
+          this.tone(ctx, 174.61, 'triangle', now + 0.06, 0.16, 0.13, 0.14, 700);
+        } else {
+          // Punchy brassy buzzer double-hit
+          this.tone(ctx, 195, 'sawtooth', now, 0.12, 0.18, 0.16, 900);
+          this.tone(ctx, 146.8, 'sawtooth', now + 0.11, 0.22, 0.2, 0.2, 760);
+          this.noiseBurst(ctx, now, 0.06, 0.12, 'bandpass', 1200, 500, 2.0, 0.1);
+        }
         break;
 
       case 'error':
@@ -714,6 +1231,21 @@ class HostAudioEngine extends BaseAudioBus {
           // Sharp check bell ping
           this.tone(ctx, 1046.5, 'triangle', now, 0.22, 0.15, 0.32);
           this.tone(ctx, 1567.98, 'sine', now + 0.04, 0.18, 0.09, 0.3);
+        } else if (gid === 'exploding-babes') {
+          // Dramatic fuse tick
+          this.fuseTick(ctx, now, 0.14, true);
+        } else if (gid === 'codenames') {
+          this.radioBlip(ctx, now, 0.08, 700);
+          this.fuseTick(ctx, now + 0.02, 0.09, false);
+        } else if (gid === 'chameleon') {
+          this.fuseTick(ctx, now, 0.11, false);
+          this.bluffChime(ctx, now + 0.01, 0.06, 2);
+        } else if (gid === 'fake-artist') {
+          this.fuseTick(ctx, now, 0.1, false);
+          this.brushStroke(ctx, now + 0.01, 0.08, 0.1);
+        } else if (gid === 'monopoly-deal') {
+          this.fuseTick(ctx, now, 0.1, false);
+          this.coinClink(ctx, now + 0.02, 1.3, 0.07);
         } else {
           // Rising fuse beep + crackle
           this.tone(ctx, 1120, 'square', now, 0.045, 0.09, 0.12, 2200);
@@ -749,6 +1281,21 @@ class HostAudioEngine extends BaseAudioBus {
           this.noiseBurst(ctx, now, 0.65, 0.38, 'lowpass', 1600, 130, 0.7, 0.45);
           this.tone(ctx, 58, 'triangle', now, 0.55, 0.2, 0.25, 300);
           this.noiseBurst(ctx, now + 0.04, 0.2, 0.16, 'bandpass', 600, 200, 1.0, 0.22);
+        } else if (gid === 'battleship') {
+          // Ship sunk: torpedo detonation + wash
+          this.torpedoHit(ctx, now, 0.32);
+          this.waterSplash(ctx, now + 0.18, 0.16);
+        } else if (gid === 'exploding-babes') {
+          // Cartoon fuse boom with debris crackles
+          this.fuseBoom(ctx, now, 0.31);
+          this.tone(ctx, 880, 'triangle', now + 0.02, 0.07, 0.06, 0.16);
+        } else if (gid === 'codenames') {
+          // Assassin card: dark glove-gun style sting + boom
+          this.fuseBoom(ctx, now, 0.26);
+          this.noirSting(ctx, now + 0.12, 0.12);
+        } else if (gid === 'chameleon') {
+          this.fuseBoom(ctx, now, 0.22);
+          this.bluffChime(ctx, now + 0.18, 0.1, 2);
         } else {
           // Layered sub-bass boom + filtered rumble + crackle + reverb tail
           this.sweep(ctx, 140, 28, 'sine', now, 0.58, 0.34, 0.35);
@@ -765,6 +1312,23 @@ class HostAudioEngine extends BaseAudioBus {
           this.parryClang(ctx, now, 0.2);
         } else if (gid === 'zombie-siege') {
           this.repairHammer(ctx, now, 0.22);
+        } else if (gid === 'exploding-babes') {
+          // Snip wire + relieved chime
+          this.defuseSnip(ctx, now, 0.2);
+        } else if (gid === 'monopoly-deal') {
+          this.cardFlick(ctx, now, 0.95, 0.16);
+          this.coinClink(ctx, now + 0.03, 1.05, 0.12);
+          this.bluffChime(ctx, now + 0.08, 0.11, 3);
+        } else if (gid === 'uno') {
+          this.bluffChime(ctx, now, 0.13, 0);
+        } else if (gid === 'codenames') {
+          this.radioBlip(ctx, now, 0.09, 760);
+          this.bluffChime(ctx, now + 0.05, 0.11, 1);
+        } else if (gid === 'chameleon') {
+          this.bluffChime(ctx, now, 0.13, 2);
+        } else if (gid === 'fake-artist') {
+          this.brushStroke(ctx, now, 0.13, 0.18);
+          this.bluffChime(ctx, now + 0.06, 0.11, 0);
         } else {
           // Shimmering heroic shield disarm chord
           [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) =>
@@ -776,6 +1340,15 @@ class HostAudioEngine extends BaseAudioBus {
       case 'cash':
         if (gid === 'zombie-siege') {
           this.altarChord(ctx, now, 0.16);
+        } else if (gid === 'money-game') {
+          this.coinCascade(ctx, now, 0.11, 4);
+          this.cashChing(ctx, now + 0.1, 0.19);
+        } else if (gid === 'monopoly-deal') {
+          this.coinClink(ctx, now, 1.0, 0.13);
+          this.cashChing(ctx, now + 0.03, 0.19);
+        } else if (gid === 'drive-your-car') {
+          this.coinClink(ctx, now, 0.95, 0.11);
+          this.cashChing(ctx, now + 0.02, 0.18);
         } else {
           this.cashChing(ctx, now, 0.2);
         }
@@ -788,6 +1361,26 @@ class HostAudioEngine extends BaseAudioBus {
           // Low dodge swoosh
           this.noiseBurst(ctx, now, 0.18, 0.16, 'bandpass', 280, 900, 1.1, 0.16);
           this.sweep(ctx, 130, 70, 'sine', now, 0.16, 0.08, 0.1);
+        } else if (gid === 'codenames' || gid === 'chameleon') {
+          this.radioBlip(ctx, now, 0.1, gid === 'codenames' ? 700 : 820);
+          this.bluffChime(ctx, now + 0.05, 0.08, gid === 'chameleon' ? 2 : 1);
+        } else if (gid === 'fake-artist') {
+          this.brushStroke(ctx, now, 0.11, 0.16);
+          this.tone(ctx, 659.25, 'sine', now + 0.1, 0.1, 0.07, 0.2);
+        } else if (WOOD_GAMES.has(gid)) {
+          this.woodClack(ctx, now, 1.08, 0.17);
+          this.tone(ctx, 659.25, 'sine', now + 0.02, 0.12, 0.08, 0.24);
+        } else if (gid === 'connect4') {
+          this.plasticDiscDrop(ctx, now, 0.13);
+          this.tone(ctx, 587.33, 'sine', now + 0.03, 0.12, 0.08, 0.22);
+        } else if (gid === 'battleship') {
+          this.sonarPing(ctx, now, 0.09, 1320);
+        } else if (CARD_GAMES.has(gid)) {
+          this.cardSlide(ctx, now, 0.1);
+          this.tone(ctx, 587.33, 'sine', now + 0.03, 0.12, 0.09, 0.24);
+        } else if (RACE_GAMES.has(gid)) {
+          this.woodClack(ctx, now, 1.35, 0.15);
+          this.tone(ctx, 587.33, 'sine', now + 0.02, 0.11, 0.08, 0.22);
         } else {
           this.tone(ctx, 523.25, 'sine', now, 0.12, 0.1, 0.25);
           this.tone(ctx, 783.99, 'sine', now + 0.04, 0.14, 0.07, 0.28);
@@ -796,9 +1389,30 @@ class HostAudioEngine extends BaseAudioBus {
 
       case 'reveal':
         if (gid === 'battleship') {
-          this.tone(ctx, 1180, 'sine', now, 0.38, 0.12, 0.45);
+          // Long-range sonar sweep
+          this.sonarPing(ctx, now, 0.13, 1180);
+          this.tone(ctx, 590, 'sine', now + 0.16, 0.26, 0.06, 0.36);
         } else if (gid === 'zombie-siege') {
           this.repairHammer(ctx, now, 0.22);
+        } else if (gid === 'codenames') {
+          // Noir spy reveal sting
+          this.noirSting(ctx, now, 0.16);
+        } else if (gid === 'chameleon') {
+          // Shifty chromatic reveal
+          this.sweep(ctx, 440, 587.33, 'triangle', now, 0.16, 0.11, 0.26, 2000);
+          this.bluffChime(ctx, now + 0.1, 0.12, 2);
+        } else if (gid === 'fake-artist') {
+          // Canvas unveiled: brush swish + gallery chime
+          this.brushStroke(ctx, now, 0.15, 0.2, true);
+          this.royalChime(ctx, now + 0.08, [523.25, 659.25, 783.99], 0.11, 0.06, 0.3, 0.36);
+        } else if (gid === 'exploding-babes') {
+          this.cardFlick(ctx, now, 0.95, 0.18);
+          this.tone(ctx, 440, 'triangle', now + 0.04, 0.2, 0.12, 0.3, 1600);
+          this.tone(ctx, 659.25, 'sine', now + 0.1, 0.22, 0.1, 0.32);
+        } else if (CARD_GAMES.has(gid)) {
+          this.cardFlick(ctx, now, 0.9, 0.17);
+          this.tone(ctx, 392, 'triangle', now, 0.18, 0.13, 0.28, 1800);
+          this.tone(ctx, 587.33, 'sine', now + 0.08, 0.26, 0.13, 0.34);
         } else {
           this.tone(ctx, 392, 'triangle', now, 0.18, 0.14, 0.28, 1800);
           this.tone(ctx, 587.33, 'sine', now + 0.08, 0.26, 0.14, 0.34);
@@ -806,8 +1420,21 @@ class HostAudioEngine extends BaseAudioBus {
         break;
 
       case 'vote':
-        this.woodClack(ctx, now, 1.4, 0.16);
-        this.tone(ctx, 740, 'sine', now + 0.02, 0.08, 0.08, 0.18);
+        if (gid === 'codenames') {
+          this.cardFlick(ctx, now, 0.9, 0.15);
+          this.bluffChime(ctx, now + 0.02, 0.13, 1);
+        } else if (gid === 'chameleon') {
+          this.bluffChime(ctx, now, 0.14, 2);
+        } else if (gid === 'fake-artist') {
+          this.brushStroke(ctx, now, 0.12, 0.14);
+          this.bluffChime(ctx, now + 0.04, 0.12, 0);
+        } else if (CARD_GAMES.has(gid)) {
+          this.cardFlick(ctx, now, 1.0, 0.15);
+          this.bluffChime(ctx, now + 0.02, 0.11, 0);
+        } else {
+          this.woodClack(ctx, now, 1.4, 0.16);
+          this.tone(ctx, 740, 'sine', now + 0.02, 0.08, 0.08, 0.18);
+        }
         break;
 
       case 'tick':
@@ -815,6 +1442,11 @@ class HostAudioEngine extends BaseAudioBus {
           this.synthBeep(ctx, now, 0.12, 1175);
         } else if (gid === 'bomb-tag') {
           this.plasmaPulse(ctx, now, 0.14);
+        } else if (gid === 'codenames') {
+          this.radioBlip(ctx, now, 0.08, 760);
+        } else if (gid === 'chameleon' || gid === 'fake-artist') {
+          this.tone(ctx, 760, 'sine', now, 0.03, 0.07, 0.1, 1800);
+          this.noiseBurst(ctx, now, 0.02, 0.04, 'bandpass', 1600, 1000, 1.6, 0.06);
         } else {
           this.tone(ctx, 880, 'sine', now, 0.028, 0.07, 0.06);
         }
@@ -823,12 +1455,62 @@ class HostAudioEngine extends BaseAudioBus {
       case 'win':
         if (gid === 'blade-clash') {
           this.koGong(ctx, now, 0.22, 146.8);
+        } else if (gid === 'chess') {
+          // Royal victory chime + final board clack
+          this.royalChime(ctx, now, [523.25, 659.25, 783.99, 1046.5, 1318.5], 0.14, 0.085, 0.42, 0.38);
+          this.woodClack(ctx, now + 0.42, 0.95, 0.2);
+        } else if (gid === 'checkers') {
+          this.royalChime(ctx, now, [587.33, 739.99, 880, 1174.66], 0.14, 0.08, 0.38, 0.36);
+          this.woodClack(ctx, now + 0.36, 1.1, 0.19);
+        } else if (gid === 'nine-mens-morris') {
+          this.royalChime(ctx, now, [440, 587.33, 739.99, 880], 0.14, 0.08, 0.38, 0.36);
+          this.woodClack(ctx, now + 0.36, 1.25, 0.18);
+        } else if (gid === 'peg-solitaire') {
+          this.royalChime(ctx, now, [659.25, 830.61, 987.77, 1318.5], 0.12, 0.075, 0.36, 0.38);
+          this.marbleClack(ctx, now + 0.34, 1.15, 0.17);
+          this.marbleClack(ctx, now + 0.4, 1.35, 0.14);
+        } else if (gid === 'backgammon') {
+          this.royalChime(ctx, now, [440, 523.25, 659.25, 880, 1108.73], 0.14, 0.085, 0.42, 0.38);
+          this.woodClack(ctx, now + 0.42, 0.85, 0.21);
+        } else if (gid === 'ludo' || gid === 'snakes-ladders') {
+          this.brassLadder(ctx, now, 0.13, 4);
+          this.victoryFanfare(ctx, now + 0.22, 0.14, 0.36);
+        } else if (gid === 'travel-game') {
+          this.tone(ctx, 659.25, 'sine', now, 0.36, 0.15, 0.4);
+          this.tone(ctx, 523.25, 'sine', now + 0.18, 0.42, 0.15, 0.42);
+          this.victoryFanfare(ctx, now + 0.28, 0.13, 0.36);
+        } else if (gid === 'money-game') {
+          this.cashChing(ctx, now, 0.18);
+          this.coinCascade(ctx, now + 0.08, 0.11, 4);
+          this.victoryFanfare(ctx, now + 0.2, 0.13, 0.36);
+        } else if (gid === 'drive-your-car') {
+          this.engineRev(ctx, now, 0.17, 92, 420, 0.34);
+          this.tireChirp(ctx, now + 0.2, 0.12);
+          this.victoryFanfare(ctx, now + 0.28, 0.13, 0.36);
+        } else if (gid === 'connect4') {
+          this.plasticDiscDrop(ctx, now, 0.17);
+          this.plasticDiscBounce(ctx, now + 0.06, 3, 0.13);
+          this.victoryFanfare(ctx, now + 0.16, 0.14, 0.36);
+        } else if (gid === 'battleship') {
+          this.sonarPing(ctx, now, 0.13, 1180);
+          this.victoryFanfare(ctx, now + 0.12, 0.14, 0.38);
+        } else if (gid === 'exploding-babes') {
+          this.victoryFanfare(ctx, now, 0.14, 0.36);
+          this.fuseTick(ctx, now + 0.36, 0.08, false);
+        } else if (gid === 'monopoly-deal') {
+          this.cashChing(ctx, now, 0.16);
+          this.victoryFanfare(ctx, now + 0.12, 0.14, 0.36);
+        } else if (gid === 'uno') {
+          this.bluffChime(ctx, now, 0.14, 0);
+          this.victoryFanfare(ctx, now + 0.08, 0.14, 0.36);
+        } else if (gid === 'codenames' || gid === 'chameleon') {
+          this.noirSting(ctx, now, 0.13);
+          this.victoryFanfare(ctx, now + 0.18, 0.12, 0.38);
+        } else if (gid === 'fake-artist') {
+          this.brushStroke(ctx, now, 0.14, 0.2);
+          this.victoryFanfare(ctx, now + 0.1, 0.14, 0.38);
         } else {
-          // Rich triumphant fanfare chord arpeggio
-          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
-            this.tone(ctx, f, 'triangle', now + idx * 0.085, 0.42, 0.16, 0.36, 3600);
-            this.tone(ctx, f * 1.5, 'sine', now + idx * 0.085 + 0.02, 0.28, 0.06, 0.4);
-          });
+          this.victoryFanfare(ctx, now, 0.16, 0.36);
         }
         break;
     }

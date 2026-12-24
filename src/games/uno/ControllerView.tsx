@@ -173,7 +173,7 @@ export const UnoControllerView: React.FC<
     publicState.unoCalledIds.includes(me.id) && privateState.myHand.length <= 2;
 
   return (
-    <div className="flex flex-1 flex-col justify-between gap-4">
+    <div className="flex min-h-0 flex-1 flex-col justify-between gap-4">
       {/* Top Status & Active Table Card */}
       <div
         className="rounded-3xl border p-4"
@@ -184,8 +184,8 @@ export const UnoControllerView: React.FC<
             : 'rgba(15, 23, 42, 0.8)'
         }}
       >
-        <div className="flex items-center justify-between gap-3">
-          <div>
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          <div className="min-w-0">
             <div className="text-xs font-bold uppercase tracking-widest text-slate-400">
               {privateState.isMyTurn
                 ? 'Your Turn'
@@ -202,7 +202,7 @@ export const UnoControllerView: React.FC<
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-700 bg-slate-950/90 px-3 py-1.5 text-right">
+          <div className="shrink-0 rounded-xl border border-slate-700 bg-slate-950/90 px-3 py-1.5 text-right">
             <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Cards
             </div>
@@ -229,7 +229,7 @@ export const UnoControllerView: React.FC<
                   triggerHaptic('alert');
                   dispatch({ type: 'CATCH_UNO', targetPlayerId: targetId });
                 }}
-                className="tactile-btn flex w-full items-center justify-center gap-3 rounded-2xl border-2 border-amber-300 bg-amber-400 px-5 py-4 font-display text-lg font-black text-slate-950 shadow-neon"
+                className="tactile-btn flex w-full touch-manipulation select-none items-center justify-center gap-3 rounded-2xl border-2 border-amber-300 bg-amber-400 px-5 py-4 font-display text-lg font-black text-slate-950 shadow-neon"
               >
                 <AlertTriangle className="h-6 w-6" />
                 CATCH {target?.name?.toUpperCase() ?? 'PLAYER'} (+2)!
@@ -247,7 +247,7 @@ export const UnoControllerView: React.FC<
               triggerHaptic('tap');
               dispatch({ type: 'PASS_TURN' });
             }}
-            className="tactile-btn flex items-center justify-center gap-2 rounded-2xl border border-slate-700 bg-slate-800 py-4 font-display text-base font-bold text-white"
+            className="tactile-btn flex touch-manipulation select-none items-center justify-center gap-2 rounded-2xl border border-slate-700 bg-slate-800 py-4 font-display text-base font-bold text-white"
           >
             <SkipForward className="h-5 w-5" />
             KEEP &amp; PASS
@@ -259,12 +259,12 @@ export const UnoControllerView: React.FC<
               triggerHaptic('tap');
               dispatch({ type: 'DRAW_CARD' });
             }}
-            className={`tactile-btn flex items-center justify-center gap-2 rounded-2xl py-4 font-display text-base font-extrabold transition-all ${
+            className={`tactile-btn flex touch-manipulation select-none items-center justify-center gap-2 rounded-2xl py-4 font-display text-base font-extrabold transition-all ${
               privateState.canDraw
                 ? privateState.pendingDrawCount > 0
                   ? 'bg-rose-500 text-white shadow-neon'
                   : 'bg-cyan-400 text-slate-950 shadow-neon'
-                : 'border border-slate-800 bg-slate-900/60 text-slate-500 opacity-60'
+                : 'border border-slate-800 bg-slate-900/60 text-slate-400 opacity-60'
             }`}
           >
             <Layers className="h-5 w-5" />
@@ -280,12 +280,12 @@ export const UnoControllerView: React.FC<
             triggerHaptic('alert');
             dispatch({ type: 'CALL_UNO' });
           }}
-          className={`tactile-btn flex items-center justify-center gap-2 rounded-2xl py-4 font-display text-base font-black transition-all ${
+          className={`tactile-btn flex touch-manipulation select-none items-center justify-center gap-2 rounded-2xl py-4 font-display text-base font-black transition-all ${
             privateState.canCallUno
               ? 'bg-rose-500 text-white ring-2 ring-rose-300'
               : iCalledUno
               ? 'border border-emerald-500/50 bg-emerald-500/20 text-emerald-300'
-              : 'border border-slate-800 bg-slate-900/60 text-slate-500 opacity-60'
+              : 'border border-slate-800 bg-slate-900/60 text-slate-400 opacity-60'
           }`}
         >
           {iCalledUno ? (
@@ -303,7 +303,7 @@ export const UnoControllerView: React.FC<
       </div>
 
       {/* Player Hand */}
-      <div className="flex-1 space-y-2 overflow-y-auto pb-2">
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pb-2">
         <div className="flex items-center justify-between px-1">
           <span className="text-xs font-bold uppercase tracking-widest text-slate-400">
             Your Hand ({privateState.myHand.length})
@@ -336,7 +336,7 @@ export const UnoControllerView: React.FC<
               initial={{ scale: 0.92, y: 12 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.92, y: 12 }}
-              className="w-full max-w-sm rounded-3xl border border-slate-700 bg-slate-900 p-6 shadow-card"
+              className="max-h-[calc(100dvh-1.5rem)] w-full max-w-sm overflow-y-auto rounded-3xl border border-slate-700 bg-slate-900 p-6 shadow-card"
             >
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-xl font-extrabold text-white">
@@ -344,7 +344,7 @@ export const UnoControllerView: React.FC<
                 </h3>
                 <button
                   onClick={() => setPendingWildCardId(null)}
-                  className="rounded-xl bg-slate-800 p-2 text-slate-300 hover:text-white"
+                  className="touch-manipulation rounded-xl bg-slate-800 p-2 text-slate-300 hover:text-white"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -360,7 +360,7 @@ export const UnoControllerView: React.FC<
                     <button
                       key={c}
                       onClick={() => handlePickWildColor(c)}
-                      className="tactile-btn flex flex-col items-center justify-center gap-2 rounded-2xl border-2 bg-slate-950 py-5 font-display text-lg font-extrabold text-white"
+                      className="tactile-btn flex touch-manipulation select-none flex-col items-center justify-center gap-2 rounded-2xl border-2 bg-slate-950 py-5 font-display text-lg font-extrabold text-white"
                       style={{
                         borderColor: meta.hex
                       }}

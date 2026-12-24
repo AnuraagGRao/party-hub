@@ -144,9 +144,9 @@ export const ExplodingBabesHostView: React.FC<
       : undefined;
 
   return (
-    <div className="grid h-full grid-cols-1 gap-6 lg:grid-cols-12">
+    <div className="grid h-full min-h-0 grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Left / Main Stage: Turn Banner, Deck + Tension Meter, Discard Pile, Live Action */}
-      <div className="flex flex-col justify-between gap-5 rounded-3xl border border-slate-800 bg-slate-900/75 p-6 shadow-card lg:col-span-8">
+      <div className="flex min-w-0 flex-col justify-between gap-5 overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/75 p-6 shadow-card lg:col-span-8">
         {/* Top Row: Edition + Turn Banner + NOPE Countdown Ring */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -216,9 +216,9 @@ export const ExplodingBabesHostView: React.FC<
         </div>
 
         {/* Center Stage: Draw Pile + Bomb Danger Meter & Discard Pile */}
-        <div className="grid flex-1 grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 md:grid-cols-2">
           {/* Draw Pile + Tension Meter */}
-          <div className="flex flex-col justify-between rounded-3xl border border-slate-800 bg-slate-950/80 p-6">
+          <div className="flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-slate-800 bg-slate-950/80 p-6">
             <div className="flex items-center justify-between">
               <span className="font-mono text-xs font-bold uppercase tracking-widest text-slate-400">
                 Draw Pile
@@ -279,12 +279,12 @@ export const ExplodingBabesHostView: React.FC<
           </div>
 
           {/* Discard Pile + Card Art (with TV Safe Censor Bar) */}
-          <div className="flex flex-col justify-between rounded-3xl border border-slate-800 bg-slate-950/80 p-6">
+          <div className="flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-slate-800 bg-slate-950/80 p-6">
             <div className="flex items-center justify-between">
               <span className="font-mono text-xs font-bold uppercase tracking-widest text-slate-400">
                 Discard Pile
               </span>
-              <span className="font-mono text-xs text-slate-500">
+              <span className="font-mono text-xs text-slate-400">
                 {state.discardCount} played
               </span>
             </div>
@@ -383,8 +383,8 @@ export const ExplodingBabesHostView: React.FC<
                     </div>
                   </motion.button>
                 ) : (
-                  <div className="flex aspect-[2/3] w-56 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-800 text-center text-slate-500 sm:w-64">
-                    <Layers className="mb-2 h-8 w-8 text-slate-600" />
+                  <div className="flex aspect-[2/3] w-56 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-800 text-center text-slate-400 sm:w-64">
+                    <Layers className="mb-2 h-8 w-8 text-slate-500" />
                     <span className="font-display text-sm font-semibold">
                       No cards played yet
                     </span>
@@ -481,7 +481,7 @@ export const ExplodingBabesHostView: React.FC<
       </div>
 
       {/* Right Column: Alive & Eliminated Players */}
-      <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-800 bg-slate-900/75 p-6 shadow-card lg:col-span-4">
+      <div className="flex min-w-0 flex-col justify-between gap-4 overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/75 p-6 shadow-card lg:col-span-4">
         <div>
           <div className="mb-4 flex items-center justify-between text-xs font-bold uppercase tracking-widest text-slate-400">
             <span>Table Roster</span>
@@ -540,7 +540,7 @@ export const ExplodingBabesHostView: React.FC<
                   </div>
 
                   {!isEliminated && (
-                    <div className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono text-sm font-extrabold text-pink-300">
+                    <div className="flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono text-sm font-extrabold text-pink-300">
                       <Layers className="h-4 w-4" />
                       {cardCount}
                     </div>

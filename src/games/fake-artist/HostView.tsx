@@ -57,9 +57,9 @@ export const FakeArtistHostView: React.FC<
   }
 
   return (
-    <div className="grid h-full grid-cols-1 gap-6 lg:grid-cols-12">
+    <div className="grid h-full min-h-0 grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Left: Header + Giant Neon SVG Canvas + Summary Banner */}
-      <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-800 bg-slate-900/75 p-6 shadow-card lg:col-span-8">
+      <div className="flex min-w-0 flex-col justify-between gap-4 overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/75 p-6 shadow-card lg:col-span-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="font-mono text-xs font-bold uppercase tracking-widest text-lime-300">
@@ -88,7 +88,7 @@ export const FakeArtistHostView: React.FC<
         </div>
 
         {/* Giant Dark-Mode Gallery Easel Canvas */}
-        <div className="relative mx-auto flex w-full max-w-[560px] flex-1 items-center justify-center">
+        <div className="relative mx-auto flex min-h-0 w-full min-w-0 max-w-[min(560px,calc(100dvh-23rem))] flex-1 items-center justify-center">
           <div className="relative aspect-square w-full overflow-hidden rounded-[2rem] border-4 border-amber-800/65 bg-slate-950 p-2 shadow-[0_24px_56px_rgba(0,0,0,0.78),inset_0_2px_0_rgba(255,255,255,0.12)]">
             <img
               src="/boards/codenames-bg.webp"
@@ -163,8 +163,8 @@ export const FakeArtistHostView: React.FC<
             </svg>
 
             {state.strokes.length === 0 && (
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-500">
-                <Palette className="h-10 w-10 text-slate-600" />
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center text-slate-400">
+                <Palette className="h-10 w-10 text-slate-500" />
                 <span className="font-display text-lg font-semibold">
                   Waiting for the first stroke...
                 </span>
@@ -215,7 +215,7 @@ export const FakeArtistHostView: React.FC<
             borderColor: currentDrawer ? `${currentDrawer.color}70` : undefined
           }}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             {state.phase === 'FAKE_GUESS' ? (
               <ShieldAlert className="h-5 w-5 shrink-0 text-rose-400" />
             ) : state.phase === 'VOTING' ? (
@@ -228,7 +228,7 @@ export const FakeArtistHostView: React.FC<
                 style={{ color: currentDrawer?.color ?? '#a3e635' }}
               />
             )}
-            <span>{state.roundSummary}</span>
+            <span className="min-w-0 break-words">{state.roundSummary}</span>
           </div>
 
           {currentDrawer && (
@@ -247,7 +247,7 @@ export const FakeArtistHostView: React.FC<
       </div>
 
       {/* Right: Turn Order, Player Colors & Scores */}
-      <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-800 bg-slate-900/75 p-6 shadow-card lg:col-span-4">
+      <div className="flex min-w-0 flex-col justify-between gap-4 overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/75 p-6 shadow-card lg:col-span-4">
         <div>
           <div className="mb-3 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400">
             <span>Artists &amp; Scores</span>
@@ -279,10 +279,10 @@ export const FakeArtistHostView: React.FC<
                       style={{ backgroundColor: p.color }}
                       title={`${p.name} ink color`}
                     />
-                    <span className="font-mono text-xs text-slate-500">
+                    <span className="shrink-0 font-mono text-xs text-slate-400">
                       #{idx + 1}
                     </span>
-                    <span className="text-xl">{p.avatar}</span>
+                    <span className="shrink-0 text-xl">{p.avatar}</span>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5 font-display font-bold text-white">
                         <span className="truncate">{p.name}</span>
@@ -307,7 +307,7 @@ export const FakeArtistHostView: React.FC<
                       </div>
                     </div>
                   </div>
-                  <span className="ml-2 font-mono text-lg font-extrabold text-amber-300">
+                  <span className="ml-2 shrink-0 font-mono text-lg font-extrabold text-amber-300">
                     {score}
                   </span>
                 </div>

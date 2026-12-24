@@ -66,7 +66,7 @@ export const MonopolyDealHostView: React.FC<
       : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3';
 
   return (
-    <div className="flex h-full flex-col gap-4">
+    <div className="flex h-full min-h-0 flex-col gap-4">
       {/* Top Status Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <TurnBanner player={activePlayer} subtitle={turnSubtitle} />
@@ -86,7 +86,7 @@ export const MonopolyDealHostView: React.FC<
               <Layers className="h-4 w-4 text-cyan-400" />
               <span>Deck: {state.deckCount}</span>
             </div>
-            <span className="text-slate-700">|</span>
+            <span className="text-slate-500">|</span>
             <div className="flex items-center gap-2.5 text-sm text-slate-400">
               {state.discardTop && (
                 <div className="h-10 w-7 shrink-0 overflow-hidden rounded-md border border-slate-700 bg-slate-950">
@@ -178,7 +178,7 @@ export const MonopolyDealHostView: React.FC<
       </AnimatePresence>
 
       {/* Player Tables Grid */}
-      <div className={`grid flex-1 gap-4 ${gridCols}`}>
+      <div className={`grid min-h-0 flex-1 gap-4 ${gridCols}`}>
         {state.players.map((tbl) => {
           const p = getPlayer(tbl.playerId);
           if (!p) return null;
@@ -188,7 +188,7 @@ export const MonopolyDealHostView: React.FC<
           return (
             <div
               key={tbl.playerId}
-              className={`flex flex-col justify-between gap-3 rounded-3xl border bg-slate-900/80 p-5 shadow-card transition-all ${
+              className={`flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-3xl border bg-slate-900/80 p-5 shadow-card transition-all ${
                 isDebtor
                   ? 'border-amber-400 ring-2 ring-amber-400/30'
                   : isTurn
@@ -198,9 +198,9 @@ export const MonopolyDealHostView: React.FC<
             >
               {/* Player Header + Bank Total + Hand Count */}
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 items-center gap-3">
                   <div
-                    className="flex h-11 w-11 items-center justify-center rounded-xl text-2xl"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-2xl"
                     style={{
                       backgroundColor: `${p.color}22`,
                       border: `2px solid ${p.color}`
@@ -208,9 +208,9 @@ export const MonopolyDealHostView: React.FC<
                   >
                     {p.avatar}
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-display text-xl font-bold text-white">
+                  <div className="min-w-0">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="truncate font-display text-xl font-bold text-white">
                         {p.name}
                       </span>
                       {!p.connected && (
@@ -230,7 +230,7 @@ export const MonopolyDealHostView: React.FC<
                 </div>
 
                 {/* Bank Cash Pill */}
-                <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2">
+                <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2">
                   <Banknote className="h-5 w-5 text-emerald-400" />
                   <span className="font-mono text-xl font-extrabold text-emerald-300">
                     ${tbl.bankTotal}M
@@ -241,7 +241,7 @@ export const MonopolyDealHostView: React.FC<
               {/* Bank Denomination Chips */}
               <div className="flex min-h-[28px] flex-wrap items-center gap-1.5">
                 {tbl.bank.length === 0 ? (
-                  <span className="text-xs italic text-slate-500">No cash in bank</span>
+                  <span className="text-xs italic text-slate-400">No cash in bank</span>
                 ) : (
                   tbl.bank.map((c) => (
                     <span
@@ -255,7 +255,7 @@ export const MonopolyDealHostView: React.FC<
               </div>
 
               {/* Property Sets Grid */}
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid min-w-0 grid-cols-3 gap-2">
                 {PROPERTY_COLORS.map((color) => {
                   const meta = PROPERTY_SETS[color];
                   const cards = tbl.properties[color] ?? [];
@@ -264,7 +264,7 @@ export const MonopolyDealHostView: React.FC<
                   return (
                     <div
                       key={color}
-                      className={`flex flex-col justify-between rounded-2xl border p-2.5 transition-all ${
+                      className={`flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border p-2.5 transition-all ${
                         isComplete
                           ? 'bg-slate-950 shadow-neon'
                           : cards.length > 0
@@ -294,7 +294,7 @@ export const MonopolyDealHostView: React.FC<
 
                       <div className="mt-1.5 space-y-1">
                         {cards.length === 0 ? (
-                          <div className="text-[11px] text-slate-600">—</div>
+                          <div className="text-[11px] text-slate-400">—</div>
                         ) : (
                           cards.map((card) => (
                             <div
@@ -328,10 +328,10 @@ export const MonopolyDealHostView: React.FC<
 
       {/* Central Action Log */}
       <div className="rounded-2xl border border-slate-800 bg-slate-900/90 px-5 py-3.5 shadow-card">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
             <Sparkles className="h-5 w-5 shrink-0 text-emerald-400" />
-            <span className="font-display text-lg font-bold text-white">
+            <span className="min-w-0 break-words font-display text-lg font-bold text-white">
               {state.lastEventText}
             </span>
           </div>

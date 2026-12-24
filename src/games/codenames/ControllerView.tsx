@@ -141,7 +141,7 @@ export const CodenamesControllerView: React.FC<
       players.find((p) => p.id === publicState.spymasters.BLUE)?.name ?? 'None';
 
     return (
-      <div className="flex flex-1 flex-col justify-between gap-4">
+      <div className="flex min-h-0 flex-1 flex-col justify-between gap-4">
         <div
           className={`rounded-3xl border-2 p-5 ${
             isRed
@@ -177,7 +177,7 @@ export const CodenamesControllerView: React.FC<
               triggerHaptic('tap');
               dispatch({ type: 'SWITCH_TEAM' });
             }}
-            className="tactile-btn flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 font-display text-base font-bold text-white"
+            className="tactile-btn flex min-h-[54px] w-full touch-manipulation select-none items-center justify-center gap-2 rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 font-display text-base font-bold text-white"
           >
             <ArrowLeftRight className="h-5 w-5 text-cyan-300" />
             Switch to {otherTeamName}
@@ -190,7 +190,7 @@ export const CodenamesControllerView: React.FC<
               triggerHaptic('tap');
               dispatch({ type: 'BECOME_SPYMASTER' });
             }}
-            className="tactile-btn flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl border border-amber-400/50 bg-amber-400/10 px-4 py-3 font-display text-base font-bold text-amber-200 disabled:opacity-45"
+            className="tactile-btn flex min-h-[54px] w-full touch-manipulation select-none items-center justify-center gap-2 rounded-2xl border border-amber-400/50 bg-amber-400/10 px-4 py-3 font-display text-base font-bold text-amber-200 disabled:opacity-45"
           >
             <Eye className="h-5 w-5" />
             {privateState.isSpymaster ? 'You Are Spymaster' : 'Claim Spymaster'}
@@ -231,7 +231,7 @@ export const CodenamesControllerView: React.FC<
               triggerHaptic('turn');
               dispatch({ type: 'LOCK_TEAMS' });
             }}
-            className="tactile-btn flex min-h-[58px] w-full items-center justify-center gap-2 rounded-2xl bg-rose-400 px-5 py-4 font-display text-lg font-black text-slate-950 shadow-neon disabled:opacity-40"
+            className="tactile-btn flex min-h-[58px] w-full touch-manipulation select-none items-center justify-center gap-2 rounded-2xl bg-rose-400 px-5 py-4 font-display text-lg font-black text-slate-950 shadow-neon disabled:opacity-40"
           >
             <Lock className="h-5 w-5" />
             Lock Teams &amp; Start
@@ -244,18 +244,18 @@ export const CodenamesControllerView: React.FC<
   const activeIsRed = publicState.activeTeam === 'RED';
 
   return (
-    <div className="flex flex-1 flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       {/* Compact Header: My Team + Remaining Counters + Timer */}
-      <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-900/90 px-4 py-2.5">
-        <div className="flex items-center gap-2">
+      <div className="flex min-w-0 items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-900/90 px-4 py-2.5">
+        <div className="flex min-w-0 items-center gap-2">
           <span
-            className={`h-3 w-3 rounded-full ${
+            className={`h-3 w-3 shrink-0 rounded-full ${
               isRed ? 'bg-rose-400' : 'bg-sky-400'
             }`}
           />
-          <div>
+          <div className="min-w-0">
             <div
-              className={`font-display text-sm font-extrabold ${
+              className={`truncate font-display text-sm font-extrabold ${
                 isRed ? 'text-rose-300' : 'text-sky-300'
               }`}
             >
@@ -281,7 +281,7 @@ export const CodenamesControllerView: React.FC<
               <button
                 type="button"
                 onClick={() => setHideKey((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-semibold text-slate-300"
+                className="inline-flex touch-manipulation select-none items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-semibold text-slate-300"
               >
                 {hideKey ? (
                   <>
@@ -299,18 +299,18 @@ export const CodenamesControllerView: React.FC<
               <button
                 type="button"
                 onClick={() => setHideKey(false)}
-                className="flex h-44 w-full items-center justify-center rounded-2xl border border-dashed border-slate-700 bg-slate-950/80 font-display text-base font-bold text-slate-400"
+                className="flex h-44 w-full touch-manipulation select-none items-center justify-center rounded-2xl border border-dashed border-slate-700 bg-slate-950/80 font-display text-base font-bold text-slate-400"
               >
                 Key Shielded — Tap to Peek
               </button>
             ) : (
-              <div className="grid grid-cols-5 gap-1.5">
+              <div className="grid min-w-0 grid-cols-5 gap-1.5">
                 {publicState.board.map((card, idx) => {
                   const role = privateState.keyMap?.[idx] ?? 'NEUTRAL';
                   return (
                     <div
                       key={`${card.word}-${idx}`}
-                      className={`relative flex min-h-[44px] flex-col items-center justify-center rounded-xl border px-1 py-1 text-center ${keyCellClasses(
+                      className={`relative flex min-h-[44px] min-w-0 flex-col items-center justify-center rounded-xl border px-1 py-1 text-center ${keyCellClasses(
                         role,
                         card.revealed
                       )}`}
@@ -360,7 +360,7 @@ export const CodenamesControllerView: React.FC<
                   autoCapitalize="characters"
                   autoCorrect="off"
                   spellCheck={false}
-                  className="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3.5 font-display text-xl font-black uppercase tracking-wide text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
+                  className="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3.5 font-display text-xl font-black uppercase tracking-wide text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none"
                 />
                 {clueValidationError && (
                   <p className="mt-1.5 text-xs font-semibold text-rose-400">
@@ -382,7 +382,7 @@ export const CodenamesControllerView: React.FC<
                         triggerHaptic('tap');
                         setClueCount(num);
                       }}
-                      className={`tactile-btn min-h-[44px] rounded-xl border font-display text-lg font-black ${
+                      className={`tactile-btn min-h-[44px] touch-manipulation select-none rounded-xl border font-display text-lg font-black ${
                         clueCount === num
                           ? 'border-cyan-300 bg-cyan-400 text-slate-950 shadow-neon'
                           : 'border-slate-700 bg-slate-950 text-slate-200'
@@ -397,7 +397,7 @@ export const CodenamesControllerView: React.FC<
               <button
                 type="submit"
                 disabled={!clueWord.trim() || Boolean(clueValidationError)}
-                className="tactile-btn flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl bg-rose-400 px-5 py-3.5 font-display text-lg font-black text-slate-950 shadow-neon disabled:opacity-40"
+                className="tactile-btn flex min-h-[54px] w-full touch-manipulation select-none items-center justify-center gap-2 rounded-2xl bg-rose-400 px-5 py-3.5 font-display text-lg font-black text-slate-950 shadow-neon disabled:opacity-40"
               >
                 <Send className="h-5 w-5" />
                 Transmit Clue ({clueWord.trim() || '—'} : {clueCount})
@@ -469,7 +469,7 @@ export const CodenamesControllerView: React.FC<
           </div>
 
           {/* 5x5 Tappable Board */}
-          <div className="grid flex-1 grid-cols-5 gap-1.5">
+          <div className="grid min-h-0 min-w-0 flex-1 grid-cols-5 gap-1.5">
             {publicState.board.map((card, idx) => {
               const canTap = !card.revealed && privateState.canGuess;
               return (
@@ -482,7 +482,7 @@ export const CodenamesControllerView: React.FC<
                     triggerHaptic('tap');
                     dispatch({ type: 'TAP_CARD', index: idx });
                   }}
-                  className={`flex min-h-[54px] flex-col items-center justify-center rounded-xl border px-1 py-1.5 text-center transition-all ${publicCellClasses(
+                  className={`flex min-h-[54px] min-w-0 touch-manipulation select-none flex-col items-center justify-center rounded-xl border px-1 py-1.5 text-center transition-all ${publicCellClasses(
                     card.role,
                     card.revealed,
                     canTap
@@ -506,7 +506,7 @@ export const CodenamesControllerView: React.FC<
                 triggerHaptic('tap');
                 dispatch({ type: 'END_GUESSING' });
               }}
-              className="tactile-btn flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl border border-slate-700 bg-slate-800 px-5 py-3.5 font-display text-base font-bold text-white"
+              className="tactile-btn flex min-h-[54px] w-full touch-manipulation select-none items-center justify-center gap-2 rounded-2xl border border-slate-700 bg-slate-800 px-5 py-3.5 font-display text-base font-bold text-white"
             >
               <SkipForward className="h-5 w-5 text-amber-300" />
               End Guessing

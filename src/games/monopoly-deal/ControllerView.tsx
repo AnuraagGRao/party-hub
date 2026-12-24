@@ -272,7 +272,7 @@ export const MonopolyDealControllerView: React.FC<
     };
 
     return (
-      <div className="flex flex-1 flex-col justify-between gap-4">
+      <div className="flex min-h-0 flex-1 flex-col justify-between gap-4">
         <div className="rounded-3xl border-2 border-amber-400/80 bg-amber-500/15 p-5">
           <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-amber-300">
             <AlertTriangle className="h-4 w-4" />
@@ -296,14 +296,14 @@ export const MonopolyDealControllerView: React.FC<
               triggerHaptic('tap');
               dispatch({ type: 'PLAY_JUST_SAY_NO' });
             }}
-            className="tactile-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-amber-300 bg-amber-400 py-4 font-display text-lg font-extrabold text-slate-950 shadow-neon"
+            className="tactile-btn flex w-full touch-manipulation select-none items-center justify-center gap-2 rounded-2xl border-2 border-amber-300 bg-amber-400 py-4 font-display text-lg font-extrabold text-slate-950 shadow-neon"
           >
             <ShieldAlert className="h-5 w-5" />
             Block with JUST SAY NO!
           </button>
         )}
 
-        <div className="grid flex-1 grid-cols-2 content-start gap-2.5 overflow-y-auto">
+        <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2.5 overflow-y-auto">
           {myTableItems.map(({ card, label }) => {
             const picked = debtSelection.includes(card.id);
             return (
@@ -311,7 +311,7 @@ export const MonopolyDealControllerView: React.FC<
                 key={card.id}
                 type="button"
                 onClick={() => toggleDebtCard(card.id)}
-                className={`flex flex-col justify-between rounded-2xl border-2 p-3 text-left transition-all ${
+                className={`flex touch-manipulation flex-col justify-between rounded-2xl border-2 p-3 text-left transition-all ${
                   picked
                     ? 'border-emerald-400 bg-emerald-500/20'
                     : 'border-slate-800 bg-slate-900/90'
@@ -343,10 +343,10 @@ export const MonopolyDealControllerView: React.FC<
             triggerHaptic('tap');
             dispatch({ type: 'PAY_DEBT', cardIds: debtSelection });
           }}
-          className={`tactile-btn w-full rounded-2xl py-4 font-display text-lg font-extrabold transition-all ${
+          className={`tactile-btn w-full touch-manipulation rounded-2xl py-4 font-display text-lg font-extrabold transition-all ${
             canSubmitDebt
               ? 'bg-emerald-400 text-slate-950 shadow-neon'
-              : 'bg-slate-800 text-slate-500 opacity-60'
+              : 'bg-slate-800 text-slate-400 opacity-60'
           }`}
         >
           Pay ${selectedTotal}M / ${debt.amount}M
@@ -362,7 +362,7 @@ export const MonopolyDealControllerView: React.FC<
     const label = pending.kind === 'sly_deal' ? 'Sly Deal' : 'Deal Breaker';
 
     return (
-      <div className="flex flex-1 flex-col justify-center gap-5">
+      <div className="flex min-h-0 flex-1 flex-col justify-center gap-5">
         <div className="rounded-3xl border-2 border-rose-500/80 bg-rose-500/15 p-6 text-center">
           <div className="mx-auto mb-3 flex justify-center">
             <CountdownRing alarmAt={alarmAt} label="Auto-accept" />
@@ -387,7 +387,7 @@ export const MonopolyDealControllerView: React.FC<
               triggerHaptic('tap');
               dispatch({ type: 'PLAY_JUST_SAY_NO' });
             }}
-            className="tactile-btn flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-400 py-5 font-display text-xl font-extrabold text-slate-950 shadow-neon"
+            className="tactile-btn flex w-full touch-manipulation select-none items-center justify-center gap-2 rounded-2xl bg-amber-400 py-5 font-display text-xl font-extrabold text-slate-950 shadow-neon"
           >
             <ShieldAlert className="h-6 w-6" />
             Block with JUST SAY NO!
@@ -400,7 +400,7 @@ export const MonopolyDealControllerView: React.FC<
             triggerHaptic('tap');
             dispatch({ type: 'ACCEPT_ACTION' });
           }}
-          className="tactile-btn w-full rounded-2xl border border-slate-700 bg-slate-900 py-4 font-display text-base font-bold text-slate-200"
+          className="tactile-btn w-full touch-manipulation rounded-2xl border border-slate-700 bg-slate-900 py-4 font-display text-base font-bold text-slate-200"
         >
           Allow It
         </button>
@@ -419,7 +419,7 @@ export const MonopolyDealControllerView: React.FC<
     };
 
     return (
-      <div className="flex flex-1 flex-col justify-between gap-4">
+      <div className="flex min-h-0 flex-1 flex-col justify-between gap-4">
         <div className="rounded-3xl border border-amber-400/60 bg-amber-500/15 p-5">
           <div className="font-mono text-xs font-bold uppercase tracking-widest text-amber-300">
             Hand Limit (Max 7)
@@ -432,7 +432,7 @@ export const MonopolyDealControllerView: React.FC<
           </p>
         </div>
 
-        <div className="grid flex-1 grid-cols-2 content-start gap-2.5 overflow-y-auto">
+        <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2.5 overflow-y-auto">
           {privateState.myHand.map((card) => {
             const picked = discardSelection.includes(card.id);
             return (
@@ -440,7 +440,7 @@ export const MonopolyDealControllerView: React.FC<
                 key={card.id}
                 type="button"
                 onClick={() => toggleDiscard(card.id)}
-                className={`flex flex-col justify-between rounded-2xl border-2 p-3 text-left ${
+                className={`flex touch-manipulation flex-col justify-between rounded-2xl border-2 p-3 text-left ${
                   picked
                     ? 'border-rose-400 bg-rose-500/20'
                     : 'border-slate-800 bg-slate-900'
@@ -467,10 +467,10 @@ export const MonopolyDealControllerView: React.FC<
             triggerHaptic('tap');
             dispatch({ type: 'DISCARD_CARDS', cardIds: discardSelection });
           }}
-          className={`tactile-btn w-full rounded-2xl py-4 font-display text-lg font-extrabold ${
+          className={`tactile-btn w-full touch-manipulation rounded-2xl py-4 font-display text-lg font-extrabold ${
             discardSelection.length === needed
               ? 'bg-emerald-400 text-slate-950 shadow-neon'
-              : 'bg-slate-800 text-slate-500 opacity-60'
+              : 'bg-slate-800 text-slate-400 opacity-60'
           }`}
         >
           Confirm Discard ({discardSelection.length}/{needed})
@@ -508,7 +508,7 @@ export const MonopolyDealControllerView: React.FC<
   });
 
   return (
-    <div className="flex flex-1 flex-col justify-between gap-3">
+    <div className="flex min-h-0 flex-1 flex-col justify-between gap-3">
       {/* Turn & My Table Summary */}
       <div className="space-y-2.5 rounded-3xl border border-slate-800 bg-slate-900/90 p-4">
         <div className="flex items-center justify-between gap-2">
@@ -548,7 +548,7 @@ export const MonopolyDealControllerView: React.FC<
                     ? 'text-slate-950'
                     : count > 0
                     ? 'bg-slate-950 text-white'
-                    : 'border-slate-800 bg-slate-950/60 text-slate-500'
+                    : 'border-slate-800 bg-slate-950/60 text-slate-400'
                 }`}
                 style={{
                   borderColor: count > 0 ? meta.hex : undefined,
@@ -578,7 +578,7 @@ export const MonopolyDealControllerView: React.FC<
                   triggerHaptic('tap');
                   setMovingWild(w);
                 }}
-                className="rounded-lg border border-violet-400/50 bg-violet-500/15 px-2.5 py-1 text-[11px] font-bold text-violet-200"
+                className="touch-manipulation rounded-lg border border-violet-400/50 bg-violet-500/15 px-2.5 py-1 text-[11px] font-bold text-violet-200"
               >
                 Move Wild ({w.color ? PROPERTY_SETS[w.color].label : ''})
               </button>
@@ -588,7 +588,7 @@ export const MonopolyDealControllerView: React.FC<
       </div>
 
       {/* Hand of Cards */}
-      <div className="flex-1 overflow-y-auto py-1">
+      <div className="min-h-0 flex-1 overflow-y-auto py-1">
         {privateState.myHand.length === 0 ? (
           <div className="flex h-40 items-center justify-center rounded-3xl border border-dashed border-slate-800 text-sm text-slate-400">
             Hand empty — you&apos;ll draw 5 cards next turn!
@@ -610,7 +610,7 @@ export const MonopolyDealControllerView: React.FC<
             triggerHaptic('tap');
             dispatch({ type: 'END_TURN' });
           }}
-          className={`tactile-btn flex w-full items-center justify-center gap-2 rounded-2xl py-4 font-display text-lg font-extrabold ${
+          className={`tactile-btn flex w-full touch-manipulation items-center justify-center gap-2 rounded-2xl py-4 font-display text-lg font-extrabold ${
             privateState.myHand.length > 7
               ? 'bg-amber-400 text-slate-950 shadow-neon'
               : publicState.playsRemaining === 0
@@ -630,7 +630,7 @@ export const MonopolyDealControllerView: React.FC<
       {/* Wild Card Color Picker / Move Wild Modal */}
       {(modalCard?.kind === 'property' && modalCard.isWild) || movingWild ? (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/90 p-4 sm:items-center">
-          <div className="w-full max-w-md rounded-3xl border border-slate-700 bg-slate-900 p-5 shadow-card">
+          <div className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-700 bg-slate-900 p-5 shadow-card">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-xl font-bold text-white">
                 {movingWild ? 'Move Wild Deed' : 'Place Wild Deed'}
@@ -641,7 +641,7 @@ export const MonopolyDealControllerView: React.FC<
                   setModalCard(null);
                   setMovingWild(null);
                 }}
-                className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-800"
+                className="touch-manipulation rounded-xl p-2 text-slate-400 hover:bg-slate-800"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -675,7 +675,7 @@ export const MonopolyDealControllerView: React.FC<
                         setModalCard(null);
                       }
                     }}
-                    className="tactile-btn flex items-center justify-between rounded-2xl border p-3.5 text-left"
+                    className="tactile-btn flex touch-manipulation items-center justify-between rounded-2xl border p-3.5 text-left"
                     style={{
                       borderColor: meta.hex,
                       backgroundColor: `${meta.hex}22`
@@ -698,7 +698,7 @@ export const MonopolyDealControllerView: React.FC<
       {/* Action Card Target Picker / Bank Modal */}
       {modalCard && modalCard.kind === 'action' && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/90 p-4 sm:items-center">
-          <div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-700 bg-slate-900 p-5 shadow-card">
+          <div className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-700 bg-slate-900 p-5 shadow-card">
             <div className="flex items-center justify-between">
               <div>
                 <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-emerald-300">
@@ -711,7 +711,7 @@ export const MonopolyDealControllerView: React.FC<
               <button
                 type="button"
                 onClick={() => setModalCard(null)}
-                className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-800"
+                className="touch-manipulation rounded-xl p-2 text-slate-400 hover:bg-slate-800"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -728,7 +728,7 @@ export const MonopolyDealControllerView: React.FC<
                     dispatch({ type: 'PLAY_ACTION', cardId: modalCard.id });
                     setModalCard(null);
                   }}
-                  className="tactile-btn w-full rounded-2xl bg-cyan-400 py-4 font-display text-base font-extrabold text-slate-950 shadow-neon"
+                  className="tactile-btn w-full touch-manipulation rounded-2xl bg-cyan-400 py-4 font-display text-base font-extrabold text-slate-950 shadow-neon"
                 >
                   Play {modalCard.name}
                 </button>
@@ -758,7 +758,7 @@ export const MonopolyDealControllerView: React.FC<
                               key={col}
                               type="button"
                               onClick={() => setSelectedColor(col)}
-                              className={`rounded-2xl border-2 p-3 text-left ${
+                              className={`touch-manipulation rounded-2xl border-2 p-3 text-left ${
                                 active
                                   ? 'bg-slate-800'
                                   : 'bg-slate-950/80 opacity-80'
@@ -788,7 +788,7 @@ export const MonopolyDealControllerView: React.FC<
                           });
                           setModalCard(null);
                         }}
-                        className="tactile-btn w-full rounded-2xl bg-cyan-400 py-3.5 font-display text-base font-extrabold text-slate-950 disabled:opacity-50"
+                        className="tactile-btn w-full touch-manipulation rounded-2xl bg-cyan-400 py-3.5 font-display text-base font-extrabold text-slate-950 disabled:opacity-50"
                       >
                         Charge Rent
                       </button>
@@ -816,7 +816,7 @@ export const MonopolyDealControllerView: React.FC<
                           key={opp.playerId}
                           type="button"
                           onClick={() => setSelectedTargetPlayer(opp.playerId)}
-                          className={`flex w-full items-center justify-between rounded-2xl border-2 p-3 text-left ${
+                          className={`flex w-full touch-manipulation items-center justify-between rounded-2xl border-2 p-3 text-left ${
                             active
                               ? 'border-rose-400 bg-rose-500/15'
                               : 'border-slate-800 bg-slate-950'
@@ -844,7 +844,7 @@ export const MonopolyDealControllerView: React.FC<
                       });
                       setModalCard(null);
                     }}
-                    className="tactile-btn w-full rounded-2xl bg-rose-400 py-3.5 font-display text-base font-extrabold text-slate-950 disabled:opacity-50"
+                    className="tactile-btn w-full touch-manipulation rounded-2xl bg-rose-400 py-3.5 font-display text-base font-extrabold text-slate-950 disabled:opacity-50"
                   >
                     Collect $5M
                   </button>
@@ -877,7 +877,7 @@ export const MonopolyDealControllerView: React.FC<
                                 setSelectedTargetPlayer(item.oppId);
                                 setSelectedPropId(item.card.id);
                               }}
-                              className={`flex w-full items-center justify-between rounded-2xl border-2 p-3 text-left ${
+                              className={`flex w-full touch-manipulation items-center justify-between rounded-2xl border-2 p-3 text-left ${
                                 active
                                   ? 'border-rose-400 bg-rose-500/15'
                                   : 'border-slate-800 bg-slate-950'
@@ -912,7 +912,7 @@ export const MonopolyDealControllerView: React.FC<
                           });
                           setModalCard(null);
                         }}
-                        className="tactile-btn w-full rounded-2xl bg-rose-400 py-3.5 font-display text-base font-extrabold text-slate-950 disabled:opacity-50"
+                        className="tactile-btn w-full touch-manipulation rounded-2xl bg-rose-400 py-3.5 font-display text-base font-extrabold text-slate-950 disabled:opacity-50"
                       >
                         Steal Property
                       </button>
@@ -947,7 +947,7 @@ export const MonopolyDealControllerView: React.FC<
                                 setSelectedTargetPlayer(s.oppId);
                                 setSelectedColor(s.color);
                               }}
-                              className={`flex w-full items-center justify-between rounded-2xl border-2 p-3 text-left ${
+                              className={`flex w-full touch-manipulation items-center justify-between rounded-2xl border-2 p-3 text-left ${
                                 active
                                   ? 'border-rose-400 bg-rose-500/15'
                                   : 'border-slate-800 bg-slate-950'
@@ -983,7 +983,7 @@ export const MonopolyDealControllerView: React.FC<
                           });
                           setModalCard(null);
                         }}
-                        className="tactile-btn w-full rounded-2xl bg-rose-400 py-3.5 font-display text-base font-extrabold text-slate-950 disabled:opacity-50"
+                        className="tactile-btn w-full touch-manipulation rounded-2xl bg-rose-400 py-3.5 font-display text-base font-extrabold text-slate-950 disabled:opacity-50"
                       >
                         Steal Complete Set!
                       </button>
@@ -1006,7 +1006,7 @@ export const MonopolyDealControllerView: React.FC<
                   dispatch({ type: 'PLAY_TO_BANK', cardId: modalCard.id });
                   setModalCard(null);
                 }}
-                className="tactile-btn flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-500/15 py-3.5 font-display text-sm font-bold text-emerald-300"
+                className="tactile-btn flex w-full touch-manipulation items-center justify-center gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-500/15 py-3.5 font-display text-sm font-bold text-emerald-300"
               >
                 <Banknote className="h-4 w-4" />
                 Bank as +${modalCard.value}M Cash

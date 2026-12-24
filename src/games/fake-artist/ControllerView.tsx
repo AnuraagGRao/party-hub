@@ -86,7 +86,7 @@ export const FakeArtistControllerView: React.FC<
   };
 
   return (
-    <div className="flex flex-1 flex-col justify-between gap-4">
+    <div className="flex min-h-0 flex-1 flex-col justify-between gap-4">
       {/* Secret Role Peek Card */}
       <button
         type="button"
@@ -94,7 +94,7 @@ export const FakeArtistControllerView: React.FC<
           triggerHaptic('tap');
           setHidden((h) => !h);
         }}
-        className={`rounded-3xl border-2 p-4 text-left transition-all ${
+        className={`touch-manipulation select-none rounded-3xl border-2 p-4 text-left transition-all ${
           hidden
             ? 'border-slate-700 bg-slate-900'
             : privateState.isFakeArtist
@@ -139,7 +139,7 @@ export const FakeArtistControllerView: React.FC<
 
       {/* DRAWING PHASE */}
       {publicState.phase === 'DRAWING' && (
-        <div className="flex flex-1 flex-col justify-center gap-3">
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-3">
           <div
             className={`flex items-center justify-between gap-2 rounded-2xl border px-4 py-3 text-sm font-bold ${
               privateState.isMyDrawTurn
@@ -162,21 +162,23 @@ export const FakeArtistControllerView: React.FC<
                   : `${currentDrawer?.name ?? 'Artist'} is drawing...`}
               </span>
             </div>
-            <span className="shrink-0 font-mono text-xs text-slate-400">
+            <span className="shrink-0 font-mono text-xs text-slate-300">
               Pass {publicState.currentPass}/{publicState.totalPasses}
             </span>
           </div>
 
-          <DrawCanvas
-            color={privateState.myColor}
-            existingStrokes={publicState.strokes}
-            disabled={!privateState.isMyDrawTurn}
-            onPreviewStroke={(points) => sendStrokePreview?.(points)}
-            onSubmitStroke={(stroke) => {
-              triggerHaptic('tap');
-              dispatch({ type: 'SUBMIT_STROKE', points: stroke.points });
-            }}
-          />
+          <div className="mx-auto w-full min-w-0 max-w-[min(100%,28rem)] touch-none select-none landscape:max-w-[min(100%,240px)]">
+            <DrawCanvas
+              color={privateState.myColor}
+              existingStrokes={publicState.strokes}
+              disabled={!privateState.isMyDrawTurn}
+              onPreviewStroke={(points) => sendStrokePreview?.(points)}
+              onSubmitStroke={(stroke) => {
+                triggerHaptic('tap');
+                dispatch({ type: 'SUBMIT_STROKE', points: stroke.points });
+              }}
+            />
+          </div>
 
           {isVip && publicState.strokes.length === 0 && (
             <button
@@ -185,7 +187,7 @@ export const FakeArtistControllerView: React.FC<
                 triggerHaptic('tap');
                 dispatch({ type: 'REROLL_SUBJECT' });
               }}
-              className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-900 py-3 text-xs font-semibold text-slate-300"
+              className="inline-flex touch-manipulation select-none items-center justify-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-900 py-3 text-xs font-semibold text-slate-300"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Reroll Subject &amp; Fake Artist
@@ -238,12 +240,12 @@ export const FakeArtistControllerView: React.FC<
                 placeholder="Type your guess..."
                 autoFocus
                 maxLength={64}
-                className="w-full rounded-2xl border-2 border-slate-700 bg-slate-950 px-4 py-4 font-display text-lg font-bold text-white placeholder:text-slate-500 focus:border-lime-400 focus:outline-none"
+                className="w-full rounded-2xl border-2 border-slate-700 bg-slate-950 px-4 py-4 font-display text-lg font-bold text-white placeholder:text-slate-400 focus:border-lime-400 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={guessText.trim().length === 0}
-                className="tactile-btn flex w-full items-center justify-center gap-2 rounded-2xl bg-lime-400 py-4 font-display text-lg font-extrabold text-slate-950 shadow-neon disabled:opacity-40"
+                className="tactile-btn flex w-full touch-manipulation select-none items-center justify-center gap-2 rounded-2xl bg-lime-400 py-4 font-display text-lg font-extrabold text-slate-950 shadow-neon disabled:opacity-40"
               >
                 <Send className="h-5 w-5" />
                 Submit Guess
@@ -285,7 +287,7 @@ export const FakeArtistControllerView: React.FC<
                 triggerHaptic('turn');
                 dispatch({ type: 'NEXT_ROUND' });
               }}
-              className="tactile-btn flex w-full items-center justify-center gap-2 rounded-2xl bg-lime-400 py-4 font-display text-lg font-extrabold text-slate-950 shadow-neon"
+              className="tactile-btn flex w-full touch-manipulation select-none items-center justify-center gap-2 rounded-2xl bg-lime-400 py-4 font-display text-lg font-extrabold text-slate-950 shadow-neon"
             >
               Next Round
               <ArrowRight className="h-5 w-5" />
